@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { playDemo } from "./play.ts";
+import { leaveGame, openSaves, playDemo } from "./play.ts";
 
 // UxROM without battery, like Contra: only «Partidas» can keep progress.
 async function contraLike() {
@@ -39,7 +39,7 @@ test("slots save and load the exact moment of a game without battery", async ({
   await page.goto("/");
   await open(page);
   await running(page);
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
   const panel = page.getByRole("region", { name: "Partidas" });
   await expect(panel).toContainText("Al salir");
@@ -53,7 +53,7 @@ test("slots save and load the exact moment of a game without battery", async ({
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
   await running(page);
   // Delete it again.
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await page.getByRole("button", { name: "Borrar Ranura 2" }).click();
   await expect(panel.locator('[data-slot="2"]')).toContainText("Vacía");
 });
@@ -62,7 +62,7 @@ test("a slot is exported to a file and imported back", async ({ page }) => {
   await page.goto("/");
   await open(page);
   await running(page);
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   const panel = page.getByRole("region", { name: "Partidas" });
   await page.getByRole("button", { name: "Guardar en Ranura 1" }).click();
   await expect(panel.locator('[data-slot="1"]')).toContainText("TetaNES");
@@ -108,7 +108,7 @@ test("a slot is exported to a file and imported back", async ({ page }) => {
   await running(page);
 
   // A snapshot of another game is refused and nothing changes.
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await page.getByRole("button", { name: "Borrar Ranura 1" }).click();
   await importFile(
     Buffer.from(JSON.stringify({ ...file, game: "b".repeat(64) })),
@@ -125,7 +125,7 @@ test("leaving saves automatically and reopening offers to continue", async ({
   await page.goto("/");
   await open(page);
   await running(page);
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
     page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
@@ -139,7 +139,7 @@ test("leaving saves automatically and reopening offers to continue", async ({
   await expect(page.getByTestId("toast")).toContainText("al salir");
   await running(page);
   // Starting over is also possible.
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
     page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
@@ -164,23 +164,6 @@ test("F5 quick-saves without reloading and F9 quick-loads", async ({
   await running(page);
 });
 
-test("cancelling Cargar ROM keeps the current game paused and intact", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await open(page);
-  await running(page);
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Cargar ROM" }).click();
-  await (await chooser).setFiles([]);
-  await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
-  await expect(
-    page.getByRole("heading", { name: "sin-bateria.nes" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Reanudar juego" }).click();
-  await running(page);
-});
-
 test("hiding the tab pauses and keeps an exit snapshot", async ({ page }) => {
   await page.goto("/");
   await open(page);
@@ -200,7 +183,7 @@ test("hiding the tab pauses and keeps an exit snapshot", async ({ page }) => {
       get: () => false,
     });
   });
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(
     page
       .getByRole("region", { name: "Partidas" })
@@ -226,7 +209,7 @@ test("leaving right after a quick save loses nothing and leaks no workers", asyn
     if (await offer.count()) await offer.click();
     await running(page);
     await page.keyboard.press("F5");
-    await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+    await leaveGame(page);
     await expect(
       page.getByRole("button", { name: "Añadir juego" }),
     ).toBeVisible();
@@ -236,20 +219,20 @@ test("leaving right after a quick save loses nothing and leaks no workers", asyn
   await expect(
     page.getByRole("dialog", { name: "Continuar donde lo dejaste" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(
     page.getByRole("region", { name: "Partidas" }).locator('[data-slot="1"]'),
   ).toContainText("TetaNES");
 });
 
-test("the pause offers Guardar ahora, which saves to ranura 1", async ({
+test("the pause offers Guardar partida, which saves to ranura 1", async ({
   page,
 }) => {
   await page.goto("/");
   await playDemo(page, "NES");
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByRole("button", { name: "Guardar ahora" }).click();
+  await page.getByRole("button", { name: "Guardar partida" }).click();
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("TetaNES");
 });

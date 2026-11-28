@@ -543,11 +543,6 @@
             void refreshLibrary();
             void returnFocus();
           }}
-          onreplace={(files: File[]) => {
-            pending = undefined;
-            const found = gameForFiles(files) ?? gameForFiles(files, game!.system);
-            if (found) startGame(found.system, sourceOf(found));
-          }}
         />
       {/key}
     </div>{/if}

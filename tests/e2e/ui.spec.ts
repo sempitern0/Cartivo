@@ -126,30 +126,7 @@ test("«Añadir juego» opens the picker for any console", async ({ page }) => {
   expect((await chooser).isMultiple()).toBe(true);
 });
 
-test("Cargar ROM replaces the game with a single session", async ({ page }) => {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
-  await page.goto("/");
-  await startDemo(page, "NES");
-  await playing(page);
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Cargar ROM" }).click();
-  await (
-    await chooser
-  ).setFiles({
-    name: "original-demo.nes",
-    mimeType: "application/octet-stream",
-    buffer: Buffer.from(controlDemo()),
-  });
-  await expect(
-    page.getByRole("heading", { name: "original-demo.nes" }),
-  ).toBeVisible();
-  await playing(page);
-  await expect(page.locator(".player")).toHaveCount(1);
-  await expect.poll(() => page.workers().length).toBe(1);
-});
-
-test("status footer reports keyboard and a connected pad", async ({
+test("playing shows only the game; the pad's pause hint at the start", async ({
   page,
   baseURL,
 }) => {
@@ -172,15 +149,12 @@ test("status footer reports keyboard and a connected pad", async ({
   await page.goto("/");
   await startDemo(page, "NES");
   await playing(page);
-  await expect(page.getByTestId("keyboard-status")).toHaveText(
-    "Teclado conectado",
-  );
-  await expect(page.getByTestId("pad-status")).toHaveText("Mando conectado");
+  await expect(page.locator("header")).toBeHidden();
+  await expect(page.getByText("para pausar")).toBeVisible();
   await page.screenshot({
     path: `${shots}/${variant(baseURL)}-player-desktop.png`,
   });
 });
-
 test("home, controls and player fit a 375px phone", async ({
   page,
   baseURL,

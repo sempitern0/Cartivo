@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { playing } from "./play.ts";
+import { openSaves, playing } from "./play.ts";
 import { demoStarts as surfaceDemoStarts, shows } from "./surface.ts";
 
 // WebGL2 in software on CI runners: one heavy test at a time (fixtures.ts).
@@ -51,7 +51,7 @@ test("PS2 keeps progress with Partidas: F5 saves and F9 loads", async ({
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
   await playing(page);
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   const slot = page.locator('[data-slot="1"]');
   await expect(slot).toContainText("Play!");
   // The preview is read back from the GPU surface when saving.

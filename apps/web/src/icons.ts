@@ -29,6 +29,7 @@ export const icons = {
     '<path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
   ),
   play: svg('<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>'),
+  pause: svg('<path d="M8 5v14M16 5v14"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   pencil: svg(

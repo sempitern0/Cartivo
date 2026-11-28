@@ -44,7 +44,7 @@
         class="secondary"
         data-testid="core-pending"
       >
-        Se usará al abrir el próximo juego o con Cargar ROM.
+        Se usará al abrir el próximo juego.
       </p>{/if}
   </fieldset>
   {#if running}<p class="secondary" data-testid="frame-rate">

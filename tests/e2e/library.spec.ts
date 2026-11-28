@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
+import { leaveGame, openOptions } from "./play.ts";
 
 // Local library and «Continuar» (ADR-012) with Cartivo's own NES fixture.
 const NAME = "mi-juego.nes";
@@ -43,8 +44,7 @@ async function running(page: Page) {
     .toBeGreaterThan(10);
 }
 
-const exit = (page: Page) =>
-  page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+const exit = (page: Page) => leaveGame(page);
 /** The start screen's featured game (ADR-024): the last one played. */
 const featured = (page: Page, name: string) =>
   page.getByRole("region", { name: "Último juego" }).filter({ hasText: name });
@@ -351,7 +351,7 @@ test.describe("load diagnostics", () => {
         Number(await page.locator("canvas").getAttribute("data-frames")),
       )
       .toBeGreaterThan(before + 5);
-    await page.keyboard.press("Escape");
+    await openOptions(page);
     await page.getByText("Rendimiento de la sesión", { exact: true }).click();
     await expect(page.getByTestId("load-duration")).toContainText(
       "Preparación del juego:",

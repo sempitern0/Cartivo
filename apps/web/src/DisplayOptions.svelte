@@ -1,6 +1,6 @@
 <script lang="ts">
   // The display options of one console (scale, aspect, smoothing): in the
-  // player's «Ajustes del juego» and in Ajustes › Pantalla. Values and
+  // pause's Opciones and in Ajustes › Pantalla. Values and
   // persistence belong to the caller; this only shows them and reports.
   import type { DisplayPreferences } from "../../../packages/media/src/display-preferences.ts";
   import type {

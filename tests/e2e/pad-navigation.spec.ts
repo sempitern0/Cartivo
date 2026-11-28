@@ -1,7 +1,13 @@
 // Cartivo's own screens with a gamepad (synthetic standard pad). A real pad
 // is still checked by hand (H1-QA): this proves the wiring, not the device.
 import { expect, test, type Page } from "./fixtures.ts";
-import { openNesFile, playDemo, playing } from "./play.ts";
+import {
+  leaveGame,
+  openNesFile,
+  openOptions,
+  playDemo,
+  playing,
+} from "./play.ts";
 
 const A = 0;
 const B = 1;
@@ -77,9 +83,7 @@ test("the D-pad walks the start screen; leaving a game refocuses it", async ({
   await page.goto("/");
   await openNesFile(page, "mando.nes");
   await playing(page);
-  await page
-    .getByRole("button", { name: "Guardar y salir", exact: true })
-    .click();
+  await leaveGame(page);
   const play = page
     .getByRole("button", { name: "Continuar mando.nes" })
     .first();
@@ -97,7 +101,8 @@ test("the D-pad walks the start screen; leaving a game refocuses it", async ({
   // the game; the pad stays inside the player meanwhile.
   await press(page, SELECT, START);
   const menu = page.getByRole("dialog", { name: "En pausa" });
-  for (let i = 0; i < 6; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir.
+  for (let i = 0; i < 4; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();
@@ -120,16 +125,17 @@ test("modo consola: Select+Start opens the pause menu; Partidas and B", async ({
 
   await press(page, DOWN);
   await expect(
-    menu.getByRole("button", { name: "Guardar ahora" }),
+    menu.getByRole("button", { name: "Guardar partida" }),
   ).toBeFocused();
   await press(page, DOWN);
-  await expect(menu.getByRole("button", { name: "Partidas" })).toBeFocused();
+  const load = menu.getByRole("button", { name: "Cargar partida" });
+  await expect(load).toBeFocused();
   await press(page, A);
+  // Partidas opens beside the menu; B closes it and the focus comes back.
   await expect(page.getByRole("heading", { name: "Partidas" })).toBeVisible();
-  await expect(menu).toBeHidden();
   await press(page, B);
   await expect(page.getByRole("heading", { name: "Partidas" })).toBeHidden();
-  await expect(resume).toBeFocused();
+  await expect(load).toBeFocused();
 
   // B in the menu goes back to the game.
   await press(page, B);
@@ -146,9 +152,9 @@ test("modo consola: «Guardar y salir» from the pause menu", async ({
   await expect(
     menu.getByRole("button", { name: "Reanudar juego" }),
   ).toBeFocused();
-  // Reanudar → Guardar ahora → Partidas → Ajustes del juego → Controles →
-  // Reiniciar → Guardar y salir: the keyboard pause's order.
-  for (let i = 0; i < 6; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir: the
+  // same pause with mouse, keyboard or pad.
+  for (let i = 0; i < 4; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();
@@ -228,6 +234,7 @@ test("gameplay activity switches UI, keyboard takes over, disconnect pauses", as
   });
   await expect(html).toHaveAttribute("data-ui", "pointer");
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+  await openOptions(page);
   const metrics = page.getByText("Rendimiento de la sesión", { exact: true });
   await metrics.click();
   await expect(page.getByText(/Worker, ida y vuelta/)).toBeVisible();

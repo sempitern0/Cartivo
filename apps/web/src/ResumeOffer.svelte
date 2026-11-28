@@ -7,10 +7,13 @@
     offer,
     oncontinue,
     onrestart,
+    onexit,
   }: {
     offer: StateMeta;
     oncontinue: () => void;
     onrestart: () => void;
+    /** Leave without playing (nothing to save yet). */
+    onexit: () => void;
   } = $props();
 </script>
 
@@ -22,7 +25,7 @@
     <div class="buttons">
       <button class="primary" onclick={oncontinue}>Continuar</button><button
         onclick={onrestart}>Empezar de nuevo</button
-      >
+      ><button onclick={onexit}>Salir</button>
     </div>
   </div>
 </div>

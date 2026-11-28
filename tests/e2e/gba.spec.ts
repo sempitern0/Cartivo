@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { startDemo } from "./play.ts";
+import { leaveGame, openBackups, openSaves, startDemo } from "./play.ts";
 
 // Game Boy Advance runs mGBA (ADR-011) with Cartivo's own fixture, which
 // starts at once (HLE BIOS, no boot animation).
@@ -23,7 +23,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-
 async function hold(page: Page, key: string) {
   await page.keyboard.down(key);
   await page.waitForTimeout(150);
@@ -43,7 +42,7 @@ const shows = (page: Page, rgb: [number, number, number]) =>
   }, rgb);
 
 async function exportBackup(page: Page) {
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await download).createReadStream();
@@ -82,7 +81,7 @@ test("GBA demo runs mGBA: L/R recolour, battery save survives", async ({
   expect(backup.bytes).toHaveLength(131072);
   expect(backup.bytes[0]).toBe(0); // 0xFF + one press
 
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await startDemo(page, "Game Boy Advance");
   await playing(page, 30);
   await page.getByRole("button", { name: "Pausar juego" }).click();
@@ -99,7 +98,7 @@ test("GBA quick-saves with F5 and loads with F9", async ({ page }) => {
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("mGBA");
 });
 

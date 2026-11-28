@@ -117,7 +117,7 @@
   <h2>Pantalla</h2>
   <p class="hint">
     Cada consola recuerda su escalado, proporción y suavizado. Durante la
-    partida, también desde «Ajustes del juego».
+    partida, también desde Opciones en la pausa.
   </p>
   <label class="field"
     >Consola <select

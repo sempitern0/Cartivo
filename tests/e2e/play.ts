@@ -48,6 +48,54 @@ export async function startDemo(page: Page, console: string) {
   }, id);
 }
 
+const pauseDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "En pausa" });
+
+/** Pauses a running game (Esc) and waits for the pause menu (ADR-024). */
+export async function pauseGame(page: Page) {
+  const phase = page.getByTestId("player-phase");
+  await expect(phase).not.toHaveText("");
+  if ((await phase.textContent())?.includes("Jugando"))
+    await page.keyboard.press("Escape");
+  await expect(pauseDialog(page)).toBeVisible();
+}
+
+/**
+ * Leaves the game as a player would: from the continue offer, or from the
+ * pause menu's «Salir» (which saves first when the browser can).
+ */
+export async function leaveGame(page: Page) {
+  const offer = page.getByRole("dialog", {
+    name: "Continuar donde lo dejaste",
+  });
+  if (await offer.isVisible())
+    return offer.getByRole("button", { name: "Salir", exact: true }).click();
+  await pauseGame(page);
+  await pauseDialog(page)
+    .getByRole("button", { name: /^(Guardar y salir|Salir)$/ })
+    .click();
+}
+
+/** The pause menu's «Cargar partida»: the Partidas panel. */
+export async function openSaves(page: Page) {
+  await pauseGame(page);
+  await pauseDialog(page)
+    .getByRole("button", { name: "Cargar partida" })
+    .click();
+}
+
+/** The pause menu's «Opciones». */
+export async function openOptions(page: Page) {
+  await pauseGame(page);
+  await pauseDialog(page).getByRole("button", { name: "Opciones" }).click();
+}
+
+/** «Copias de partida» (battery RAM), inside Opciones. */
+export async function openBackups(page: Page) {
+  await openOptions(page);
+  await page.getByText("Copias de partida", { exact: true }).click();
+}
+
 /** startDemo, then waits until it really runs. */
 export async function playDemo(page: Page, console: string, minFrames = 10) {
   await startDemo(page, console);

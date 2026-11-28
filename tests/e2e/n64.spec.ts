@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { playing } from "./play.ts";
+import { openBackups, openSaves, playing } from "./play.ts";
 import { demoStarts as surfaceDemoStarts, shows } from "./surface.ts";
 
 // WebGL2 in software on CI runners: one heavy test at a time (fixtures.ts).
@@ -37,7 +37,7 @@ test("N64 demo: the core draws on the canvas and the pad recolours it", async ({
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
   // Battery memory (EEPROM, controller paks, SRAM, FlashRAM) is exported.
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const chunks: Buffer[] = [];
@@ -60,7 +60,7 @@ test("N64 quick-saves with F5 and loads with F9", async ({ page }) => {
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   const slot = page.locator('[data-slot="1"]');
   await expect(slot).toContainText("Mupen64Plus-Next");
   // The preview is read back from the GPU surface when saving.

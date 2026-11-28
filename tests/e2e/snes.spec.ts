@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { startDemo } from "./play.ts";
+import { leaveGame, openBackups, openSaves, startDemo } from "./play.ts";
 
 // SNES runs Snes9x (ADR-013) with Cartivo's own 65816 fixture.
 const frames = async (page: Page) =>
@@ -22,7 +22,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-
 async function hold(page: Page, key: string) {
   await page.keyboard.down(key);
   await page.waitForTimeout(150);
@@ -42,7 +41,7 @@ const shows = (page: Page, rgb: [number, number, number]) =>
   }, rgb);
 
 async function exportBackup(page: Page) {
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await download).createReadStream();
@@ -88,9 +87,7 @@ test("SNES demo runs Snes9x: X/Y/L/R recolour, battery save survives", async ({
   expect(backup.bytes).toHaveLength(2048);
   expect(backup.bytes[0]).toBe(1);
 
-  await page
-    .getByRole("button", { name: "Guardar y salir", exact: true })
-    .click();
+  await leaveGame(page);
   await startDemo(page, "SNES");
   await playing(page, 30);
   await expect.poll(() => shows(page, [0, 255, 0])).toBe(true);
@@ -108,7 +105,7 @@ test("SNES quick-saves with F5 and loads with F9", async ({ page }) => {
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("Snes9x");
 });
 

@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { startDemo } from "./play.ts";
+import {
+  leaveGame,
+  openBackups,
+  openOptions,
+  openSaves,
+  startDemo,
+} from "./play.ts";
 
 // Game Boy and Game Boy Color run SameBoy (ADR-010) with Cartivo's own
 // fixture; the boot ROM animation takes a few seconds before the program.
@@ -23,7 +29,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-
 /** The fixture counts each A press in battery RAM ($A000). */
 async function pressA(page: Page) {
   await page.keyboard.down("KeyL");
@@ -33,7 +38,7 @@ async function pressA(page: Page) {
 }
 
 async function exportBackup(page: Page) {
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await download).createReadStream();
@@ -75,7 +80,7 @@ for (const { name, color, format } of [
     const counter = backup.bytes[0];
 
     // Reopening the same game keeps the counter (battery RAM in IndexedDB).
-    await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+    await leaveGame(page);
     await startDemo(page, name);
     await playing(page, 320);
     await page.getByRole("button", { name: "Pausar juego" }).click();
@@ -97,7 +102,7 @@ test("Game Boy quick-saves with F5 and loads with F9", async ({ page }) => {
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("SameBoy");
 });
 
@@ -145,7 +150,7 @@ test("a damaged Game Boy file is refused with a clear message", async ({
     buffer: Buffer.alloc(0x8000, 0xff),
   });
   await expect(page.getByRole("alert")).toContainText("cabecera");
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
     page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeFocused();
@@ -157,7 +162,7 @@ test("square-pixel systems hide the redundant aspect options", async ({
   await page.goto("/");
   await startDemo(page, "Game Boy");
   await playing(page);
-  await page.getByRole("button", { name: "Ajustes del juego" }).click();
+  await openOptions(page);
   const panel = page.locator("#graphics-panel");
   await expect(panel.getByText("Píxel entero")).toBeVisible();
   await expect(panel.getByText("Proporción")).toHaveCount(0);

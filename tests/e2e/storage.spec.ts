@@ -1,5 +1,12 @@
 import { test, expect } from "./fixtures.ts";
-import { openNesFile, patchWorker, playDemo } from "./play.ts";
+import {
+  leaveGame,
+  openNesFile,
+  openSaves,
+  patchWorker,
+  pauseGame,
+  playDemo,
+} from "./play.ts";
 
 // What Cartivo says and does when the browser keeps less than usual.
 
@@ -18,11 +25,11 @@ test("without OPFS (private window) the home warns and nothing is remembered", a
   await openNesFile(page);
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
   // Partidas still work (IndexedDB); only the library is off.
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await page.getByRole("button", { name: "Guardar en Ranura 1" }).click();
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
   await page.getByRole("button", { name: "Cerrar partidas" }).click();
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
     page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
@@ -52,7 +59,11 @@ test.describe("without Web Locks", () => {
         .getByRole("status")
         .filter({ hasText: "Puedes jugar, pero no se guardará el progreso." }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Partidas" })).toBeDisabled();
+    await pauseGame(page);
+    await expect(
+      page.getByRole("button", { name: "Cargar partida" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Reanudar juego" }).click();
     // F5 explains instead of failing silently.
     await page.keyboard.press("F5");
     await expect(page.getByRole("alert")).toContainText(
