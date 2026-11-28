@@ -4,6 +4,7 @@ import {
   systems,
   availableSystems,
   gameForFiles,
+  gameCandidates,
   system,
   acceptFor,
   coreLabel,
@@ -207,4 +208,46 @@ test("license links are relative to the app's base and exist", () => {
         assert.ok(!href.startsWith("/"), `${href} is base-relative`);
         assert.ok(existsSync(`apps/web/public/${href}`), `${href} exists`);
       }
+});
+
+test("an .iso up to 900 MiB may be PlayStation or PS2", () => {
+  const iso = { name: "juego.iso", size: 600 * 1024 * 1024 };
+  assert.deepEqual(
+    gameCandidates([iso]).map((g) => g.system.id),
+    ["ps1", "ps2"],
+  );
+});
+
+test("a DVD-sized .iso is only PS2", () => {
+  const iso = { name: "juego.iso", size: 4 * 1024 ** 3 };
+  assert.deepEqual(
+    gameCandidates([iso]).map((g) => g.system.id),
+    ["ps2"],
+  );
+});
+
+test("a cartridge-sized .bin is only Mega Drive; a .cue only PlayStation", () => {
+  assert.deepEqual(
+    gameCandidates([{ name: "s.bin", size: 2 << 20 }]).map((g) => g.system.id),
+    ["md"],
+  );
+  assert.deepEqual(
+    gameCandidates([
+      { name: "d.cue", size: 200 },
+      { name: "d.bin", size: 300 << 20 },
+    ]).map((g) => g.system.id),
+    ["ps1"],
+  );
+});
+
+test("gameForFiles without a preference is the first candidate", () => {
+  const iso = { name: "juego.iso", size: 600 * 1024 * 1024 };
+  assert.equal(
+    gameForFiles([iso])?.system.id,
+    gameCandidates([iso])[0].system.id,
+  );
+});
+
+test("an unknown file has no candidates", () => {
+  assert.deepEqual(gameCandidates([{ name: "notas.txt", size: 10 }]), []);
 });
