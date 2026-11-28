@@ -163,7 +163,7 @@ test("square-pixel systems hide the redundant aspect options", async ({
   await startDemo(page, "Game Boy");
   await playing(page);
   await openOptions(page);
-  const panel = page.locator("#graphics-panel");
+  const panel = page.getByRole("region", { name: "Opciones", exact: true });
   await expect(panel.getByText("Píxel entero")).toBeVisible();
   await expect(panel.getByText("Proporción")).toHaveCount(0);
   await expect(panel.getByText("10:9 entero")).toHaveCount(0);

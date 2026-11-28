@@ -7,11 +7,14 @@
     offer,
     oncontinue,
     onrestart,
+    onsaves,
     onexit,
   }: {
     offer: StateMeta;
     oncontinue: () => void;
     onrestart: () => void;
+    /** Choose another Partida instead. */
+    onsaves: () => void;
     /** Leave without playing (nothing to save yet). */
     onexit: () => void;
   } = $props();
@@ -25,6 +28,7 @@
     <div class="buttons">
       <button class="primary" onclick={oncontinue}>Continuar</button><button
         onclick={onrestart}>Empezar de nuevo</button
+      ><button onclick={onsaves}>Partidas</button
       ><button onclick={onexit}>Salir</button>
     </div>
   </div>

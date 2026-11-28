@@ -55,9 +55,12 @@ const pauseDialog = (page: Page) =>
 export async function pauseGame(page: Page) {
   const phase = page.getByTestId("player-phase");
   await expect(phase).not.toHaveText("");
-  if ((await phase.textContent())?.includes("Jugando"))
-    await page.keyboard.press("Escape");
-  await expect(pauseDialog(page)).toBeVisible();
+  // A quick save or a load may resume the game right after the key: retry.
+  await expect(async () => {
+    if ((await phase.textContent())?.includes("Jugando"))
+      await page.keyboard.press("Escape");
+    await expect(pauseDialog(page)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
 }
 
 /**
@@ -76,8 +79,13 @@ export async function leaveGame(page: Page) {
     .click();
 }
 
-/** The pause menu's «Cargar partida»: the Partidas panel. */
+/** The pause menu's «Cargar partida» (or the offer's «Partidas»). */
 export async function openSaves(page: Page) {
+  const offer = page.getByRole("dialog", {
+    name: "Continuar donde lo dejaste",
+  });
+  if (await offer.isVisible())
+    return offer.getByRole("button", { name: "Partidas", exact: true }).click();
   await pauseGame(page);
   await pauseDialog(page)
     .getByRole("button", { name: "Cargar partida" })

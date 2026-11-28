@@ -686,6 +686,10 @@
         offer={resumeOffer}
         oncontinue={() => loadSlot("auto")}
         onrestart={() => resume()}
+        onsaves={() => {
+          resumeOffer = undefined;
+          pauseView = "saves";
+        }}
         onexit={() => close()}
       />
     {/if}
@@ -702,6 +706,10 @@
       />
     </div>
   </div>
+  {#if phase === "loading"}<button
+      class="corner cancel"
+      onclick={() => close()}>Cancelar carga</button
+    >{/if}
   {#if phase === "running"}
     {#if hint}<p class="game-hint" role="status">
         {ui.current === "pad" ? "Select + Start" : "Esc"} para pausar
@@ -910,6 +918,7 @@
   .speed { left: 24px; bottom: 24px; color: var(--gold); }
   .storage { left: 24px; top: 24px; max-width: min(520px, calc(100% - 48px)); color: var(--gold); }
   .sound-button { right: 24px; top: 24px; border: 1px solid var(--border); }
+  .cancel { right: 24px; bottom: 24px; border: 1px solid var(--border); }
   /* The only control drawn over the game: it appears when the mouse moves
      and leaves two seconds later (keyboard: Esc; pad: Select + Start). */
   .pause-button {

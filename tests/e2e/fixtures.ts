@@ -20,6 +20,7 @@ export const test = base.extend<{
   profile: string;
   heavy: boolean;
   turn: void;
+  snapshot: void;
 }>({
   profile: ["principal", { option: true }],
   heavy: [false, { option: true }],
@@ -37,6 +38,20 @@ export const test = base.extend<{
       }
     },
     { auto: true, timeout: 150_000 },
+  ],
+  // Without access to the CI's artefacts, a failing test prints what the
+  // page offered at that moment (its accessibility tree) to the log.
+  snapshot: [
+    async ({ page }, use, testInfo) => {
+      await use();
+      if (testInfo.status === testInfo.expectedStatus) return;
+      const tree = await page
+        .locator("body")
+        .ariaSnapshot({ timeout: 2000 })
+        .catch(() => "(no disponible)");
+      console.log(`--- ${testInfo.title}: árbol accesible ---\n${tree}`);
+    },
+    { auto: true },
   ],
   context: async ({ context, profile }, use) => {
     if (profile) await startAs(context, profile);

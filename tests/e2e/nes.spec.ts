@@ -54,7 +54,7 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
   const backup = JSON.parse(Buffer.concat(chunks).toString());
   expect(backup.bytes[0]).toBe(1);
-  await page.getByRole("link", { name: "Configurar controles" }).click();
+  await page.getByRole("link", { name: "Controles", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Configurar controles", exact: true }),
   ).toBeVisible();
@@ -85,10 +85,10 @@ test("unsupported local ROM produces a recoverable error", async ({ page }) => {
     mimeType: "application/octet-stream",
     buffer: Buffer.from("not a ROM"),
   });
-  await expect(page.getByRole("alert")).toContainText("inválido");
-  const errorBox = await page.getByRole("alert").boundingBox();
-  const canvasBox = await page.locator("canvas").boundingBox();
-  expect(errorBox!.y).toBeLessThan(canvasBox!.y);
+  // The failure is told in the pause, which offers the way out.
+  await expect(
+    page.getByRole("dialog", { name: "En pausa" }).getByRole("alert"),
+  ).toContainText("inválido");
   await leaveGame(page);
   await expect(
     page.getByRole("button", { name: "Añadir juego" }),

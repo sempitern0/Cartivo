@@ -2,7 +2,7 @@
 // core reports it, instead of the system's nominal ~60 Hz. Own fixtures with
 // the region set to Europe; no third-party ROM.
 import { expect, test, type Page } from "./fixtures.ts";
-import { frames, playing } from "./play.ts";
+import { frames, openOptions, playing } from "./play.ts";
 
 async function drop(page: Page, name: string, rom: Uint8Array) {
   const transfer = await page.evaluateHandle(
@@ -48,10 +48,13 @@ for (const { system, file, make, hz } of [
     await page.goto("/");
     await drop(page, file, await make());
     await playing(page);
+    const before = await measuredRate(page);
+    await openOptions(page);
+    await page.getByText("Acerca de esta prueba", { exact: true }).click();
     await expect(page.getByTestId("frame-rate")).toContainText(
       `${hz} Hz (PAL)`,
     );
     // At the nominal rate it would be ~60; a slow runner only lowers it.
-    expect(await measuredRate(page)).toBeLessThan(55);
+    expect(before).toBeLessThan(55);
   });
 }
