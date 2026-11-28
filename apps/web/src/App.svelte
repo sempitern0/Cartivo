@@ -19,6 +19,7 @@
   } from "../../../packages/storage/src/persistence.ts";
   import { icons } from "./icons.ts";
   import { startPadNavigation } from "./pad-navigation.svelte.ts";
+  import { playUiCue, startUiSound } from "./ui-sound.ts";
   import { ui } from "./input-mode.svelte.ts";
   import { motion } from "./motion.svelte.ts";
   import PadHints from "./PadHints.svelte";
@@ -78,6 +79,7 @@
     openError = "";
     const from = document.activeElement;
     if (!game) launcher = from instanceof HTMLElement ? from.dataset.launch : undefined;
+    playUiCue("start");
     game = { source, system, id: ++nextGameId, openSaves };
   };
   async function returnFocus() {
@@ -323,6 +325,9 @@
   // `data-ui` picks the presentation (modo consola); `data-input` the focus
   // ring of the device actually in use.
   $effect(() => {
+    if (openError) playUiCue("error");
+  });
+  $effect(() => {
     const root = document.documentElement;
     root.dataset.ui = ui.current;
     root.dataset.input = ui.lastDevice;
@@ -348,8 +353,10 @@
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
     const stopPad = startPadNavigation();
+    const stopSound = startUiSound();
     return () => {
       stopPad();
+      stopSound();
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
     };

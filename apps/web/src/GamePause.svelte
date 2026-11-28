@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { icons } from "./icons.ts";
+  import { playUiCue } from "./ui-sound.ts";
   // The one pause (ADR-024), the same with mouse, keyboard or pad: a menu at
   // the side of the game, which stays behind, blurred and dimmed, with a
   // faint halo of its console's accent. A modal dialog, so Tab and the pad
@@ -54,6 +55,7 @@
   let dialog: HTMLDialogElement;
   let menu: HTMLElement;
   onMount(() => {
+    playUiCue("open");
     dialog.showModal();
     return () => dialog.close();
   });

@@ -27,6 +27,7 @@
   import InterfacePreference from "./InterfacePreference.svelte";
   import DisplayOptions from "./DisplayOptions.svelte";
   import { megabytes } from "./format.ts";
+  import { setUiSound, uiSoundEnabled } from "./ui-sound.ts";
   import {
     rememberGames,
     writeRemember,
@@ -99,6 +100,16 @@
       })
       .catch(() => {});
   });
+
+  // «Sonidos de la interfaz» (ADR-024): never while a game runs.
+  let uiSound = $state(uiSoundEnabled());
+  let uiSoundNote = $state("");
+  function toggleUiSound(event: Event) {
+    uiSound = (event.target as HTMLInputElement).checked;
+    uiSoundNote = setUiSound(uiSound)
+      ? ""
+      : "El navegador no permite guardar esta preferencia.";
+  }
 
   // «Recordar juegos nuevos» (ADR-012): a copy of each game opened, in this
   // browser only, so «Continuar» needs no file. Moved here from Juegos.
@@ -189,6 +200,12 @@
     los juegos</label
   >
   <p class="hint" aria-live="polite">{soundNote}</p>
+  <label class="check"
+    ><input type="checkbox" checked={uiSound} onchange={toggleUiSound} />
+    Sonidos de la interfaz</label
+  >
+  <p class="hint">Al moverte por los menús con el mando o el teclado.</p>
+  {#if uiSoundNote}<p class="hint" role="status">{uiSoundNote}</p>{/if}
 </Tabs.Content>
 
 <Tabs.Content class="settings-panel" id="controles" value="controles">

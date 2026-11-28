@@ -9,6 +9,7 @@
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
   import { icons } from "./icons.ts";
+  import { playUiCue, setGameRunning } from "./ui-sound.ts";
   import { ui } from "./input-mode.svelte.ts";
   import BackupPanel from "./BackupPanel.svelte";
   import AboutCore from "./AboutCore.svelte";
@@ -340,6 +341,7 @@
     if (phase !== "paused" || busy || !visible) return;
     sound.resume();
     if (!active || !visible) return;
+    if (pauseOpen) playUiCue("close");
     // Playing without choosing «Continuar» starts over from power-on.
     resumeOffer = undefined;
     controls.start(readKeyboard(profiles.key(KEYBOARD_KEY)));
@@ -390,6 +392,14 @@
       !resumeOffer &&
       !starting,
   );
+  // The game's sound has the speakers: interface sounds wait (ADR-024).
+  $effect(() => {
+    setGameRunning(phase === "running");
+    return () => setGameRunning(false);
+  });
+  $effect(() => {
+    if (problem) playUiCue("error");
+  });
   // While the game runs the pad is the game's; paused, it drives the menus.
   claimPadWhile("player", () => phase === "running");
   $effect(() => {
