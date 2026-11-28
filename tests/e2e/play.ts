@@ -38,6 +38,11 @@ export async function playing(page: Page, minFrames = 10) {
 export async function startDemo(page: Page, console: string) {
   const id = availableSystems().find((s) => s.name === console)?.id;
   if (!id) throw Error(`Consola desconocida: ${console}`);
+  // From the start screen, once a game just left has really closed (the
+  // entry is ignored while one is open), as a real launch would be.
+  await expect(
+    page.getByRole("heading", { name: "Inicio", exact: true }),
+  ).toBeAttached();
   await page.evaluate((id) => {
     location.hash = `#demo/${id}`;
   }, id);

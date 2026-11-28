@@ -510,6 +510,7 @@
       bind:this={fileInput}
       type="file"
       accept={acceptFor(consoles)}
+      multiple
       onchange={chooseGame}
       hidden
     />{/if}
