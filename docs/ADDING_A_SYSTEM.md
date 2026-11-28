@@ -50,7 +50,7 @@ Primera prueba real de este checklist con SameBoy. Además de los archivos del n
 - **`SystemInfo.frameRate`:** el reproductor avanza al ritmo del hardware. Con 60 Hz fijos, un núcleo a 59,73 Hz produce más audio del que se consume y acaba cortándose.
 - **Gráficos:** oculta las opciones de proporción cuando el píxel es cuadrado.
 
-Por lo demás, `App`, `Player` (salvo `frameRate`), `PlayerToolbar`, `SavePanel`, `GameStage`, el Worker (salvo `saveBytes`), el protocolo y `packages/storage` no cambiaron. Para cargar núcleos solo al usarlos, `prepare()` hace `import()` del adaptador (Workers como módulos ES).
+Por lo demás, `App`, `Player` (salvo `frameRate`), `SavePanel`, `GameStage`, el Worker (salvo `saveBytes`), el protocolo y `packages/storage` no cambiaron. Para cargar núcleos solo al usarlos, `prepare()` hace `import()` del adaptador (Workers como módulos ES).
 
 **Plantilla C/C++ (Emscripten), consolidada con GBA (ADR-011):**
 - El envoltorio C expone la ABI `cartivo_*` común (ver `cores/sameboy/src/cartivo.c` y `cores/mgba/src/cartivo.c`). En TS, el adaptador es una subclase de `BridgeCore` (`packages/adapters/src/wasm-host.ts`) que solo aporta orden de botones, dimensiones y `cartivo_create`; ver `mgba.ts` (unas 60 líneas).

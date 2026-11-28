@@ -10,17 +10,22 @@ export const areas = [
     id: "ui",
     title: "Pantalla inicial, navegación y estilo",
     start: [
-      "apps/web/src/{App,Player,ConsoleCard,ConsoleIcon,SettingsPage,PauseMenu}.svelte",
-      "apps/web/src/{theme.css,accent.ts}",
+      "apps/web/src/{App,HomePage,GameTile,AddGameDialog,Player,GamePause,PauseOptions,SettingsPage}.svelte",
+      "apps/web/src/{theme.css,accent.ts,home-view.ts,ui-sound.ts}",
     ],
-    context: ["tests/e2e/{ui,pad-navigation}.spec.ts", "docs/DESIGN.md"],
+    context: [
+      "tests/{home-view,ui-sound}.test.ts",
+      "tests/e2e/{ui,pad-navigation}.spec.ts",
+      "docs/DESIGN.md",
+      "docs/adr/024-*.md",
+    ],
   },
   {
     id: "input",
     title: "Controles, teclado, mando, foco y modo consola",
     start: [
       "packages/input/src/",
-      "apps/web/src/{ControlsPanel,PauseMenu,PadHints,InterfacePreference}.svelte",
+      "apps/web/src/{ControlsPanel,GamePause,PadHints,InterfacePreference}.svelte",
       "apps/web/src/{game-capture,pad-navigation.svelte,input-mode.svelte}.ts",
     ],
     context: [
@@ -78,7 +83,7 @@ export const areas = [
     title: "SRAM, Partidas, biblioteca y perfiles",
     start: [
       "packages/storage/src/",
-      "apps/web/src/{SavePanel,LibraryPage,RecentGames,ContinueCard,ProfilePicker}.svelte",
+      "apps/web/src/{SavePanel,LibraryPage,HomePage,ProfilePicker}.svelte",
       "apps/web/src/{profile.svelte,library-view}.ts",
     ],
     context: [
@@ -92,7 +97,7 @@ export const areas = [
     title: "Gráficos, audio y ritmo",
     start: [
       "packages/media/src/",
-      "apps/web/src/{GraphicsPanel,DisplayOptions,DisplayPreview,GameStage,PerformanceDetails}.svelte",
+      "apps/web/src/{PauseOptions,DisplayOptions,DisplayPreview,GameStage,PerformanceDetails}.svelte",
       "apps/web/src/display-sample.ts",
       "apps/web/src/{audio.worklet,sound.svelte}.ts",
     ],
