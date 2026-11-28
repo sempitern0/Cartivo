@@ -37,25 +37,21 @@ async function playing(page: Page) {
     .toBeGreaterThan(10);
 }
 
-test("the start shows the consoles and Ajustes opens controls", async ({
+test("the start is the library and Ajustes opens controls", async ({
   page,
   baseURL,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeAttached();
+  // No consoles to choose first (ADR-024): an empty library asks for a game.
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("button", { name: "Añade tu primer juego" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "NES", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Consolas" })).toHaveCount(0);
   await page.screenshot({
     path: `${shots}/${variant(baseURL)}-home-desktop.png`,
   });
-  // Controls are global: the header's «Ajustes», not each card.
-  await expect(page.getByRole("link", { name: /^Controles de/ })).toHaveCount(
-    0,
-  );
   await page.getByRole("link", { name: "Ajustes" }).click();
   await expect(
     page.getByRole("heading", { name: "Ajustes", exact: true }),
@@ -84,35 +80,50 @@ test("keyboard drawing lights the pressed key during the test", async ({
   await expect(page.locator(".keyboard-art .cap.lit")).toHaveCount(0);
 });
 
-test("a file dropped on a card opens with that console", async ({ page }) => {
+test("a file dropped on the start opens with its console", async ({ page }) => {
   const { controlDemo } =
     await import("../../packages/fixtures/src/control-demo.ts");
   await page.goto("/");
-  const card = page.getByRole("article", { name: "NES", exact: true });
+  const start = page.locator("section.welcome");
   const bytes = [...controlDemo()];
   const transfer = await page.evaluateHandle((bytes) => {
     const data = new DataTransfer();
     data.items.add(new File([new Uint8Array(bytes)], "soltado.nes"));
     return data;
   }, bytes);
-  await card.dispatchEvent("dragover", { dataTransfer: transfer });
-  await expect(card).toHaveClass(/\bover\b/);
-  await card.dispatchEvent("drop", { dataTransfer: transfer });
+  await start.dispatchEvent("dragover", { dataTransfer: transfer });
+  await expect(start).toHaveClass(/\bdragging\b/);
+  await start.dispatchEvent("drop", { dataTransfer: transfer });
   await playing(page);
   await expect(
     page.getByRole("heading", { name: "soltado.nes" }),
   ).toBeVisible();
 });
 
-test("clicking anywhere on a card opens its game picker", async ({ page }) => {
+test("a disc image that fits two consoles asks which one", async ({ page }) => {
+  await page.goto("/");
+  // 2 MB is enough: sizes up to 900 MiB may be PlayStation or PS2.
+  await page.locator("input[type=file]").setInputFiles({
+    name: "juego.iso",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.alloc(2 * 1024 * 1024),
+  });
+  const dialog = page.getByRole("dialog", { name: "¿Para qué consola es?" });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "PlayStation" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "PS2" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("player-phase")).toHaveCount(0);
+});
+
+test("«Añadir juego» opens the picker for any console", async ({ page }) => {
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  // The logo is the card: a click on it, not on «Jugar», still plays.
-  await page
-    .getByRole("article", { name: "NES", exact: true })
-    .locator("img.cover-art")
-    .click();
-  expect((await chooser).isMultiple()).toBe(false);
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  expect((await chooser).isMultiple()).toBe(true);
 });
 
 test("Cargar ROM replaces the game with a single session", async ({ page }) => {
@@ -200,66 +211,12 @@ test("home, controls and player fit a 375px phone", async ({
   });
 });
 
-test("the logo returns to the start and the console cards line up", async ({
-  page,
-}) => {
+test("the logo returns to the start", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/#controles");
   await page.getByRole("link", { name: "Cartivo, inicio" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeFocused();
   const url = new URL(page.url());
   expect(url.pathname + url.hash).toBe("/");
-  // The cards rise in one after another: measure once they have settled.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)),
-  );
-  // Four cards per row on a laptop; within a row the «Jugar» buttons line up.
-  const rows = await page
-    .getByRole("list", { name: "Consolas" })
-    .getByRole("article")
-    .evaluateAll((cards) =>
-      cards.map((card) => ({
-        row: Math.round(card.getBoundingClientRect().top),
-        button: Math.round(
-          card.querySelector("button.play")!.getBoundingClientRect().top,
-        ),
-      })),
-    );
-  const byRow = Map.groupBy(rows, (r) => r.row);
-  expect([...byRow.values()][0].length).toBe(4);
-  for (const cards of byRow.values())
-    expect(new Set(cards.map((c) => c.button)).size).toBe(1);
   await noHorizontalScroll(page);
-});
-
-test("every console card is its logo, loaded, with the name for screen readers", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const logos = page
-    .getByRole("list", { name: "Consolas" })
-    .getByRole("article")
-    .locator("img.cover-art");
-  await expect(logos).toHaveCount(
-    await page
-      .getByRole("list", { name: "Consolas" })
-      .getByRole("article")
-      .count(),
-  );
-  // Each image decoded (no broken asset) and hidden from screen readers.
-  await expect
-    .poll(() =>
-      logos.evaluateAll((images) =>
-        (images as HTMLImageElement[]).every(
-          (img) => img.alt === "" && img.naturalWidth === 640,
-        ),
-      ),
-    )
-    .toBe(true);
-  // The name is not drawn over the logo but still names the card.
-  await expect(
-    page.getByRole("article", { name: "Mega Drive", exact: true }),
-  ).toBeVisible();
 });

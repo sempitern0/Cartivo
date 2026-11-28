@@ -17,7 +17,7 @@ test("controls have a direct URL and survive leaving and coming back", async ({
     .click();
   await page.keyboard.up("KeyL");
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Activar prueba" }),

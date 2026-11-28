@@ -2,6 +2,7 @@
 // inject a fault into the emulator Worker. Older specs keep their own copies
 // for now; new specs use these.
 import { expect, type Page } from "./fixtures.ts";
+import { availableSystems } from "../../packages/runtime/src/systems.ts";
 
 export const frames = async (page: Page) =>
   Number(await page.locator("canvas").getAttribute("data-frames"));
@@ -30,15 +31,13 @@ export async function playing(page: Page, minFrames = 10) {
 }
 
 /**
- * Starts a console's original demo (name as shown on its card, e.g. "Game
- * Boy") through the hidden `#demo/<id>` entry, from that card's «Jugar» so
- * the focus comes back there on leaving, as with a real launch.
+ * Starts a console's original demo (its name in systems.ts, e.g. "Game
+ * Boy") through the hidden `#demo/<id>` entry: the demos are not on the
+ * start screen (ADR-024).
  */
 export async function startDemo(page: Page, console: string) {
-  const card = page.getByRole("article", { name: console, exact: true });
-  const heading = await card.getByRole("heading").getAttribute("id");
-  const id = heading!.replace(/^console-/, "");
-  await card.getByRole("button", { name: /^Jugar/ }).focus();
+  const id = availableSystems().find((s) => s.name === console)?.id;
+  if (!id) throw Error(`Consola desconocida: ${console}`);
   await page.evaluate((id) => {
     location.hash = `#demo/${id}`;
   }, id);

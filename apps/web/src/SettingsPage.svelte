@@ -198,7 +198,7 @@
     dice al guardarla y el juego se abre igual.
   </p>
   {#if !inGame}<a class="button-link" href="#juegos"
-      >Gestionar juegos en «Tus juegos»</a
+      >Gestionar juegos</a
     >{/if}
 </Tabs.Content>
 

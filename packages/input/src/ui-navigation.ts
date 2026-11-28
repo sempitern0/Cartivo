@@ -11,11 +11,13 @@ export const isPauseGesture = (input: Pick<InputState, "select" | "start">) =>
   input.select && input.start;
 
 export type Direction = "up" | "down" | "left" | "right";
-export type Intent = Direction | "accept" | "back";
+/** `secondary` is Y: a screen's second action (Partidas of a game). */
+export type Intent = Direction | "accept" | "back" | "secondary";
 
 /** Standard-mapping buttons used by the menus. */
 const A = 0;
 const B = 1;
+const Y = 3;
 const DPAD: Record<Direction, number> = {
   up: 12,
   down: 13,
@@ -89,6 +91,7 @@ export class PadIntents {
     };
     if (edge("accept", pressed(pad, A))) out.push("accept");
     if (edge("back", pressed(pad, B))) out.push("back");
+    if (edge("secondary", pressed(pad, Y))) out.push("secondary");
 
     const [held] = heldDirections(pad);
     if (held !== this.#direction) {

@@ -11,8 +11,6 @@ test.use({ heavy: true });
 // Oracle: dark blue, Cross red, Circle green, Start yellow.
 
 const demoStarts = (page: Page) => surfaceDemoStarts(page, "PS2");
-const card = (page: Page) =>
-  page.getByRole("article", { name: "PS2", exact: true });
 
 test("PS2 demo: the console runs on its thread and the pad recolours it", async ({
   page,
@@ -20,7 +18,6 @@ test("PS2 demo: the console runs on its thread and the pad recolours it", async 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(card(page)).toContainText("Experimental");
   test.skip(
     !(await demoStarts(page)),
     "This engine offers no WebGL2 in a Worker here.",
@@ -70,7 +67,7 @@ test("a PS2 disc image boots from the player's file, read on demand", async ({
   test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -78,6 +75,11 @@ test("a PS2 disc image boots from the player's file, read on demand", async ({
     mimeType: "application/octet-stream",
     buffer: Buffer.from(ps2DiscDemo()),
   });
+  // A small .iso may be PlayStation or PS2: the player picks.
+  await page
+    .getByRole("dialog", { name: "¿Para qué consola es?" })
+    .getByRole("button", { name: "PS2" })
+    .click();
   await playing(page, 30);
   await expect(
     page.getByRole("heading", { name: "Demo original.iso" }),

@@ -59,6 +59,7 @@
     visible = true,
     autostart = false,
     canRemember = true,
+    openSaves = false,
     onclose,
     onreplace,
     system,
@@ -70,6 +71,8 @@
     autostart?: boolean;
     /** False when the browser cannot keep ROM copies (no OPFS): never ask. */
     canRemember?: boolean;
+    /** «Partidas» from the start screen: loaded, paused, with Partidas open. */
+    openSaves?: boolean;
     onclose: () => void;
     /** Called after this session closed safely, to start another ROM. */
     /** Files opened from the player to start instead (a disc may be several). */
@@ -332,12 +335,13 @@
       // A disc is copied while it plays; its outcome comes with a frame.
       if (r.remembering)
         notify(
-          `Guardando el disco en «Tus juegos» (${Math.ceil(r.remembering / 2 ** 20)} MB)…`,
+          `Guardando el disco en «Juegos» (${Math.ceil(r.remembering / 2 ** 20)} MB)…`,
         );
       const exit = saves.find((s) => s.slot === "auto" && system.cores.some((core) => core.id === coreChoice && s.core === core.id && s.coreVersion === core.version));
       // «Continuar» from the home screen goes straight to the exit snapshot.
       if (source.kind === "library" && source.resume && (source.resumeState || exit))
         await loadSlot(source.resumeState?.slot ?? "auto");
+      else if (openSaves) await toggleSaves();
       else {
         // Offer to continue from the exit snapshot instead of starting over.
         resumeOffer = exit;
@@ -480,7 +484,7 @@
         );
       }
       frames = r.frames ?? frames;
-      if (r.remembered) notify("Disco guardado en «Tus juegos».");
+      if (r.remembered) notify("Disco guardado en «Juegos».");
       if (r.libraryError) problem = r.libraryError;
       if (r.saveError) {
         problem = r.saveError;

@@ -44,10 +44,10 @@ test("no space to remember a game: it keeps playing and says why", async ({
   // Nothing half-written reaches the library.
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("article", { name: "juego.nes", exact: true }),
+    page.getByRole("region", { name: "Último juego" }),
   ).toHaveCount(0);
 });
 
@@ -108,7 +108,7 @@ test("a failed exit snapshot keeps the session open and can be retried", async (
   await expect.poll(() => page.workers().length).toBe(1);
   await exit.click();
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect.poll(() => page.workers().length).toBe(0);
 });

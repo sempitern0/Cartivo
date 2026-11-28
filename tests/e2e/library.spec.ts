@@ -45,12 +45,14 @@ async function running(page: Page) {
 
 const exit = (page: Page) =>
   page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
-const continueCard = (page: Page) =>
-  page.getByRole("article", { name: NAME, exact: true });
+/** The start screen's featured game (ADR-024): the last one played. */
+const featured = (page: Page, name: string) =>
+  page.getByRole("region", { name: "Último juego" }).filter({ hasText: name });
+const continueCard = (page: Page) => featured(page, NAME);
 const library = (page: Page) =>
-  page.getByRole("region", { name: "Tus juegos" });
+  page.getByRole("region", { name: "Juegos", exact: true });
 const games = (page: Page) =>
-  page.getByRole("link", { name: "Tus juegos", exact: true }).click();
+  page.getByRole("link", { name: "Juegos", exact: true }).click();
 
 /** «⋯» → «Eliminar del dispositivo» → confirm in the dialog (every profile). */
 async function deleteFromDevice(page: Page, name: string) {
@@ -75,9 +77,7 @@ async function playAndLeave(page: Page, name = NAME, variant = 0) {
   await running(page);
   await exit(page);
   await expect(
-    page
-      .getByRole("article", { name, exact: true })
-      .or(page.getByRole("button", { name: `Continuar ${name}` })),
+    page.getByRole("button", { name: `Continuar ${name}` }).first(),
   ).toBeVisible();
 }
 
@@ -107,7 +107,7 @@ test("a remembered game continues from the home screen with one click", async ({
   expect(errors).toEqual([]);
 });
 
-test("the home shows the last three; «Tus juegos» searches and filters", async ({
+test("the home features the last game and lists the rest; Juegos searches and filters", async ({
   page,
 }) => {
   await page.goto("/");
@@ -118,21 +118,25 @@ test("the home shows the last three; «Tus juegos» searches and filters", async
     "delta.nes",
   ].entries())
     await playAndLeave(page, name, i + 1);
-  // Most recent first: delta (large card), gamma and beta; alfa only on the page.
-  await expect(
-    page.getByRole("article", { name: "delta.nes", exact: true }),
-  ).toBeVisible();
-  const recent = page.getByRole("region", { name: "Juegos recientes" });
+  // Most recent first: delta featured, the others in «Seguir jugando», and
+  // all four in the NES row.
+  await expect(featured(page, "delta.nes")).toBeVisible();
+  const recent = page.getByRole("region", { name: "Seguir jugando" });
   await expect(recent.getByRole("button", { name: /^Continuar / })).toHaveCount(
-    2,
+    3,
   );
   await expect(
-    recent.getByRole("button", { name: "Continuar alfa.nes" }),
+    recent.getByRole("button", { name: "Continuar delta.nes" }),
   ).toHaveCount(0);
-  await recent.getByRole("link", { name: "Ver todos tus juegos (4)" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "NES", exact: true })
+      .getByRole("button", { name: /\.nes$/ }),
+  ).toHaveCount(4);
+  await games(page);
 
   await expect(
-    page.getByRole("heading", { name: "Tus juegos", level: 1 }),
+    page.getByRole("heading", { name: "Juegos", level: 1 }),
   ).toBeFocused();
   await expect(library(page).getByRole("listitem")).toHaveCount(4);
   await library(page)
@@ -160,6 +164,19 @@ test("the home shows the last three; «Tus juegos» searches and filters", async
   await expect(page.getByRole("heading", { name: "alfa.nes" })).toBeVisible();
 });
 
+test("the arrow keys walk a row of games like the D-pad", async ({ page }) => {
+  await page.goto("/");
+  await playAndLeave(page, "uno.nes", 1);
+  await playAndLeave(page, "dos.nes", 2);
+  const row = page.getByRole("region", { name: "NES", exact: true });
+  const first = row.getByRole("button").first();
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(row.getByRole("button").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(first).toBeFocused();
+});
+
 test("turning remembering off keeps new games out of the list", async ({
   page,
 }) => {
@@ -179,7 +196,6 @@ test("turning remembering off keeps new games out of the list", async ({
   await expect(
     page.getByRole("button", { name: "Continuar otro.nes" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("article", { name: "otro.nes" })).toHaveCount(0);
   await games(page);
   await expect(library(page).getByRole("listitem")).toHaveCount(1);
   await expect(
@@ -212,7 +228,7 @@ test("«Borrar mi progreso» erases this profile's Partidas; hiding is reversibl
   const more = library(page).getByRole("button", {
     name: `Opciones de ${NAME}`,
   });
-  // Escape closes the menu and stays on «Tus juegos», focus back on «⋯».
+  // Escape closes the menu and stays on Juegos, focus back on «⋯».
   await more.click();
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -611,19 +627,12 @@ test("leaving after a failed resume does not replace the saved snapshot", async 
 // plays, and the copy, shared by profiles, is what «Continuar» opens.
 const DISC = "Cartivo Demo.cue";
 
-/** Picks the .cue and its track together from the PlayStation card. */
+/** Picks the .cue and its track together, as «Añadir juego» would. */
 async function openDisc(page: Page) {
   const { ps1DiscDemo } =
     await import("../../packages/fixtures/src/ps1-disc-demo.ts");
   const { cue, bin } = ps1DiscDemo();
-  const chooser = page.waitForEvent("filechooser");
-  await page
-    .getByRole("article", { name: "PlayStation", exact: true })
-    .getByRole("button", { name: "Jugar", exact: true })
-    .click();
-  await (
-    await chooser
-  ).setFiles([
+  await page.locator("input[type=file]").setInputFiles([
     {
       name: DISC,
       mimeType: "application/octet-stream",
@@ -637,8 +646,7 @@ async function openDisc(page: Page) {
   ]);
 }
 
-const discCard = (page: Page) =>
-  page.getByRole("article", { name: DISC, exact: true });
+const discCard = (page: Page) => featured(page, DISC);
 
 test(
   "a PS1 disc is copied while it plays and every profile opens that copy",
@@ -650,7 +658,7 @@ test(
     await openDisc(page);
     await running(page);
     await expect(page.getByTestId("toast")).toContainText(
-      "Disco guardado en «Tus juegos»",
+      "Disco guardado en «Juegos»",
     );
     await exit(page);
     await expect(discCard(page)).toContainText("PlayStation");

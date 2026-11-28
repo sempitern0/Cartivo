@@ -5,8 +5,9 @@
     tabFromHash,
     type SettingsTab,
   } from "./SettingsPage.svelte";
-  import RecentGames from "./RecentGames.svelte";
   import LibraryPage from "./LibraryPage.svelte";
+  import HomePage from "./HomePage.svelte";
+  import AddGameDialog, { type AddState } from "./AddGameDialog.svelte";
   import { demo, hasFiles, type GameSource } from "./game-source.ts";
   import { sharedGames, pruneSharedRoms, type GameSort } from "../../../packages/storage/src/library.ts";
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
@@ -26,12 +27,12 @@
     availableSystems,
     system as findSystem,
     gameForFiles,
+    gameCandidates,
     type GameFiles,
     type SystemInfo,
   } from "../../../packages/runtime/src/systems.ts";
   import "./theme.css";
   import ProfilePicker from "./ProfilePicker.svelte";
-  import ConsoleCard from "./ConsoleCard.svelte";
   import { profiles } from "./profile.svelte.ts";
   import {
     initials,
@@ -54,7 +55,13 @@
         : "inicio";
   const consoles = availableSystems();
   // `id` remounts the player when a ROM replaces the current one.
-  let game = $state.raw<{ source: GameSource; system: SystemInfo; id: number }>();
+  let game = $state.raw<{
+    source: GameSource;
+    system: SystemInfo;
+    id: number;
+    /** «Partidas» on the start screen: open them once the game is loaded. */
+    openSaves?: boolean;
+  }>();
   let nextGameId = 0;
   /**
    * The control (`data-launch`) that started the game: it gets the focus
@@ -62,12 +69,16 @@
    * same card instead of the top of the page.
    */
   let launcher: string | undefined;
-  const startGame = (system: SystemInfo, source: GameSource = demo) => {
+  const startGame = (
+    system: SystemInfo,
+    source: GameSource = demo,
+    openSaves = false,
+  ) => {
     if (pwa.applyingUpdate) return;
     openError = "";
     const from = document.activeElement;
     if (!game) launcher = from instanceof HTMLElement ? from.dataset.launch : undefined;
-    game = { source, system, id: ++nextGameId };
+    game = { source, system, id: ++nextGameId, openSaves };
   };
   async function returnFocus() {
     await tick();
@@ -121,27 +132,49 @@
       if (request === libraryRequest) libraryLoading = false;
     }
   }
-  const continueGame = (entry: GameCard, system: SystemInfo) =>
-    startGame(system, { kind: "library", entry, resume: !!entry.resume, resumeState: entry.resume });
+  const continueGame = (entry: GameCard, system: SystemInfo, openSaves = false) =>
+    startGame(
+      system,
+      { kind: "library", entry, resume: !!entry.resume && !openSaves, resumeState: entry.resume },
+      openSaves,
+    );
   let fileInput = $state.raw<HTMLInputElement>();
-  /** System whose card opened the file picker. */
-  let pickerSystem = $state.raw<SystemInfo>(consoles[0]);
+  /** The console «Añadir» was for (a console's row), or any. */
+  let pickerSystem = $state.raw<SystemInfo>();
   /** Files opened from the OS while another game was running. */
   let pending = $state.raw<GameFiles<File>>();
   let openError = $state("");
   let dragging = $state(false);
-  /** The cards deal in once per visit, not on every return to the start. */
-  let dealt = $state(false);
-  /** «Jugar» on a card: the files waiting there, or the picker. */
-  function launch(system: SystemInfo) {
-    const waiting = pending?.system.id === system.id ? pending : undefined;
-    if (waiting) void openFiles([waiting.file, ...waiting.extra], system);
-    else pick(system);
+  /** Files that may be for several consoles: the player picks one. */
+  let ambiguous = $state.raw<{ files: File[]; options: SystemInfo[] }>();
+  /** What the add dialog asks, if anything (ADR-024). */
+  const addState = $derived.by((): AddState | undefined => {
+    if (game || !profiles.active || page !== "inicio") return undefined;
+    if (ambiguous)
+      return {
+        kind: "ambiguous",
+        name: ambiguous.files[0].name,
+        size: ambiguous.files.reduce((sum, f) => sum + f.size, 0),
+        options: ambiguous.options,
+      };
+    if (incomplete)
+      return {
+        kind: "missing",
+        file: incomplete.game.file.name,
+        tracks: incomplete.missing,
+      };
+    if (pending) return { kind: "pending", file: pending.file.name };
+    return undefined;
+  });
+  function closeAdd() {
+    ambiguous = undefined;
+    incomplete = undefined;
+    pending = undefined;
   }
   /** The game among the files opened together (a disc may be several). */
   const sourceOf = ({ file, extra }: GameFiles<File>): GameSource =>
     extra.length ? { kind: "file", file, extra } : { kind: "file", file };
-  /** A .cue or .m3u opened without the files it names: asked for on its card. */
+  /** A .cue or .m3u opened without the files it names: asked for in the dialog. */
   let incomplete = $state.raw<{ game: GameFiles<File>; missing: string[] }>();
   /** The next pick adds tracks to `incomplete` instead of replacing it. */
   let addingTracks = false;
@@ -154,9 +187,16 @@
       return []; // unreadable or not a sheet: the Worker reports it
     }
   }
-  /** Picks the system by extension; a card choice wins for its own picker. */
+  /** Picks the system by extension; a console's «Añadir» wins for its picker. */
   async function openFiles(files: readonly File[], preferred?: SystemInfo) {
-    const found = gameForFiles(files, preferred);
+    ambiguous = undefined;
+    const candidates = preferred ? [] : gameCandidates(files);
+    if (candidates.length > 1) {
+      openError = "";
+      ambiguous = { files: [...files], options: candidates.map((c) => c.system) };
+      return;
+    }
+    const found = preferred ? gameForFiles(files, preferred) : candidates[0];
     if (!found) {
       openError = `No se reconoce «${files.map((f) => f.name).join("», «")}». Formatos admitidos: ${acceptFor(consoles)}.`;
       return;
@@ -165,24 +205,23 @@
     incomplete = missing.length ? { game: found, missing } : undefined;
     if (incomplete) {
       openError = "";
-      await tick();
-      document.querySelector<HTMLElement>(".tracks .primary")?.focus();
       return;
     }
     // One active game: never replace a running session without the player
     // closing it first (its SRAM flush is confirmed on close). Before a
-    // profile is picked, the files wait on their console's card.
+    // profile is picked, the files wait in the add dialog.
     if (game || !profiles.active) pending = found;
     else {
       pending = undefined;
       startGame(found.system, sourceOf(found));
     }
   }
-  function pick(system: SystemInfo) {
+  /** «Añadir»: the system's file picker, for one console or for any. */
+  function pick(system?: SystemInfo) {
     pickerSystem = system;
     if (!fileInput) return;
-    fileInput.accept = acceptFor([system]);
-    fileInput.multiple = !!system.disc;
+    fileInput.accept = acceptFor(system ? [system] : consoles);
+    fileInput.multiple = system ? !!system.disc : true;
     fileInput.click();
   }
   function pickTracks() {
@@ -213,7 +252,6 @@
   }
   function drop(e: DragEvent) {
     dragging = false;
-    // A console card already took it (with that console as preference).
     if (!hasFiles(e) || e.defaultPrevented) return;
     e.preventDefault();
     const files = Array.from(e.dataTransfer?.files ?? []);
@@ -232,6 +270,13 @@
     return true;
   }
   let pageHeading = $state.raw<HTMLHeadingElement>();
+  /** «Buscar» opens Juegos with its search field focused. */
+  let searchNext = false;
+  function search() {
+    searchNext = true;
+    if (location.hash === "#juegos") void showPage();
+    else location.hash = "#juegos";
+  }
   async function showPage() {
     if (startDemoFromHash()) {
       page = "inicio";
@@ -240,7 +285,12 @@
     page = pageFromHash(location.hash);
     settingsTab = tabFromHash(location.hash);
     await tick();
-    pageHeading?.focus({ preventScroll: true });
+    const field =
+      searchNext && page === "juegos"
+        ? document.querySelector<HTMLInputElement>('.library input[type="search"]')
+        : null;
+    searchNext = false;
+    (field ?? pageHeading)?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   /** The app's root: "/" or the sub-path it is deployed under. */
@@ -327,32 +377,57 @@
       ></a
     >
     <nav aria-label="Principal">
+      {#if profiles.active && !game}
+        <a
+          class="nav-link"
+          href={home}
+          onclick={goHome}
+          aria-current={page === "inicio" ? "page" : undefined}>Inicio</a
+        >
+        <a
+          class="nav-link"
+          href="#juegos"
+          aria-current={page === "juegos" ? "page" : undefined}>Juegos</a
+        >
+      {/if}
+      <span class="spacer"></span>
+      {#if pwa.canInstall && !pwa.installed}
+        <button class="install" onclick={() => void install()}
+          >Instalar app</button
+        >
+      {/if}
+      {#if profiles.active && !game && ui.current !== "pad"}
+        <button
+          class="icon-button"
+          aria-label="Buscar"
+          title="Buscar"
+          onclick={search}>{@html icons.search}</button
+        >
+        <button
+          class="icon-button"
+          aria-label="Añadir juego"
+          title="Añadir juego"
+          onclick={() => pick()}>{@html icons.plus}</button
+        >
+      {/if}
+      {#if profiles.active || game}<a
+          class="icon-button"
+          href="#ajustes"
+          aria-label="Ajustes"
+          title="Ajustes"
+          aria-current={page === "ajustes" ? "page" : undefined}
+          >{@html icons.gear}</a
+        >{/if}
       {#if profiles.active && !game}<button
-          class="icon-button settings-link profile-chip"
+          class="profile-chip"
+          data-pad-back={page === "inicio" ? "" : undefined}
           style={`--color: var(--profile-${profiles.active.color})`}
           aria-label={`Perfil: ${profiles.active.name}. Cambiar de perfil`}
           title="Cambiar de perfil"
           onclick={switchProfile}
           ><span class="chip-avatar" aria-hidden="true"
             >{initials(profiles.active.name)}</span
-          ><span class="chip-name">{profiles.active.name}</span></button
-        >{/if}
-      {#if pwa.canInstall && !pwa.installed}
-        <button class="install" onclick={() => void install()}
-          >Instalar app</button
-        >
-      {/if}
-      {#if !game && profiles.active}<a
-          class="icon-button settings-link"
-          href="#juegos"
-          aria-current={page === "juegos" ? "page" : undefined}
-          >{@html icons.library}<span>Tus juegos</span></a
-        >{/if}
-      {#if profiles.active || game}<a
-          class="icon-button settings-link"
-          href="#ajustes"
-          aria-current={page === "ajustes" ? "page" : undefined}
-          >{@html icons.gear}<span>Ajustes</span></a
+          ></button
         >{/if}
     </nav>
   </header>
@@ -371,7 +446,6 @@
           >{@html icons.back}</a
         >
         <div class="titles">
-          <p class="kicker">A tu manera</p>
           <h1 bind:this={pageHeading} tabindex="-1">Ajustes</h1>
         </div>
       </div>
@@ -388,8 +462,7 @@
           title="Volver al inicio">{@html icons.back}</a
         >
         <div class="titles">
-          <p class="kicker">En este dispositivo</p>
-          <h1 bind:this={pageHeading} tabindex="-1">Tus juegos</h1>
+          <h1 bind:this={pageHeading} tabindex="-1">Juegos</h1>
         </div>
       </div>
       <LibraryPage
@@ -403,12 +476,9 @@
       />
     </section>
   {:else if !game}
-    <section class="welcome">
-      <!-- The cards speak for themselves (the owner asked for no visible
-           title): the heading is for assistive technology and the focus
-           target of the start. -->
+    <section class="welcome" class:dragging>
       <h1 id="inicio" class="visually-hidden" bind:this={pageHeading} tabindex="-1">
-        Elige una consola
+        Inicio
       </h1>
       {#if pwa.updateReady}
         <div class="update" role="status">
@@ -422,56 +492,48 @@
       {#if storage !== "ok"}<p class="storage-note" role="status">
           {storage === "none"
             ? "Este navegador no permite guardar: puedes jugar, pero el progreso no se conservará."
-            : "Este navegador no guarda copias de tus juegos (ventana privada o almacenamiento restringido): «Continuar» no estará disponible y tus partidas podrían borrarse al cerrarlo. Exporta las que quieras conservar desde Partidas."}
+            : "Este navegador no guarda copias de tus juegos (ventana privada o almacenamiento restringido): «Continuar» no estará disponible y tus partidas podrían borrarse al cerrarlo."}
         </p>{/if}
       {#if openError}<p class="open-error" role="alert">{openError}</p>{/if}
-      <RecentGames
-        games={games.filter((g) => !g.hidden)}
-        oncontinue={continueGame}
+      <HomePage
+        games={games}
+        loading={libraryLoading}
+        padMode={ui.current === "pad"}
+        oncontinue={(entry, system) => continueGame(entry, system)}
+        onsaves={(entry, system) => continueGame(entry, system, true)}
+        onadd={pick}
       />
-      <ul
-        class="consoles"
-        aria-label="Consolas"
-        onanimationend={(e) => {
-          if (e.target === e.currentTarget.lastElementChild) dealt = true;
-        }}
-      >
-        {#each consoles as item, index (item.id)}
-          {@const waiting = pending?.system.id === item.id ? pending : undefined}
-          {@const asking =
-            incomplete?.game.system.id === item.id ? incomplete : undefined}
-          <li class:deal={!dealt} style={`--i: ${index}`}>
-            <ConsoleCard
-              system={item}
-              {dragging}
-              waiting={waiting?.file.name}
-              missing={asking && {
-                file: asking.game.file.name,
-                tracks: asking.missing,
-              }}
-              onplay={() => launch(item)}
-              onpick={() => pick(item)}
-              onpicktracks={pickTracks}
-              oncanceltracks={() => (incomplete = undefined)}
-              ondropfiles={(files) => void openFiles(files, item)}
-            />
-          </li>
-        {/each}
-      </ul>
-      <input
-        bind:this={fileInput}
-        type="file"
-        accept={acceptFor(consoles)}
-        onchange={chooseGame}
-        hidden
-      />
+      {#if dragging}<p class="drop-hint" aria-hidden="true">Suelta para jugar</p>{/if}
     </section>
   {/if}
+  {#if !game}<input
+      bind:this={fileInput}
+      type="file"
+      accept={acceptFor(consoles)}
+      onchange={chooseGame}
+      hidden
+    />{/if}
+  <AddGameDialog
+    state={addState}
+    onchoose={(system) => {
+      const files = ambiguous?.files ?? [];
+      ambiguous = undefined;
+      void openFiles(files, system);
+    }}
+    onpicktracks={pickTracks}
+    onplay={() => {
+      const waiting = pending;
+      pending = undefined;
+      if (waiting) startGame(waiting.system, sourceOf(waiting));
+    }}
+    onclose={closeAdd}
+  />
   {#if game}<div hidden={page === "ajustes"}>
       {#key game.id}
         <Player
           system={game.system}
           source={game.source}
+          openSaves={game.openSaves}
           visible={page !== "ajustes"}
           canRemember={storage === "ok"}
           autostart
@@ -488,36 +550,48 @@
         />
       {/key}
     </div>{/if}
-  {#if ui.current === "pad"}<PadHints />{/if}
+  {#if ui.current === "pad"}<PadHints
+      home={!game && !!profiles.active && page === "inicio"}
+    />{/if}
 </main>
 
 <style>
   main {
-    max-width: 1180px;
+    max-width: 1440px;
     margin: auto;
     padding: 32px 40px 48px;
   }
   header {
+    position: relative;
+    z-index: 2;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
+    gap: 36px;
   }
   nav {
+    flex: 1;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 8px 24px;
     flex-wrap: wrap;
   }
-  .settings-link {
-    color: var(--text);
-    text-decoration: none;
-    padding: 10px 4px;
-    min-height: 44px;
+  .spacer {
+    flex: 1;
   }
-  .settings-link[aria-current="page"] {
-    color: var(--teal);
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 16px;
+  }
+  .nav-link:hover,
+  .nav-link[aria-current="page"] {
+    color: var(--text);
+  }
+  .nav-link[aria-current="page"] {
+    font-weight: 650;
   }
   .brand {
     color: var(--text);
@@ -565,36 +639,17 @@
   .welcome {
     padding: 8px 0 24px;
   }
-  .consoles {
-    list-style: none;
-    padding: 0;
-    margin: 32px 0 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
-    gap: 20px;
-  }
-  /* Each card spans three rows of a shared subgrid (badge, text, foot), so a
-     longer title in one card moves the whole row and the feet stay aligned. */
-  .consoles > li {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 16px;
-  }
   .profile-chip {
-    gap: 10px;
-    padding: 5px 16px 5px 5px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: #151824cc;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     transition:
       border-color 0.2s ease,
       background 0.2s ease,
       transform 0.2s ease;
-  }
-  .profile-chip:hover {
-    border-color: var(--color);
-    background: color-mix(in srgb, var(--color) 12%, #151824);
   }
   .profile-chip:hover .chip-avatar {
     transform: scale(1.08);
@@ -602,22 +657,16 @@
   .chip-avatar {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     background:
       radial-gradient(120% 120% at 20% 10%, #ffffff40, transparent 55%),
       var(--color);
     color: #111218;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 750;
     transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .chip-name {
-    max-width: 14ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .storage-note {
     margin: 24px auto 0;
@@ -681,34 +730,23 @@
   .games-page {
     animation: view-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  /* The one orchestrated moment: the console shelf deals in on the first
-     visit to the start; later returns only fade the view in. */
-  .consoles > li.deal {
-    animation: rise 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(60ms + var(--i, 0) * 45ms);
+  /* Dropping a file anywhere on the start screen opens it. */
+  .welcome.dragging {
+    outline: 2px dashed var(--blue);
+    outline-offset: 8px;
+    border-radius: 16px;
+  }
+  .drop-hint {
+    position: fixed;
+    inset: auto 0 40px;
+    margin: 0;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    pointer-events: none;
   }
   .open-error {
     animation: nudge 360ms ease both;
-  }
-  .settings-link:not(.profile-chip) {
-    position: relative;
-  }
-  .settings-link:not(.profile-chip)::after {
-    content: "";
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    bottom: 6px;
-    height: 2px;
-    border-radius: 2px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .settings-link:hover::after,
-  .settings-link[aria-current="page"]::after {
-    transform: scaleX(1);
   }
   .back {
     transition:
@@ -723,12 +761,6 @@
     from {
       opacity: 0;
       transform: translateY(10px);
-    }
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(16px) scale(0.98);
     }
   }
   @keyframes nudge {
@@ -760,8 +792,8 @@
     .back {
       width: 48px;
     }
-    .consoles {
-      grid-template-columns: minmax(0, 1fr);
+    header {
+      gap: 16px;
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }

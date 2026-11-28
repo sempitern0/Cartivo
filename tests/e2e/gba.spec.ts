@@ -23,8 +23,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-const card = (page: Page) =>
-  page.getByRole("article", { name: "Game Boy Advance", exact: true });
 
 async function hold(page: Page, key: string) {
   await page.keyboard.down(key);
@@ -129,7 +127,7 @@ test("a dropped .gba file opens Game Boy Advance", async ({ page }) => {
 test("a damaged GBA file is refused with a clear message", async ({ page }) => {
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({

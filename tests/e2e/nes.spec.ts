@@ -91,7 +91,7 @@ test("unsupported local ROM produces a recoverable error", async ({ page }) => {
   expect(errorBox!.y).toBeLessThan(canvasBox!.y);
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
   await expect(
-    page.getByRole("article", { name: "NES", exact: true }).getByRole("button", { name: "Jugar", exact: true }),
+    page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
 });
 
@@ -311,7 +311,7 @@ test("cancel loading destroys the session without late navigation", async ({
   await startDemo(page, "NES");
   await page.getByRole("button", { name: "Cancelar carga" }).click();
   await expect(
-    page.getByRole("article", { name: "NES", exact: true }).getByRole("button", { name: "Jugar", exact: true }),
+    page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
   release();
   await expect(page.getByTestId("player-phase")).toHaveCount(0);

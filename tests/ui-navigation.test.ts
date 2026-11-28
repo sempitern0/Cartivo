@@ -35,6 +35,14 @@ test("A and B fire once per press, never while held", () => {
   assert.deepEqual(intents.read(pad([8, 9]), 900), []);
 });
 
+test("Y fires once per press as the secondary action", () => {
+  const intents = new PadIntents();
+  assert.deepEqual(intents.read(pad([3]), 0), ["secondary"]);
+  assert.deepEqual(intents.read(pad([3]), 500), []);
+  assert.deepEqual(intents.read(pad(), 600), []);
+  assert.deepEqual(intents.read(pad([3]), 700), ["secondary"]);
+});
+
 test("a held direction repeats after a delay; the stick counts too", () => {
   const intents = new PadIntents();
   assert.deepEqual(intents.read(pad([15]), 0), ["right"]);

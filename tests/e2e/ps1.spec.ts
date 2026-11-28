@@ -4,8 +4,6 @@ import { playDemo, playing } from "./play.ts";
 // PlayStation runs PCSX-ReARMed with its HLE BIOS (ADR-015) and Cartivo's
 // own PS-EXE fixture, which reaches the core through the disc VFS. The
 // core widens 15-bit colour: full intensity is 255.
-const card = (page: Page) =>
-  page.getByRole("article", { name: "PlayStation", exact: true });
 
 /** True when the canvas shows a pixel of this colour. */
 const shows = (page: Page, rgb: readonly number[]) =>
@@ -79,7 +77,7 @@ test("files opened together: the program boots with an unrelated file", async ({
   await page.goto("/");
   const exe = await demoExe();
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles([
@@ -105,7 +103,7 @@ test("a .cue opened alone asks for its tracks, then the disc boots", async ({
   const { cue, bin } = ps1DiscDemo();
   await page.goto("/");
   let chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -113,8 +111,9 @@ test("a .cue opened alone asks for its tracks, then the disc boots", async ({
     mimeType: "application/octet-stream",
     buffer: Buffer.from(cue),
   });
-  const alert = card(page).getByRole("alert");
-  await expect(alert).toContainText("Faltan archivos de «Cartivo Demo.cue»");
+  const alert = page.getByRole("dialog", {
+    name: "Faltan archivos de «Cartivo Demo.cue»",
+  });
   await expect(alert).toContainText("Cartivo Demo (Track 1).bin");
   const choose = alert.getByRole("button", { name: "Elegir archivos" });
   await expect(choose).toBeFocused();
@@ -161,7 +160,7 @@ test("an .m3u game: disc 1 boots, the tray swaps to disc 2 and a reset boots it"
     await import("../../packages/fixtures/src/ps1-disc-demo.ts");
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles(
@@ -207,7 +206,7 @@ test("a .chd disc image boots", async ({ page }) => {
     await import("../../packages/fixtures/src/ps1-disc-demo.ts");
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -215,6 +214,11 @@ test("a .chd disc image boots", async ({ page }) => {
     mimeType: "application/octet-stream",
     buffer: Buffer.from(ps1DiscChd()),
   });
+  // A small .chd may be PlayStation or PS2: the player picks.
+  await page
+    .getByRole("dialog", { name: "¿Para qué consola es?" })
+    .getByRole("button", { name: "PlayStation" })
+    .click();
   await playing(page, 30);
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
 });

@@ -23,8 +23,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-const card = (page: Page, name: string) =>
-  page.getByRole("article", { name, exact: true });
 
 async function hold(page: Page, key: string) {
   await page.keyboard.down(key);
@@ -167,9 +165,7 @@ test("a dropped .gen file opens Mega Drive; a damaged one is refused", async ({
     .click();
 
   const chooser = page.waitForEvent("filechooser");
-  await card(page, "Mega Drive")
-    .getByRole("button", { name: "Jugar", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({

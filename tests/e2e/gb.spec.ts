@@ -23,8 +23,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-const card = (page: Page, name: string) =>
-  page.getByRole("article", { name, exact: true });
 
 /** The fixture counts each A press in battery RAM ($A000). */
 async function pressA(page: Page) {
@@ -138,9 +136,7 @@ test("a damaged Game Boy file is refused with a clear message", async ({
 }) => {
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page, "Game Boy")
-    .getByRole("button", { name: "Jugar", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -150,7 +146,9 @@ test("a damaged Game Boy file is refused with a clear message", async ({
   });
   await expect(page.getByRole("alert")).toContainText("cabecera");
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
-  await expect(card(page, "Game Boy")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Inicio", exact: true }),
+  ).toBeFocused();
 });
 
 test("square-pixel systems hide the redundant aspect options", async ({

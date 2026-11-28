@@ -155,7 +155,7 @@
   };
 </script>
 
-<section bind:this={libraryElement} class="library" aria-label="Tus juegos" tabindex="-1">
+<section bind:this={libraryElement} class="library" aria-label="Juegos" tabindex="-1">
   <p class="hint">Biblioteca compartida con todos los perfiles de este dispositivo. Partidas y recientes propios para cada perfil.</p>
   {#if listed.length}
     <div class="filters">

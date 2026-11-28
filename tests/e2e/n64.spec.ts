@@ -17,8 +17,6 @@ test("N64 demo: the core draws on the canvas and the pad recolours it", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  const card = page.getByRole("article", { name: "N64", exact: true });
-  await expect(card).toContainText("Experimental");
   test.skip(
     !(await demoStarts(page)),
     "This engine offers no WebGL2 in a Worker here.",

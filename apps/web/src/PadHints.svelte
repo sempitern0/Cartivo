@@ -1,12 +1,19 @@
 <script lang="ts">
-  // Modo consola: what the pad's buttons do, always at the bottom. Hidden
-  // while a game runs (the picture is the game's).
+  // Modo consola: what the pad's buttons do on this screen, always at the
+  // bottom. Hidden while a game runs (the picture is the game's).
+  let { home = false }: { home?: boolean } = $props();
 </script>
 
 <p class="pad-hints" aria-hidden="true">
-  <span><b class="button a">A</b> Aceptar</span>
-  <span><b class="button b">B</b> Volver</span>
-  <span><b class="button">Select + Start</b> Pausa</span>
+  {#if home}
+    <span><b class="button a">A</b> Jugar</span>
+    <span><b class="button">Y</b> Partidas</span>
+    <span><b class="button b">B</b> Perfiles</span>
+  {:else}
+    <span><b class="button a">A</b> Aceptar</span>
+    <span><b class="button b">B</b> Volver</span>
+    <span><b class="button">Select + Start</b> Pausa</span>
+  {/if}
 </p>
 
 <style>

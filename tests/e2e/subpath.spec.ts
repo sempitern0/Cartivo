@@ -16,7 +16,7 @@ test("the app works under /cartivo/, also offline", async ({
   });
   await page.goto("./");
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
 
   // Manifest: start_url and scope resolve to the sub-path.
@@ -76,7 +76,9 @@ test("under /cartivo/ a remembered game shows «Continuar» after leaving", asyn
   await openNesFile(page, "mi-juego.nes");
   await playing(page);
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
-  const card = page.getByRole("article", { name: "mi-juego.nes", exact: true });
+  const card = page
+    .getByRole("region", { name: "Último juego" })
+    .filter({ hasText: "mi-juego.nes" });
   await expect(card).toBeVisible();
   // It survives a reload, as an installed app reopening would.
   await page.reload();

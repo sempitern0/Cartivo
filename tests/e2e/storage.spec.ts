@@ -24,10 +24,10 @@ test("without OPFS (private window) the home warns and nothing is remembered", a
   await page.getByRole("button", { name: "Cerrar partidas" }).click();
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Tus juegos", exact: true }).click();
-  const library = page.getByRole("region", { name: "Tus juegos" });
+  await page.getByRole("link", { name: "Juegos", exact: true }).click();
+  const library = page.getByRole("region", { name: "Juegos", exact: true });
   await expect(library).toContainText("Aún no hay juegos");
   await expect(library.getByRole("listitem")).toHaveCount(0);
 });
@@ -61,7 +61,7 @@ test.describe("without Web Locks", () => {
     // Leaving is clean: no error about a failed exit save.
     await page.getByRole("button", { name: "Salir", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Elige una consola" }),
+      page.getByRole("heading", { name: "Inicio", exact: true }),
     ).toBeVisible();
   });
 });

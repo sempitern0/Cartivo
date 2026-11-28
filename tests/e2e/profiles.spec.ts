@@ -22,7 +22,7 @@ async function slotOne(page: Page) {
 async function leave(page: Page) {
   await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
 }
 
