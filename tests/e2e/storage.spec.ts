@@ -70,7 +70,7 @@ test.describe("without Web Locks", () => {
       "no permite coordinar el guardado",
     );
     // Leaving is clean: no error about a failed exit save.
-    await page.getByRole("button", { name: "Salir", exact: true }).click();
+    await leaveGame(page);
     await expect(
       page.getByRole("heading", { name: "Inicio", exact: true }),
     ).toBeVisible();

@@ -851,7 +851,7 @@
   /* Playing is the whole window (ADR-024): only the game, on black. The page
      around it (header, Ajustes) comes back when the player is not shown. */
   :global(body:has(.player.live)) { overflow: hidden; }
-  :global(body:has(.player.live) header) { visibility: hidden; }
+  :global(body:has(.player.live) main > header) { visibility: hidden; }
   .player {
     position: fixed;
     inset: 0;
