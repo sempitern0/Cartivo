@@ -670,9 +670,13 @@
           ? "No se pudo continuar"
           : ""}
   </p>
-  <p data-testid="save-status" class="visually-hidden" aria-live="polite">
-    {saveStatus}
-  </p>
+  {#if !pauseOpen}<p
+      data-testid="save-status"
+      class="visually-hidden"
+      aria-live="polite"
+    >
+      {saveStatus}
+    </p>{/if}
   {#if problem && !pauseOpen}<div
       bind:this={notice}
       class="notice"
@@ -750,7 +754,7 @@
   {#if noStorage && !pauseOpen}<p class="corner storage" role="status">
       {noStorage}
     </p>{/if}
-  {#if toast}<p class="toast corner" role="status" data-testid="toast">
+  {#if toast && !pauseOpen}<p class="toast corner" role="status" data-testid="toast">
       {toast}
     </p>{/if}
   {#if pauseOpen}
@@ -765,6 +769,8 @@
       {problem}
       hint={noStorage ||
         (source.kind === "demo" ? demoHint : undefined)}
+      {toast}
+      {saveStatus}
       onresume={resume}
       onsave={() => saveSlot("1")}
       onsaves={showSaves}

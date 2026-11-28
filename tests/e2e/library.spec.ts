@@ -175,6 +175,11 @@ test("the arrow keys walk a row of games like the D-pad", async ({ page }) => {
   await expect(row.getByRole("button").nth(1)).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(first).toBeFocused();
+  // The end of a row is the end: right never jumps to another row or the header.
+  const last = row.getByRole("button").last();
+  await last.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(last).toBeFocused();
 });
 
 test("turning remembering off keeps new games out of the list", async ({

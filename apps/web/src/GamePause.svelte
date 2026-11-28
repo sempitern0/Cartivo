@@ -18,6 +18,8 @@
     view,
     problem,
     hint,
+    toast = "",
+    saveStatus = "",
     onresume,
     onsave,
     onsaves,
@@ -40,6 +42,9 @@
     problem: string;
     /** One line on how to play this game (its demo or its buttons). */
     hint?: string;
+    /** The player's toast and save status: outside the dialog they are inert. */
+    toast?: string;
+    saveStatus?: string;
     onresume: () => void;
     onsave: () => void;
     onsaves: () => void;
@@ -54,11 +59,36 @@
   } = $props();
   let dialog: HTMLDialogElement;
   let menu: HTMLElement;
+  let gone = false;
   onMount(() => {
     playUiCue("open");
     dialog.showModal();
-    return () => dialog.close();
+    // Full screen entered from Opciones goes above the dialog in the top
+    // layer: opening it again puts the menu back on top, focus kept.
+    const raise = () => {
+      if (!dialog.open) return;
+      const focused = document.activeElement;
+      dialog.close();
+      dialog.showModal();
+      if (focused instanceof HTMLElement && dialog.contains(focused))
+        focused.focus({ preventScroll: true });
+    };
+    document.addEventListener("fullscreenchange", raise);
+    return () => {
+      gone = true;
+      document.removeEventListener("fullscreenchange", raise);
+      dialog.close();
+    };
   });
+  /**
+   * The browser may close a modal dialog by itself (a repeated back gesture
+   * on Android): the game is still paused, so the menu comes back.
+   */
+  function reopen() {
+    if (gone || dialog.open) return;
+    dialog.showModal();
+    menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  }
   // The pause is still being confirmed when the menu opens (Reanudar is
   // disabled): focus the first button as soon as it can be pressed, once.
   let focused = false;
@@ -89,6 +119,7 @@
   style={`--accent: ${accent}`}
   aria-label="En pausa"
   oncancel={(e) => e.preventDefault()}
+  onclose={reopen}
   onkeydown={(e) => {
     // Escape, or B (a synthetic Escape): a section closes, the menu resumes.
     if (e.key !== "Escape") return;
@@ -137,6 +168,12 @@
   {#if view !== "menu" && section}
     <div class="section">{@render section()}</div>
   {/if}
+  <p data-testid="save-status" class="visually-hidden" aria-live="polite">
+    {saveStatus}
+  </p>
+  {#if toast}<p class="toast" role="status" data-testid="toast">
+      {toast}
+    </p>{/if}
 </dialog>
 
 <style>
@@ -234,6 +271,17 @@
     color: var(--muted);
     font-size: 14px;
     line-height: 1.5;
+  }
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #111218c7;
+    color: #d6d7de;
+    font-size: 14px;
   }
   .section {
     flex: 1;

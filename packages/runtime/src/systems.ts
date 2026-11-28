@@ -523,9 +523,8 @@ function matches<F extends { name: string; size: number }>(
         (f) =>
           f.name.toLowerCase().endsWith(extension) &&
           !(system.disc && extension === ".bin" && cartridgeBin(f)) &&
-          // …and only a lone, cartridge-sized one: several files are a disc,
-          // and a bigger .bin is a disc track.
-          !(!preferred && !system.disc && files.length > 1) &&
+          // …and only a lone, cartridge-sized one: a .bin among several
+          // files, or a bigger one, is a disc track.
           !(
             !preferred &&
             !system.disc &&

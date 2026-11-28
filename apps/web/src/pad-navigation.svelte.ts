@@ -68,7 +68,8 @@ const target = (el: Element) =>
 
 function box(el: Element): Box {
   const r = target(el).getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
+  const row = el.closest<HTMLElement>("[data-pad-row]")?.dataset.padRow;
+  return { x: r.x, y: r.y, width: r.width, height: r.height, row };
 }
 
 /**

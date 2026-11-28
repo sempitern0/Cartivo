@@ -88,7 +88,7 @@
           >experimental</span
         >{/if}
     </h2>
-    <ul class="items">
+    <ul class="items" data-pad-row={row.id}>
       {#each row.items as item (item.entry.hash)}
         <!-- Y (or the y key) on the focused game: its Partidas. -->
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

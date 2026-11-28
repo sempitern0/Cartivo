@@ -232,7 +232,13 @@ test("the pause offers Guardar partida, which saves to ranura 1", async ({
   await playDemo(page, "NES");
   await page.getByRole("button", { name: "Pausar juego" }).click();
   await page.getByRole("button", { name: "Guardar partida" }).click();
-  await expect(page.getByTestId("toast")).toContainText("ranura 1");
+  // The confirmation is shown (and announced) inside the pause, not under it.
+  await expect(
+    page
+      .getByRole("dialog", { name: "En pausa" })
+      .getByRole("status")
+      .filter({ hasText: "ranura 1" }),
+  ).toBeVisible();
   await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("TetaNES");
 });

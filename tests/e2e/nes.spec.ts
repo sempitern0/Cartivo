@@ -424,6 +424,40 @@ test("F toggles full screen; leaving it pauses safely", async ({ page }) => {
     .poll(() => page.evaluate(() => !!document.fullscreenElement))
     .toBe(false);
 });
+test("full screen from Opciones keeps the pause on top", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
+  await page.getByRole("button", { name: "Pantalla completa" }).click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  // A click only lands if the menu is drawn above the full-screen game.
+  await page
+    .getByRole("button", { name: "Salir de pantalla completa" })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(false);
+  await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+});
+test("a pause the browser closes by itself comes back", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  const menu = page.getByRole("dialog", { name: "En pausa" });
+  await expect(
+    menu.getByRole("button", { name: "Reanudar juego" }),
+  ).toBeFocused();
+  // As a repeated Android back gesture does, past the cancel event.
+  await page.evaluate(() =>
+    document.querySelector<HTMLDialogElement>("dialog.pause")!.close(),
+  );
+  await expect(page.locator("dialog.pause")).toHaveAttribute("open", "");
+  await expect(
+    menu.getByRole("button", { name: "Reanudar juego" }),
+  ).toBeFocused();
+  await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+});
 test("video aspect and integer scaling switch without resetting the canvas", async ({
   page,
 }) => {

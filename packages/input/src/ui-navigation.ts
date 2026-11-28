@@ -124,16 +124,25 @@ export class PadIntents {
   }
 }
 
-export type Box = { x: number; y: number; width: number; height: number };
+export type Box = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** A row of the start screen: left and right never leave it. */
+  row?: string;
+};
 
 /**
  * Index of the candidate nearest to `from` in `dir` (by centre), or -1.
  * Distance along the direction counts once; sideways drift counts more,
- * so a row stays a row and a column stays a column. No wrap-around.
+ * so a row stays a row and a column stays a column. No wrap-around. From
+ * a box in a `row`, left and right only reach boxes of that row.
  */
 export function nearest(from: Box, candidates: readonly Box[], dir: Direction) {
   const cx = from.x + from.width / 2;
   const cy = from.y + from.height / 2;
+  const sideways = dir === "left" || dir === "right";
   let best = -1;
   let bestScore = Infinity;
   candidates.forEach((box, i) => {
@@ -144,6 +153,7 @@ export function nearest(from: Box, candidates: readonly Box[], dir: Direction) {
     const across =
       dir === "left" || dir === "right" ? Math.abs(dy) : Math.abs(dx);
     if (along <= 1) return;
+    if (sideways && from.row !== undefined && box.row !== from.row) return;
     const score = along + across * 2;
     if (score < bestScore) {
       bestScore = score;

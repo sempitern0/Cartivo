@@ -82,6 +82,20 @@ test("nearest follows rows and columns, without wrapping", () => {
   assert.equal(nearest(grid[5], wide, "down"), 6);
 });
 
+test("nearest keeps left and right inside a row of the start screen", () => {
+  // Last tile of a short row; the next row starts lower and runs off to the
+  // right, and a header button sits above. Right stays put; down still leaves.
+  const last: Box = { x: 240, y: 300, width: 100, height: 60, row: "a" };
+  const others: Box[] = [
+    { x: 120, y: 300, width: 100, height: 60, row: "a" },
+    { x: 360, y: 420, width: 100, height: 60, row: "b" },
+    { x: 900, y: 20, width: 40, height: 40 },
+  ];
+  assert.equal(nearest(last, others, "right"), -1);
+  assert.equal(nearest(last, others, "left"), 0);
+  assert.equal(nearest(last, others, "down"), 1);
+});
+
 test("the pause gesture is Select and Start together", () => {
   assert.equal(isPauseGesture({ select: true, start: true }), true);
   assert.equal(isPauseGesture({ select: true, start: false }), false);

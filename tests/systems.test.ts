@@ -226,6 +226,16 @@ test("a DVD-sized .iso is only PS2", () => {
   );
 });
 
+test("a cartridge chosen with a file the console does not read still opens", () => {
+  assert.deepEqual(
+    gameCandidates([
+      { name: "juego.gba", size: 8 << 20 },
+      { name: "juego.sav", size: 128 << 10 },
+    ]).map((g) => g.system.id),
+    ["gba"],
+  );
+});
+
 test("a cartridge-sized .bin is only Mega Drive; a .cue only PlayStation", () => {
   assert.deepEqual(
     gameCandidates([{ name: "s.bin", size: 2 << 20 }]).map((g) => g.system.id),
