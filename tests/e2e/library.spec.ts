@@ -182,13 +182,13 @@ test("turning remembering off keeps new games out of the list", async ({
 }) => {
   await page.goto("/");
   await playAndLeave(page);
-  await games(page);
-  await library(page)
+  // The switch lives in Ajustes › Almacenamiento (ADR-024).
+  await page.goto("/#ajustes/almacenamiento");
+  const storage = page.getByRole("tabpanel", { name: "Almacenamiento" });
+  await storage
     .getByRole("checkbox", { name: /Recordar juegos nuevos/ })
     .uncheck();
-  await expect(library(page).getByRole("status")).toContainText(
-    "no se recordarán",
-  );
+  await expect(storage.getByRole("status")).toContainText("no se recordarán");
   await page.getByRole("link", { name: "Volver al inicio" }).click();
   await open(page, "otro.nes", 7);
   await running(page);
@@ -198,8 +198,9 @@ test("turning remembering off keeps new games out of the list", async ({
   ).toHaveCount(0);
   await games(page);
   await expect(library(page).getByRole("listitem")).toHaveCount(1);
+  await page.goto("/#ajustes/almacenamiento");
   await expect(
-    library(page).getByRole("checkbox", { name: /Recordar juegos nuevos/ }),
+    page.getByRole("checkbox", { name: /Recordar juegos nuevos/ }),
   ).not.toBeChecked();
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accentOf } from "./accent.ts";
   import { AlertDialog, DropdownMenu } from "bits-ui";
   import { fade, fly, scale } from "svelte/transition";
   import { motion } from "./motion.svelte.ts";
@@ -13,10 +14,8 @@
   import { eraseProgress } from "../../../packages/storage/src/progress.ts";
   import {
     deleteTitle,
-    rememberGames,
     setHidden,
     viewGames,
-    writeRemember,
     type GameSort,
   } from "../../../packages/storage/src/library.ts";
   import {
@@ -46,7 +45,6 @@
     systemFilter?: string;
     sort?: GameSort;
   } = $props();
-  let remember = $state(rememberGames());
   let note = $state("");
   /**
    * «⋯» opens a menu (Bits UI, ADR-019); the two irreversible actions then
@@ -85,14 +83,6 @@
   const usage = $derived(
     `Las copias recordadas ocupan ${megabytes(games.reduce((sum, g) => sum + g.size, 0))} en este navegador.`,
   );
-  function toggle(event: Event) {
-    remember = (event.target as HTMLInputElement).checked;
-    note = writeRemember(remember)
-      ? remember
-        ? "Los juegos que abras se recordarán en este dispositivo."
-        : "Los juegos nuevos no se recordarán. Los de la lista siguen aquí."
-      : "El navegador no permite guardar esta preferencia.";
-  }
   /** Runs one option, reports it and reloads the list. */
   async function act(
     work: () => Promise<unknown>,
@@ -156,7 +146,6 @@
 </script>
 
 <section bind:this={libraryElement} class="library" aria-label="Juegos" tabindex="-1">
-  <p class="hint">Biblioteca compartida con todos los perfiles de este dispositivo. Partidas y recientes propios para cada perfil.</p>
   {#if listed.length}
     <div class="filters">
       <label class="search"
@@ -190,7 +179,11 @@
       <ul>
         {#each shown as entry (entry.hash)}
           {@const system = findSystem(entry.system)}
-          <li class="card" data-game={entry.hash}>
+          <li
+            class="card"
+            data-game={entry.hash}
+            style={`--accent: ${system ? accentOf(system) : "var(--border)"}`}
+          >
             <div class="thumb"><SnapshotThumb pixels={entry.preview} fill /></div>
             <div class="info">
               <span class="name">{entry.name}</span>
@@ -274,8 +267,7 @@
     <p class="hint empty">Has ocultado todos los juegos de este dispositivo.</p>
   {:else}
     <p class="hint empty">
-      Aún no hay juegos. Elige una consola y carga una ROM para empezar.
-      <a href="#inicio">Elegir consola</a>
+      Aún no hay juegos. <a href="#inicio">Añádelos desde el inicio</a>
     </p>
   {/if}
   {#if hidden.length}
@@ -293,17 +285,6 @@
       </ul>
     </details>
   {/if}
-  <label class="toggle"
-    ><input type="checkbox" checked={remember} onchange={toggle} />
-    Recordar juegos nuevos en este dispositivo</label
-  >
-  <p class="hint">
-    Recordar guarda una copia del archivo solo en este navegador, para
-    «Continuar» sin buscarlo; nunca se envía a ningún sitio. Los discos se
-    copian mientras juegas, si caben. Cualquier ROM de tu disco se puede abrir
-    siempre, se recuerde o no; si el navegador borra una copia por falta de
-    espacio, basta con volver a abrir el archivo.
-  </p>
   {#if note}<p class="note" role="status">{note}</p>{/if}
 </section>
 
@@ -447,6 +428,26 @@
     border-color: #ffffff26;
     box-shadow: 0 18px 36px -20px #000;
   }
+  /* The capture of «Al salir», or a dark card tinted with the console's
+     accent (as on the start screen, ADR-024). */
+  .thumb {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      var(--surface) 70%
+    );
+  }
+  .thumb :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .info {
     min-width: 0;
     display: grid;
@@ -587,17 +588,6 @@
   .danger {
     border-color: var(--coral);
     color: var(--coral);
-  }
-  .toggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    margin-top: 24px;
-  }
-  .toggle input {
-    width: 20px;
-    height: 20px;
   }
   .note {
     color: var(--teal);
