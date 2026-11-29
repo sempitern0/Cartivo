@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "bits-ui": "2.20.6",
+    "hash-wasm": "4.12.0",
     "jsnes": "2.1.0"
   }
 }
