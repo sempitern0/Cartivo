@@ -27,6 +27,11 @@
   import InterfacePreference from "./InterfacePreference.svelte";
   import DisplayOptions from "./DisplayOptions.svelte";
   import { megabytes } from "./format.ts";
+  import { setUiSound, uiSoundEnabled } from "./ui-sound.ts";
+  import {
+    rememberGames,
+    writeRemember,
+  } from "../../../packages/storage/src/library.ts";
   import { DisplaySettings } from "./display.svelte.ts";
   import {
     availableSystems,
@@ -96,6 +101,29 @@
       .catch(() => {});
   });
 
+  // «Sonidos de la interfaz» (ADR-024): never while a game runs.
+  let uiSound = $state(uiSoundEnabled());
+  let uiSoundNote = $state("");
+  function toggleUiSound(event: Event) {
+    uiSound = (event.target as HTMLInputElement).checked;
+    uiSoundNote = setUiSound(uiSound)
+      ? ""
+      : "El navegador no permite guardar esta preferencia.";
+  }
+
+  // «Recordar juegos nuevos» (ADR-012): a copy of each game opened, in this
+  // browser only, so «Continuar» needs no file. Moved here from Juegos.
+  let remember = $state(rememberGames());
+  let rememberNote = $state("");
+  function toggleRemember(event: Event) {
+    remember = (event.target as HTMLInputElement).checked;
+    rememberNote = writeRemember(remember)
+      ? remember
+        ? "Los juegos que abras se recordarán en este dispositivo."
+        : "Los juegos nuevos no se recordarán. Los de la lista siguen aquí."
+      : "El navegador no permite guardar esta preferencia.";
+  }
+
   // Avanzado: consoles with more than one core.
   const choosable = consoles.filter((s) => s.cores.length > 1);
   let coreNote = $state("");
@@ -115,10 +143,7 @@
 
 <Tabs.Content class="settings-panel" id="pantalla" value="pantalla">
   <h2>Pantalla</h2>
-  <p class="hint">
-    Cada consola recuerda su escalado, proporción y suavizado. Durante la
-    partida, también desde «Ajustes del juego».
-  </p>
+  <p class="hint">Cada consola recuerda la suya; también desde la pausa.</p>
   <label class="field"
     >Consola <select
       value={screenSystem.id}
@@ -175,6 +200,12 @@
     los juegos</label
   >
   <p class="hint" aria-live="polite">{soundNote}</p>
+  <label class="check"
+    ><input type="checkbox" checked={uiSound} onchange={toggleUiSound} />
+    Sonidos de la interfaz</label
+  >
+  <p class="hint">Al moverte por los menús con el mando o el teclado.</p>
+  {#if uiSoundNote}<p class="hint" role="status">{uiSoundNote}</p>{/if}
 </Tabs.Content>
 
 <Tabs.Content class="settings-panel" id="controles" value="controles">
@@ -189,16 +220,19 @@
 <Tabs.Content class="settings-panel" id="almacenamiento" value="almacenamiento">
   <h2>Almacenamiento</h2>
   <p class="hint">
-    Partidas, ajustes y las copias de los juegos que se recuerdan para
-    «Continuar» se quedan en este navegador. {usage}
+    Todo se queda en este navegador y nunca se envía a ningún sitio. {usage}
   </p>
+  <label class="check"
+    ><input type="checkbox" checked={remember} onchange={toggleRemember} />
+    Recordar juegos nuevos en este dispositivo</label
+  >
   <p class="hint">
-    Puedes abrir cualquier ROM de tu disco aunque no se recuerde: el espacio
-    del navegador solo cuenta esas copias. Si un día no cabe una, Cartivo lo
-    dice al guardarla y el juego se abre igual.
+    Guarda una copia de cada juego para «Continuar» sin buscar el archivo.
+    Cualquier archivo se puede abrir siempre, se recuerde o no.
   </p>
+  {#if rememberNote}<p class="hint" role="status">{rememberNote}</p>{/if}
   {#if !inGame}<a class="button-link" href="#juegos"
-      >Gestionar juegos en «Tus juegos»</a
+      >Gestionar juegos</a
     >{/if}
 </Tabs.Content>
 

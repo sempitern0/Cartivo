@@ -17,7 +17,7 @@ test("controls have a direct URL and survive leaving and coming back", async ({
     .click();
   await page.keyboard.up("KeyL");
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Activar prueba" }),
@@ -99,11 +99,11 @@ test("Ajustes shows Pantalla, Sonido, Controles, Interfaz, Almacenamiento and Av
   await expect(page.locator("#pantalla")).toContainText(
     "Se recordará para SNES",
   );
-  // Before and after: the default next to the choice, laid out for this window.
+  // The preview says what the choice does: an integer scale keeps every
+  // pixel the same size.
   const preview = page.locator("#pantalla").getByTestId("display-preview");
-  await expect(preview.getByRole("figure")).toHaveCount(2);
-  await expect(preview).toContainText("Predeterminado");
-  await expect(preview).toContainText(/Tu elección\s*Píxel entero ×\d/);
+  await expect(preview).toContainText(/Píxel entero ×\d/);
+  await expect(preview).toContainText("Todos los píxeles miden igual");
   // Animations follow the system unless the player chooses.
   await tab("Interfaz").click();
   const motion = page.getByRole("group", { name: "Animaciones" });
@@ -132,4 +132,20 @@ test("Ajustes shows Pantalla, Sonido, Controles, Interfaz, Almacenamiento and Av
   await expect(
     page.locator("#pantalla").getByRole("radio", { name: /^Píxel entero/ }),
   ).toBeChecked();
+});
+
+test("«Sonidos de la interfaz» is on by default and is remembered", async ({
+  page,
+}) => {
+  await page.goto("/#ajustes/sonido");
+  const option = page.getByRole("checkbox", { name: "Sonidos de la interfaz" });
+  await expect(option).toBeChecked();
+  await option.uncheck();
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Sonidos de la interfaz" }),
+  ).not.toBeChecked();
+  // The sounds are served with the app (precached like any other file).
+  const response = await page.request.get("sounds/move.wav");
+  expect(response.ok()).toBe(true);
 });

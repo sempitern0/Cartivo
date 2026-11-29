@@ -1,0 +1,283 @@
+<script lang="ts">
+  import GameTile from "./GameTile.svelte";
+  import SnapshotThumb from "./SnapshotThumb.svelte";
+  import { accentOf } from "./accent.ts";
+  import { icons } from "./icons.ts";
+  import { when } from "./saves.ts";
+  import { playLabel, type GameCard } from "./library-view.ts";
+  import { featuredGame, homeRows, type HomeItem } from "./home-view.ts";
+  import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
+  // The start screen (ADR-024): the game played last, large, with its two
+  // actions; then rows of games to go through with the D-pad. No consoles:
+  // a console is a property of a game, not a step before it.
+  let {
+    games,
+    loading,
+    padMode,
+    oncontinue,
+    onsaves,
+    onadd,
+  }: {
+    games: GameCard[];
+    loading: boolean;
+    /** Modo mando: no «Añadir» (the browser opens no file picker from a pad). */
+    padMode: boolean;
+    oncontinue: (entry: GameCard, system: SystemInfo) => void;
+    onsaves: (entry: GameCard, system: SystemInfo) => void;
+    onadd: (system?: SystemInfo) => void;
+  } = $props();
+  const featured = $derived(featuredGame(games));
+  const rows = $derived(homeRows(games));
+  const empty = $derived(!loading && !featured && !rows.length);
+  /** Y on a game opens its Partidas (PadHints shows it). */
+  function keydown(event: KeyboardEvent, item: HomeItem) {
+    if (event.key !== "y" && event.key !== "Y") return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    onsaves(item.entry, item.system);
+  }
+</script>
+
+{#if featured}
+  {@const { entry, system } = featured}
+  <section
+    class="featured glow"
+    style={`--accent: ${accentOf(system)}`}
+    aria-label="Último juego"
+  >
+    {#if entry.preview}<div class="capture" aria-hidden="true">
+        <SnapshotThumb pixels={entry.preview} fill />
+      </div>{/if}
+    <div class="text">
+      <p class="meta">{system.name} · {when(entry.lastPlayedAt)}</p>
+      <h2>{entry.name}</h2>
+      <div class="actions">
+        <button
+          class="play"
+          data-launch={`continue-${entry.hash}`}
+          aria-label={`${playLabel(entry)} ${entry.name}`}
+          onclick={() => oncontinue(entry, system)}
+          >{@html icons.play}{playLabel(entry)}</button
+        >
+        <button
+          class="saves"
+          aria-label={`Partidas de ${entry.name}`}
+          onclick={() => onsaves(entry, system)}>Partidas</button
+        >
+      </div>
+    </div>
+  </section>
+{/if}
+
+{#if empty}
+  <section class="empty" aria-label="Biblioteca vacía">
+    {#if padMode}
+      <p class="first">Añade tu primer juego con el teclado o el ratón</p>
+    {:else}
+      <button class="first-add primary" onclick={() => onadd()}
+        >{@html icons.plus}Añade tu primer juego</button
+      >
+    {/if}
+  </section>
+{/if}
+
+{#each rows as row (row.id)}
+  <section class="row" aria-labelledby={`row-${row.id}`}>
+    <h2 id={`row-${row.id}`}>
+      {row.title}{#if row.experimental}{" "}<span class="experimental"
+          >experimental</span
+        >{/if}
+    </h2>
+    <ul class="items" data-pad-row={row.id}>
+      {#each row.items as item (item.entry.hash)}
+        <!-- Y (or the y key) on the focused game: its Partidas. -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <li onkeydown={(e) => keydown(e, item)}>
+          <GameTile
+            name={item.entry.name}
+            system={item.system}
+            preview={row.shape === "landscape" ? item.entry.preview : undefined}
+            shape={row.shape}
+            label={`${playLabel(item.entry)} ${item.entry.name}`}
+            launch={`${row.id}-${item.entry.hash}`}
+            onplay={() => oncontinue(item.entry, item.system)}
+          />
+        </li>
+      {/each}
+      {#if row.id !== "recent" && !padMode}
+        {@const system = row.items[0].system}
+        <li>
+          <button
+            class="add"
+            style={`--accent: ${accentOf(system)}`}
+            aria-label={`Añadir un juego de ${system.name}`}
+            onclick={() => onadd(system)}
+            >{@html icons.plus}<span>Añadir</span></button
+          >
+        </li>
+      {/if}
+    </ul>
+  </section>
+{/each}
+
+<style>
+  .featured {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: clamp(280px, 46vh, 460px);
+    margin: 0 -40px 8px;
+    padding: 0 40px;
+    overflow: hidden;
+    border-radius: 0 0 24px 24px;
+  }
+  .capture {
+    position: absolute;
+    inset: 0 0 0 38%;
+    opacity: 0.9;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+    mask-image: linear-gradient(90deg, transparent, #000 45%);
+  }
+  .capture :global(canvas) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: auto;
+  }
+  .text {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    max-width: 560px;
+  }
+  .meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  h2 {
+    margin: 0;
+  }
+  .featured h2 {
+    font-size: clamp(34px, 5vw, 56px);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 28px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 18px;
+    font-weight: 650;
+  }
+  .play {
+    background: var(--text);
+    color: #111218;
+  }
+  .play :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+  .saves {
+    background: #b3b5c238;
+    color: var(--text);
+  }
+  .row {
+    display: grid;
+    gap: 12px;
+    margin-top: 36px;
+  }
+  .row h2 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .experimental {
+    margin-left: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gold);
+  }
+  /* A row scrolls sideways; the focused game is scrolled into view by the
+     browser, and the lift of a tile has room above and below. */
+  .items {
+    display: flex;
+    gap: 14px;
+    margin: 0 -40px;
+    padding: 10px 40px 14px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-padding-inline: 40px;
+    scrollbar-width: none;
+  }
+  .items > li {
+    flex: none;
+  }
+  .add {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    width: 180px;
+    aspect-ratio: 3 / 4;
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .add:hover,
+  .add:focus-visible {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .add :global(svg),
+  .first-add :global(svg) {
+    width: 28px;
+    height: 28px;
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+    min-height: 50vh;
+  }
+  .first {
+    color: var(--muted);
+    font-size: 20px;
+  }
+  .first-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0 32px;
+    font-size: 20px;
+  }
+  @media (max-width: 760px) {
+    .featured {
+      margin: 0 -16px 8px;
+      padding: 32px 16px;
+      align-items: end;
+    }
+    .capture {
+      inset: 0;
+      opacity: 0.45;
+      -webkit-mask-image: linear-gradient(0deg, transparent, #000 60%);
+      mask-image: linear-gradient(0deg, transparent, #000 60%);
+    }
+    .items {
+      margin: 0 -16px;
+      padding-inline: 16px;
+      scroll-padding-inline: 16px;
+    }
+  }
+</style>

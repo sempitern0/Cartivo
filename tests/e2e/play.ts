@@ -2,6 +2,7 @@
 // inject a fault into the emulator Worker. Older specs keep their own copies
 // for now; new specs use these.
 import { expect, type Page } from "./fixtures.ts";
+import { availableSystems } from "../../packages/runtime/src/systems.ts";
 
 export const frames = async (page: Page) =>
   Number(await page.locator("canvas").getAttribute("data-frames"));
@@ -30,18 +31,77 @@ export async function playing(page: Page, minFrames = 10) {
 }
 
 /**
- * Starts a console's original demo (name as shown on its card, e.g. "Game
- * Boy") through the hidden `#demo/<id>` entry, from that card's «Jugar» so
- * the focus comes back there on leaving, as with a real launch.
+ * Starts a console's original demo (its name in systems.ts, e.g. "Game
+ * Boy") through the hidden `#demo/<id>` entry: the demos are not on the
+ * start screen (ADR-024).
  */
 export async function startDemo(page: Page, console: string) {
-  const card = page.getByRole("article", { name: console, exact: true });
-  const heading = await card.getByRole("heading").getAttribute("id");
-  const id = heading!.replace(/^console-/, "");
-  await card.getByRole("button", { name: /^Jugar/ }).focus();
+  const id = availableSystems().find((s) => s.name === console)?.id;
+  if (!id) throw Error(`Consola desconocida: ${console}`);
+  // From the start screen, once a game just left has really closed (the
+  // entry is ignored while one is open), as a real launch would be.
+  await expect(
+    page.getByRole("heading", { name: "Inicio", exact: true }),
+  ).toBeAttached();
   await page.evaluate((id) => {
     location.hash = `#demo/${id}`;
   }, id);
+}
+
+const pauseDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "En pausa" });
+
+/** Pauses a running game (Esc) and waits for the pause menu (ADR-024). */
+export async function pauseGame(page: Page) {
+  const phase = page.getByTestId("player-phase");
+  await expect(phase).not.toHaveText("");
+  // A quick save or a load may resume the game right after the key: retry.
+  await expect(async () => {
+    if ((await phase.textContent())?.includes("Jugando"))
+      await page.keyboard.press("Escape");
+    await expect(pauseDialog(page)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
+}
+
+/**
+ * Leaves the game as a player would: from the continue offer, or from the
+ * pause menu's «Salir» (which saves first when the browser can).
+ */
+export async function leaveGame(page: Page) {
+  const offer = page.getByRole("dialog", {
+    name: "Continuar donde lo dejaste",
+  });
+  if (await offer.isVisible())
+    return offer.getByRole("button", { name: "Salir", exact: true }).click();
+  await pauseGame(page);
+  await pauseDialog(page)
+    .getByRole("button", { name: /^(Guardar y salir|Salir)$/ })
+    .click();
+}
+
+/** The pause menu's «Cargar partida» (or the offer's «Partidas»). */
+export async function openSaves(page: Page) {
+  const offer = page.getByRole("dialog", {
+    name: "Continuar donde lo dejaste",
+  });
+  if (await offer.isVisible())
+    return offer.getByRole("button", { name: "Partidas", exact: true }).click();
+  await pauseGame(page);
+  await pauseDialog(page)
+    .getByRole("button", { name: "Cargar partida" })
+    .click();
+}
+
+/** The pause menu's «Opciones». */
+export async function openOptions(page: Page) {
+  await pauseGame(page);
+  await pauseDialog(page).getByRole("button", { name: "Opciones" }).click();
+}
+
+/** «Copias de partida» (battery RAM), inside Opciones. */
+export async function openBackups(page: Page) {
+  await openOptions(page);
+  await page.getByText("Copias de partida", { exact: true }).click();
 }
 
 /** startDemo, then waits until it really runs. */

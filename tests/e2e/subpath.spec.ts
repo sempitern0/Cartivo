@@ -1,5 +1,12 @@
 import { test, expect } from "./fixtures.ts";
-import { openNesFile, playDemo, playing, startDemo } from "./play.ts";
+import {
+  leaveGame,
+  openNesFile,
+  openOptions,
+  playDemo,
+  playing,
+  startDemo,
+} from "./play.ts";
 
 // Cartivo deployed under a sub-path (/cartivo/): every link, the manifest,
 // the service worker, the Worker and the cores stay inside it.
@@ -16,7 +23,7 @@ test("the app works under /cartivo/, also offline", async ({
   });
   await page.goto("./");
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
 
   // Manifest: start_url and scope resolve to the sub-path.
@@ -33,6 +40,7 @@ test("the app works under /cartivo/, also offline", async ({
   // A game, its core and the licence links.
   await playDemo(page, "Game Boy");
   await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
   await page.getByText("Acerca de esta prueba", { exact: true }).click();
   const notice = await page
     .getByRole("link", { name: "Avisos de terceros" })
@@ -43,7 +51,7 @@ test("the app works under /cartivo/, also offline", async ({
   );
 
   // The logo goes back to the sub-path's start, not the domain root.
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await page.goto("./#controles");
   await page.getByRole("link", { name: "Cartivo, inicio" }).click();
   expect(new URL(page.url()).pathname).toBe("/cartivo/");
@@ -75,8 +83,10 @@ test("under /cartivo/ a remembered game shows «Continuar» after leaving", asyn
   await page.goto("./");
   await openNesFile(page, "mi-juego.nes");
   await playing(page);
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
-  const card = page.getByRole("article", { name: "mi-juego.nes", exact: true });
+  await leaveGame(page);
+  const card = page
+    .getByRole("region", { name: "Último juego" })
+    .filter({ hasText: "mi-juego.nes" });
   await expect(card).toBeVisible();
   // It survives a reload, as an installed app reopening would.
   await page.reload();

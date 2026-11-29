@@ -1,5 +1,11 @@
 import { test, expect, startAs } from "./fixtures.ts";
-import { frames, openNesFile, patchWorker, playDemo } from "./play.ts";
+import {
+  frames,
+  leaveGame,
+  openNesFile,
+  patchWorker,
+  playDemo,
+} from "./play.ts";
 
 // Controlled faults in a real browser (H1-QA): each one is injected on
 // purpose, never left to timing or luck. Requests must reach the network
@@ -42,13 +48,13 @@ test("no space to remember a game: it keeps playing and says why", async ({
   const before = await frames(page);
   await expect.poll(() => frames(page)).toBeGreaterThan(before + 30);
   // Nothing half-written reaches the library.
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("article", { name: "juego.nes", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Último juego" })).toHaveCount(
+    0,
+  );
 });
 
 test("closing the tab mid-game leaves a save that reopens cleanly", async ({
@@ -99,16 +105,15 @@ test("a failed exit snapshot keeps the session open and can be retried", async (
   );
   await page.goto("/");
   await playDemo(page, "NES");
-  const exit = page.getByRole("button", { name: "Guardar y salir", exact: true });
-  await exit.click();
+  await leaveGame(page);
   await expect(page.getByRole("alert")).toContainText(
     "No se pudo guardar la partida al salir",
   );
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
   await expect.poll(() => page.workers().length).toBe(1);
-  await exit.click();
+  await leaveGame(page);
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect.poll(() => page.workers().length).toBe(0);
 });

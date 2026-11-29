@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { startDemo } from "./play.ts";
+import { leaveGame, openBackups, openSaves, startDemo } from "./play.ts";
 
 // Master System and Mega Drive run Genesis Plus GX (ADR-014) with Cartivo's
 // own Z80 and 68000 fixtures. Mega Drive colours use 3-bit levels (239).
@@ -23,9 +23,6 @@ async function playing(page: Page, after = 10) {
     .toBeGreaterThan(after);
 }
 
-const card = (page: Page, name: string) =>
-  page.getByRole("article", { name, exact: true });
-
 async function hold(page: Page, key: string) {
   await page.keyboard.down(key);
   await page.waitForTimeout(150);
@@ -45,7 +42,7 @@ const shows = (page: Page, rgb: readonly number[]) =>
   }, rgb);
 
 async function exportBackup(page: Page) {
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await download).createReadStream();
@@ -92,9 +89,7 @@ test("Mega Drive demo: six-button pad recolours, SRAM survives", async ({
   expect(backup.bytes).toHaveLength(65536);
   expect(backup.bytes[1]).toBe(0);
 
-  await page
-    .getByRole("button", { name: "Guardar y salir", exact: true })
-    .click();
+  await leaveGame(page);
   await startDemo(page, "Mega Drive");
   await playing(page, 30);
   await expect.poll(() => shows(page, [0, 0, 239])).toBe(true);
@@ -119,9 +114,7 @@ test("Master System demo: button 1 recolours, cartridge RAM survives", async ({
   const backup = await exportBackup(page);
   expect(backup.format).toBe("cartivo-sms-sram-v1");
   expect(backup.bytes[0]).toBe(0);
-  await page
-    .getByRole("button", { name: "Guardar y salir", exact: true })
-    .click();
+  await leaveGame(page);
   await startDemo(page, "Master System");
   await playing(page, 30);
   await expect.poll(() => shows(page, [0, 0, 255])).toBe(true);
@@ -135,7 +128,7 @@ test("Mega Drive quick-saves with F5 and loads with F9", async ({ page }) => {
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText(
     "Genesis Plus GX",
   );
@@ -162,14 +155,10 @@ test("a dropped .gen file opens Mega Drive; a damaged one is refused", async ({
   await expect(
     page.getByRole("heading", { name: "original-demo.gen" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Guardar y salir", exact: true })
-    .click();
+  await leaveGame(page);
 
   const chooser = page.waitForEvent("filechooser");
-  await card(page, "Mega Drive")
-    .getByRole("button", { name: "Jugar", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({

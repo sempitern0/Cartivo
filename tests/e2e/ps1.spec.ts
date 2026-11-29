@@ -1,11 +1,15 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { playDemo, playing } from "./play.ts";
+import {
+  openBackups,
+  openOptions,
+  openSaves,
+  playDemo,
+  playing,
+} from "./play.ts";
 
 // PlayStation runs PCSX-ReARMed with its HLE BIOS (ADR-015) and Cartivo's
 // own PS-EXE fixture, which reaches the core through the disc VFS. The
 // core widens 15-bit colour: full intensity is 255.
-const card = (page: Page) =>
-  page.getByRole("article", { name: "PlayStation", exact: true });
 
 /** True when the canvas shows a pixel of this colour. */
 const shows = (page: Page, rgb: readonly number[]) =>
@@ -47,7 +51,7 @@ test("PlayStation demo: the HLE BIOS boots it and the pad recolours it", async (
   }
   // Memory card 1 is saved like battery RAM.
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const chunks: Buffer[] = [];
@@ -69,7 +73,7 @@ test("PlayStation quick-saves with F5 and loads with F9", async ({ page }) => {
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   await expect(page.locator('[data-slot="1"]')).toContainText("PCSX-ReARMed");
 });
 
@@ -79,7 +83,7 @@ test("files opened together: the program boots with an unrelated file", async ({
   await page.goto("/");
   const exe = await demoExe();
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles([
@@ -105,7 +109,7 @@ test("a .cue opened alone asks for its tracks, then the disc boots", async ({
   const { cue, bin } = ps1DiscDemo();
   await page.goto("/");
   let chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -113,8 +117,9 @@ test("a .cue opened alone asks for its tracks, then the disc boots", async ({
     mimeType: "application/octet-stream",
     buffer: Buffer.from(cue),
   });
-  const alert = card(page).getByRole("alert");
-  await expect(alert).toContainText("Faltan archivos de «Cartivo Demo.cue»");
+  const alert = page.getByRole("dialog", {
+    name: "Faltan archivos de «Cartivo Demo.cue»",
+  });
   await expect(alert).toContainText("Cartivo Demo (Track 1).bin");
   const choose = alert.getByRole("button", { name: "Elegir archivos" });
   await expect(choose).toBeFocused();
@@ -161,7 +166,7 @@ test("an .m3u game: disc 1 boots, the tray swaps to disc 2 and a reset boots it"
     await import("../../packages/fixtures/src/ps1-disc-demo.ts");
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles(
@@ -178,26 +183,34 @@ test("an .m3u game: disc 1 boots, the tray swaps to disc 2 and a reset boots it"
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true); // disc 1
   await page.keyboard.press("F5"); // a Partida on disc 1
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
-  const tray = (disc: number) =>
-    page.getByRole("button", { name: new RegExp(`^Disco ${disc} de 2`) });
-  const inTray = (disc: number) =>
-    page.getByRole("menuitemradio", { name: new RegExp(`^Disco ${disc}`) });
+  // The tray lives in the pause's Opciones (ADR-024).
+  const disc = (n: number) =>
+    page.getByRole("button", { name: new RegExp(`^Disco ${n}`) });
+  const inTray = async (n: number) => {
+    await openOptions(page);
+    await expect(disc(n)).toHaveAttribute("aria-pressed", "true");
+  };
+  const backToGame = async () => {
+    await page.keyboard.press("Escape"); // Opciones → menu
+    await page.getByRole("button", { name: "Reanudar juego" }).click();
+    await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
+  };
   const swapToDisc2 = async () => {
-    await tray(1).click();
-    await expect(inTray(1)).toBeChecked();
-    await inTray(2).click();
+    await inTray(1);
+    await disc(2).click();
     await expect(page.getByTestId("toast")).toContainText("Disco 2 puesto");
-    await expect(tray(2)).toBeVisible();
+    await expect(disc(2)).toHaveAttribute("aria-pressed", "true");
+    await backToGame();
   };
   await swapToDisc2();
   // Loading the Partida saved on disc 1 puts disc 1 back, and the tray says so.
   await page.keyboard.press("F9");
   await expect(page.getByTestId("toast")).toContainText("Partida cargada");
-  await expect(tray(1)).toBeVisible();
+  await inTray(1);
+  await backToGame();
   await swapToDisc2();
   // A reset keeps the disc in the tray: disc 2 boots, dark green.
-  const pause = page.getByRole("button", { name: "Pausar juego" });
-  if (await pause.isVisible()) await pause.click();
+  await openOptions(page);
   await page.getByRole("button", { name: "Reiniciar consola" }).click();
   await expect.poll(() => shows(page, [33, 99, 33])).toBe(true);
 });
@@ -207,7 +220,7 @@ test("a .chd disc image boots", async ({ page }) => {
     await import("../../packages/fixtures/src/ps1-disc-demo.ts");
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Jugar", exact: true }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await (
     await chooser
   ).setFiles({
@@ -215,6 +228,11 @@ test("a .chd disc image boots", async ({ page }) => {
     mimeType: "application/octet-stream",
     buffer: Buffer.from(ps1DiscChd()),
   });
+  // A small .chd may be PlayStation or PS2: the player picks.
+  await page
+    .getByRole("dialog", { name: "¿Para qué consola es?" })
+    .getByRole("button", { name: "PlayStation" })
+    .click();
   await playing(page, 30);
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
 });

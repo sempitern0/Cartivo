@@ -2,16 +2,15 @@
   import LoadingSplash from "./LoadingSplash.svelte";
   import { onMount, tick } from "svelte";
   import GameStage from "./GameStage.svelte";
-  import PlayerToolbar from "./PlayerToolbar.svelte";
-  import GraphicsPanel from "./GraphicsPanel.svelte";
   import SavePanel from "./SavePanel.svelte";
   import ResumeOffer from "./ResumeOffer.svelte";
-  import FullscreenPause from "./FullscreenPause.svelte";
   import PerformanceDetails from "./PerformanceDetails.svelte";
-  import PauseMenu from "./PauseMenu.svelte";
+  import GamePause from "./GamePause.svelte";
+  import PauseOptions from "./PauseOptions.svelte";
+  import { accentOf } from "./accent.ts";
+  import { icons } from "./icons.ts";
+  import { playUiCue, setGameRunning } from "./ui-sound.ts";
   import { ui } from "./input-mode.svelte.ts";
-  import PlayerActions from "./PlayerActions.svelte";
-  import DeviceStatus from "./DeviceStatus.svelte";
   import BackupPanel from "./BackupPanel.svelte";
   import AboutCore from "./AboutCore.svelte";
   import { DisplaySettings } from "./display.svelte.ts";
@@ -22,10 +21,7 @@
   import { stateFileName } from "../../../packages/storage/src/state-file.ts";
   import { EmulatorClient } from "../../../packages/runtime/src/client.ts";
   import type { DiscTrayState } from "../../../packages/runtime/src/protocol.ts";
-  import {
-    acceptFor,
-    type SystemInfo,
-  } from "../../../packages/runtime/src/systems.ts";
+  import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
   import {
     readCore,
     writeCore,
@@ -59,8 +55,8 @@
     visible = true,
     autostart = false,
     canRemember = true,
+    openSaves = false,
     onclose,
-    onreplace,
     system,
   }: {
     /** System being played (packages/runtime/src/systems.ts). */
@@ -70,10 +66,9 @@
     autostart?: boolean;
     /** False when the browser cannot keep ROM copies (no OPFS): never ask. */
     canRemember?: boolean;
+    /** «Partidas» from the start screen: loaded, paused, with Partidas open. */
+    openSaves?: boolean;
     onclose: () => void;
-    /** Called after this session closed safely, to start another ROM. */
-    /** Files opened from the player to start instead (a disc may be several). */
-    onreplace?: (files: File[]) => void;
   } = $props();
   /** A game on several discs (ADR-015): its tray, from the Worker. */
   let discs = $state.raw<DiscTrayState>();
@@ -87,17 +82,16 @@
   let noStorage = $state("");
   let battery = $state(false);
   let frames = $state(0);
-  let padStatus = $state("Sin mando");
-  let padConnected = $state(false);
-  let romInput = $state.raw<HTMLInputElement>();
   // The player is remounted for each game ({#key} in App), so the system
   // is fixed for its lifetime and reading its initial value is intended.
   // svelte-ignore state_referenced_locally
   let coreChoice = $state<string>(source.kind === "library" && source.resumeState ? source.resumeState.core : readCore(system));
   // «Partidas»: full-console snapshots (ADR-009).
   let saves = $state.raw<StateMeta[]>([]);
-  let savesOpen = $state(false);
-  let savesButton = $state.raw<HTMLButtonElement>();
+  /** Loading until the game first runs: no pause flashes in between. */
+  let starting = $state(true);
+  /** What the pause shows beside its menu (ADR-024). */
+  let pauseView = $state<"menu" | "saves" | "options">("menu");
   let resumeOffer = $state.raw<StateMeta>();
   let toast = $state("");
   let hasPlayed = false;
@@ -137,7 +131,7 @@
       frames = r.frames ?? frames;
       discs = r.discs ?? discs;
       resumeOffer = undefined;
-      savesOpen = false;
+      pauseView = "menu";
       problem = "";
       notify(`Partida cargada: ${slotNames[slot].toLowerCase()}.`);
       await resume();
@@ -176,16 +170,9 @@
       problem = e instanceof Error ? e.message : "No se pudo importar la partida";
     }
   }
-  async function toggleSaves() {
+  async function showSaves() {
     if (phase === "running") await pause();
-    savesOpen = !savesOpen;
-    if (savesOpen) {
-      graphicsOpen = false;
-    }
-  }
-  function closeSaves() {
-    savesOpen = false;
-    savesButton?.focus({ preventScroll: true });
+    pauseView = "saves";
   }
   // Demo hint: the first face buttons with this console's own names.
   const demoHint = $derived.by(() => {
@@ -208,25 +195,24 @@
   let viewport = $state.raw<HTMLElement>();
   let fullscreen = $state(false);
   let fullscreenAvailable = $state(false);
-  let focusMode = $state(false);
+  /** Select and Start over the game, for mouse-only players (Opciones). */
+  let tapButtons = $state(false);
+  /** «Esc (or Select + Start) para pausar», only at the start of a game. */
+  let hint = $state(false);
+  let hintTimer = 0;
+  /** The mouse moved over the game: show the pause button for a moment. */
+  let pointerNear = $state(false);
+  let pointerTimer = 0;
+  function revealPause() {
+    pointerNear = true;
+    clearTimeout(pointerTimer);
+    pointerTimer = window.setTimeout(() => (pointerNear = false), 2000);
+  }
   // svelte-ignore state_referenced_locally
   const display = new DisplaySettings(system);
   let scaleFallback = $state(false);
-  let graphicsOpen = $state(false);
-  let graphicsButton = $state.raw<HTMLButtonElement>();
-  async function toggleGraphics() {
-    if (phase === "running") await pause();
-    graphicsOpen = !graphicsOpen;
-    if (graphicsOpen) savesOpen = false;
-  }
-  function closeGraphics() {
-    graphicsOpen = false;
-    graphicsButton?.focus({ preventScroll: true });
-  }
-  let resumeButton = $state.raw<HTMLButtonElement>();
   let screen = $state.raw<HTMLCanvasElement>();
   let frameElement = $state.raw<HTMLDivElement>();
-  let actionsElement = $state.raw<HTMLDivElement>();
   // Reactive: BackupPanel receives it as a prop.
   let client = $state.raw<EmulatorClient>();
   const sound = new GameSound();
@@ -332,12 +318,13 @@
       // A disc is copied while it plays; its outcome comes with a frame.
       if (r.remembering)
         notify(
-          `Guardando el disco en «Tus juegos» (${Math.ceil(r.remembering / 2 ** 20)} MB)…`,
+          `Guardando el disco en «Juegos» (${Math.ceil(r.remembering / 2 ** 20)} MB)…`,
         );
       const exit = saves.find((s) => s.slot === "auto" && system.cores.some((core) => core.id === coreChoice && s.core === core.id && s.coreVersion === core.version));
       // «Continuar» from the home screen goes straight to the exit snapshot.
       if (source.kind === "library" && source.resume && (source.resumeState || exit))
         await loadSlot(source.resumeState?.slot ?? "auto");
+      else if (openSaves) await showSaves();
       else {
         // Offer to continue from the exit snapshot instead of starting over.
         resumeOffer = exit;
@@ -346,12 +333,15 @@
     } catch (e) {
       client?.dispose();
       if (active) fail(e);
+    } finally {
+      starting = false;
     }
   }
   async function resume() {
     if (phase !== "paused" || busy || !visible) return;
     sound.resume();
     if (!active || !visible) return;
+    if (pauseOpen) playUiCue("close");
     // Playing without choosing «Continuar» starts over from power-on.
     resumeOffer = undefined;
     controls.start(readKeyboard(profiles.key(KEYBOARD_KEY)));
@@ -359,8 +349,12 @@
     metrics.reset(performance.now());
     phase = "running";
     hasPlayed = true;
+    pauseView = "menu";
+    if (!hintTimer) {
+      hint = true;
+      hintTimer = window.setTimeout(() => (hint = false), 4000);
+    }
     await tick();
-    (actionsElement ?? screen)?.scrollIntoView({ block: "nearest" });
     screen?.focus({ preventScroll: true });
     loop = requestAnimationFrame(pump);
   }
@@ -383,23 +377,29 @@
       saveStatus = "Guardado sin confirmar.";
     } finally {
       busy = false;
-      await tick();
-      if (visible) resumeButton?.focus({ preventScroll: true });
+      hint = false;
     }
   }
   $effect(() => {
     if (!visible && phase === "running") void pause();
   });
-  // Modo consola: the pause is a menu over the game, unless something else
-  // (the continue offer, a panel, another page) is on screen.
-  const pauseMenu = $derived(
-    ui.current === "pad" &&
-      phase === "paused" &&
+  // One pause for every input (ADR-024), unless the continue offer or
+  // another page (Ajustes) is on screen. A game that failed keeps it open
+  // with the way out.
+  const pauseOpen = $derived(
+    (phase === "paused" || phase === "error") &&
       visible &&
       !resumeOffer &&
-      !savesOpen &&
-      !graphicsOpen,
+      !starting,
   );
+  // The game's sound has the speakers: interface sounds wait (ADR-024).
+  $effect(() => {
+    setGameRunning(phase === "running");
+    return () => setGameRunning(false);
+  });
+  $effect(() => {
+    if (problem) playUiCue("error");
+  });
   // While the game runs the pad is the game's; paused, it drives the menus.
   claimPadWhile("player", () => phase === "running");
   $effect(() => {
@@ -413,12 +413,10 @@
   async function pump(now: number) {
     if (phase !== "running" || !visible || !active) return;
     const reading = controls.read();
-    padStatus = reading.status;
     if (reading.lost) {
       await pause();
       return;
     }
-    padConnected = reading.connected;
     const input = reading.input;
     // The pause gesture never reaches the game; the menus take the pad.
     // (Made on a pad, PadActivity has already switched to «Mando».)
@@ -480,7 +478,7 @@
         );
       }
       frames = r.frames ?? frames;
-      if (r.remembered) notify("Disco guardado en «Tus juegos».");
+      if (r.remembered) notify("Disco guardado en «Juegos».");
       if (r.libraryError) problem = r.libraryError;
       if (r.saveError) {
         problem = r.saveError;
@@ -497,8 +495,9 @@
   }
   /** Player shortcuts while playing; the rest of the keys go to the game. */
   function shortcut(e: KeyboardEvent) {
+    // F: full screen (a key press is a user gesture; a pad's is not).
     if (e.code === "KeyF" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      focusMode = !focusMode;
+      void toggleFullscreen();
       return true;
     }
     if ((e.code === "F5" || e.code === "F9") && !e.repeat) {
@@ -575,9 +574,9 @@
       problem = "El navegador no ha podido activar el sonido.";
   }
   // Closing always goes through the same path: pause (SRAM flush confirmed by
-  // the worker), then dispose. `next` starts another ROM afterwards.
-  async function close(next?: File[]) {
-    const finish = () => (next && onreplace ? onreplace(next) : onclose());
+  // the worker), then dispose.
+  async function close() {
+    const finish = onclose;
     if (phase === "loading") {
       client?.dispose();
       sound.close();
@@ -606,17 +605,6 @@
     client?.dispose();
     sound.close();
     finish();
-  }
-  async function chooseRom() {
-    if (busy) return;
-    if (phase === "running") await pause();
-    romInput?.click();
-  }
-  function romChosen(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const next = Array.from(input.files ?? []);
-    input.value = "";
-    if (next.length) void close(next);
   }
   onMount(() => {
     fullscreenAvailable = !!document.fullscreenEnabled;
@@ -664,96 +652,15 @@
 <section
   bind:this={viewport}
   class="player"
+  class:live={visible}
   class:playing={phase === "running"}
-  class:focus-mode={focusMode && phase === "running" && !fullscreen}
   class:immersive={fullscreen}
+  style={`--accent: ${accentOf(system)}`}
   aria-label={`Reproductor ${system.name}`}
   data-pad-scope
 >
-  {#if focusMode && phase === "running"}
-    <button
-      type="button"
-      class="focus-exit"
-      aria-label="Salir del modo Focus"
-      onclick={() => {
-        focusMode = false;
-        if (document.fullscreenElement === viewport)
-          void document.exitFullscreen().catch(() => {});
-      }}>Salir de Focus</button
-    >
-  {/if}
-  <PlayerToolbar
-    systemName={system.name}
-    title={sourceTitle(source)}
-    {phase}
-    {busy}
-    {graphicsOpen}
-    {savesOpen}
-    savesAvailable={!noStorage}
-    exitLabel={noStorage ? "Salir" : "Guardar y salir"}
-    bind:graphicsButton
-    bind:savesButton
-    ongraphics={toggleGraphics}
-    onsaves={toggleSaves}
-    onrom={chooseRom}
-    onexit={() => close()}
-    {discs}
-    ondisc={changeDisc}
-    speed={phase === "running" ? speed : undefined}
-  />
-  <input
-    bind:this={romInput}
-    type="file"
-    accept={acceptFor([system])}
-    multiple={!!system.disc}
-    onchange={romChosen}
-    hidden
-  />
-
-  {#if noStorage}<p class="storage-note" role="status" data-player-chrome>
-      {noStorage}
-    </p>{/if}
-  {#if source.kind === "demo" && phase !== "running"}<p class="demo-info" data-player-chrome>
-      {demoHint}
-    </p>{/if}
-  {#if phase === "ready" && !autostart}<p data-player-chrome>
-      El archivo permanece en tu dispositivo. Esta primera versión ejecuta
-      {system.formatNote}.
-    </p>
-    <button class="primary" onclick={start}>Jugar</button>{/if}
-  {#if graphicsOpen && phase !== "running"}
-    <GraphicsPanel
-      video={system.video}
-      scaleMode={display.scale}
-      aspectMode={display.aspect}
-      smooth={display.smooth}
-      resolution={system.surface ? display.resolution : undefined}
-      autoScale={renderScale(
-        "auto",
-        screenLines(),
-        system.video.sourceHeight,
-        readRenderCeiling(system.id),
-      )}
-      fallback={scaleFallback}
-      note={display.note}
-      onchange={(patch) => display.set(patch)}
-      onclose={closeGraphics}
-    />
-  {/if}
-  {#if savesOpen && phase !== "running"}
-    <SavePanel
-      {saves}
-      systemId={system.id}
-      {battery}
-      onsave={(slot) => saveSlot(slot)}
-      onload={loadSlot}
-      ondelete={deleteSlot}
-      onexport={exportSlot}
-      onimport={importState}
-      onproblem={(message) => (problem = message)}
-      onclose={closeSaves}
-    />
-  {/if}
+  <!-- The title is for assistive technology: nothing covers the game. -->
+  <h1 class="visually-hidden">{sourceTitle(source)}</h1>
   <p data-testid="player-phase" class="visually-hidden" aria-live="polite">
     {phase === "running"
       ? "Jugando"
@@ -763,11 +670,14 @@
           ? "No se pudo continuar"
           : ""}
   </p>
-
-  <p data-testid="save-status" class="visually-hidden" aria-live="polite">
-    {saveStatus}
-  </p>
-  {#if problem}<div
+  {#if !pauseOpen}<p
+      data-testid="save-status"
+      class="visually-hidden"
+      aria-live="polite"
+    >
+      {saveStatus}
+    </p>{/if}
+  {#if problem && !pauseOpen}<div
       bind:this={notice}
       class="notice"
       role="alert"
@@ -776,7 +686,12 @@
       {problem}
     </div>{/if}
   <!-- Canvas is a focused keyboard-controlled game surface; Escape releases input capture. -->
-  <div bind:this={frameElement} class="frame" class:presenting={frames > 0 || !!resumeOffer || phase === "loading"}>
+  <div
+    bind:this={frameElement}
+    class="frame"
+    class:presenting={frames > 0 || !!resumeOffer || phase === "loading"}
+    onpointermove={revealPause}
+  >
     {#if phase === "loading"}
       <LoadingSplash {system} title={sourceTitle(source)} />
     {/if}
@@ -785,26 +700,12 @@
         offer={resumeOffer}
         oncontinue={() => loadSlot("auto")}
         onrestart={() => resume()}
-      />
-    {/if}
-    {#if pauseMenu}
-      <PauseMenu
-        {loadMs}
-        {diagnostics}
-        {busy}
-        savesAvailable={!noStorage}
-        onresume={resume}
-        onsave={() => saveSlot("1")}
-        onsaves={toggleSaves}
-        ongraphics={toggleGraphics}
-        oncontrols={() => (location.hash = "#controles")}
-        onreset={resetConsole}
+        onsaves={() => {
+          resumeOffer = undefined;
+          pauseView = "saves";
+        }}
         onexit={() => close()}
-        {discs}
-        ondisc={changeDisc}
       />
-    {:else if fullscreen && phase === "paused" && !resumeOffer}
-      <FullscreenPause {busy} onresume={resume} onexit={toggleFullscreen} />
     {/if}
     <div class="game-stage-wrapper">
       <GameStage
@@ -819,164 +720,249 @@
       />
     </div>
   </div>
-  <PlayerActions
-    bind:element={actionsElement}
-    bind:resumeButton
-    {phase}
-    {busy}
-    audioReady={sound.ready}
-    muted={sound.muted}
-    {focusMode}
-    {fullscreen}
-    {fullscreenAvailable}
-    onpause={() => pause()}
-    onresume={resume}
-    onsave={noStorage ? undefined : () => saveSlot("1")}
-    onreset={resetConsole}
-    ontap={tapControl}
-    onsound={enableSound}
-    onmute={() => sound.toggleMute()}
-    onfocus={() => (focusMode = !focusMode)}
-    onfullscreen={toggleFullscreen}
-  />
-  {#if toast}<p class="toast" role="status" data-testid="toast">{toast}</p>{/if}
-  <DeviceStatus {padStatus} {padConnected} />
-  {#if battery && (phase === "paused" || phase === "error")}
-    <BackupPanel
-      {client}
-      systemId={system.id}
-      paused={phase === "paused"}
-      bind:busy
-      onstatus={(message) => (saveStatus = message)}
-      onproblem={(message) => (problem = message)}
-      onimported={() => {
-        frames = 0;
-        saveStatus = "Copia importada. Reanuda para reiniciar con ese progreso.";
-        problem = "";
-      }}
-    />
-  {/if}
-
-  {#if saveStatus === "Guardado sin confirmar." || exitSaveFailed}<button
-      onclick={() => {
-        client?.dispose();
-        sound.close();
-        onclose();
-      }}>Cerrar descartando los cambios sin guardar</button
+  {#if phase === "loading"}<button
+      class="corner cancel"
+      onclick={() => close()}>Cancelar carga</button
     >{/if}
-  {#if phase === "paused" && !pauseMenu}
-    <PerformanceDetails {diagnostics} {loadMs} />
+  {#if phase === "running"}
+    {#if hint}<p class="game-hint" role="status">
+        {ui.current === "pad" ? "Select + Start" : "Esc"} para pausar
+      </p>{/if}
+    {#if speed !== undefined}<p
+        class="corner speed"
+        data-testid="game-speed"
+        title="Este dispositivo no alcanza la velocidad del juego: va a cámara lenta en vez de pausarse."
+      >
+        Velocidad {speed} %
+      </p>{/if}
+    <button
+      class="pause-button"
+      class:shown={pointerNear}
+      aria-label="Pausar juego"
+      onclick={() => pause()}
+      onfocus={revealPause}>{@html icons.pause}</button
+    >
+    {#if tapButtons}<div class="taps">
+        <button onclick={() => tapControl("select")}>Select · Q</button>
+        <button onclick={() => tapControl("start")}>Start · Enter</button>
+      </div>{/if}
   {/if}
-  <AboutCore
-    {system}
-    choice={coreChoice}
-    running={runningCore}
-    {frameRate}
-    onchoose={chooseCore}
-  />
+  {#if sound.ready === false && phase === "running"}<button
+      class="corner sound-button"
+      onclick={enableSound}>Activar sonido</button
+    >{/if}
+  {#if noStorage && !pauseOpen}<p class="corner storage" role="status">
+      {noStorage}
+    </p>{/if}
+  {#if toast && !pauseOpen}<p class="toast corner" role="status" data-testid="toast">
+      {toast}
+    </p>{/if}
+  {#if pauseOpen}
+    <GamePause
+      title={sourceTitle(source)}
+      systemName={system.name}
+      accent={accentOf(system)}
+      {busy}
+      failed={phase === "error"}
+      savesAvailable={!noStorage}
+      view={pauseView}
+      {problem}
+      hint={noStorage ||
+        (source.kind === "demo" ? demoHint : undefined)}
+      {toast}
+      {saveStatus}
+      onresume={resume}
+      onsave={() => saveSlot("1")}
+      onsaves={showSaves}
+      onoptions={() => (pauseView = "options")}
+      onexit={() => close()}
+      onback={() => (pauseView = "menu")}
+      ondiscard={saveStatus === "Guardado sin confirmar." || exitSaveFailed
+        ? () => {
+            client?.dispose();
+            sound.close();
+            onclose();
+          }
+        : undefined}
+    >
+      {#snippet section()}
+        {#if pauseView === "saves"}
+          <SavePanel
+            {saves}
+            systemId={system.id}
+            {battery}
+            onsave={(slot) => saveSlot(slot)}
+            onload={loadSlot}
+            ondelete={deleteSlot}
+            onexport={exportSlot}
+            onimport={importState}
+            onproblem={(message) => (problem = message)}
+            onclose={() => (pauseView = "menu")}
+          />
+        {:else if pauseView === "options"}
+          <PauseOptions
+            video={system.video}
+            scaleMode={display.scale}
+            aspectMode={display.aspect}
+            smooth={display.smooth}
+            resolution={system.surface ? display.resolution : undefined}
+            autoScale={renderScale(
+              "auto",
+              screenLines(),
+              system.video.sourceHeight,
+              readRenderCeiling(system.id),
+            )}
+            fallback={scaleFallback}
+            note={display.note}
+            {busy}
+            audioReady={sound.ready}
+            muted={sound.muted}
+            {fullscreen}
+            {fullscreenAvailable}
+            {tapButtons}
+            {discs}
+            failed={phase === "error"}
+            ondisplay={(patch) => display.set(patch)}
+            onmute={() => sound.toggleMute()}
+            onsound={enableSound}
+            onfullscreen={toggleFullscreen}
+            ontapbuttons={() => (tapButtons = !tapButtons)}
+            ondisc={changeDisc}
+            onreset={resetConsole}
+            onclose={() => (pauseView = "menu")}
+          >
+            {#if battery}
+              <BackupPanel
+                {client}
+                systemId={system.id}
+                paused={phase === "paused"}
+                bind:busy
+                onstatus={(message) => (saveStatus = message)}
+                onproblem={(message) => (problem = message)}
+                onimported={() => {
+                  frames = 0;
+                  saveStatus =
+                    "Copia importada. Reanuda para reiniciar con ese progreso.";
+                  problem = "";
+                }}
+              />
+            {/if}
+            <AboutCore
+              {system}
+              choice={coreChoice}
+              running={runningCore}
+              {frameRate}
+              onchoose={chooseCore}
+            />
+            <PerformanceDetails {diagnostics} {loadMs} />
+          </PauseOptions>
+        {/if}
+      {/snippet}
+    </GamePause>
+  {/if}
 </section>
 
 <style>
   .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-  .storage-note {
-    color: var(--gold);
-  }
-  .notice {
-    background: #34202a;
-    border: 1px solid var(--coral);
-    padding: 14px 18px;
-    border-radius: 10px;
-    margin: 12px 0;
-    overflow-wrap: anywhere;
-  }
-  :global(body:has(.player.focus-mode)) { overflow: hidden; }
-  :global(body:has(.player.focus-mode) header), :global(body:has(.player.focus-mode) footer) { visibility: hidden; }
-  .player.focus-mode { position: fixed; inset: 0; z-index: 1000; margin: 0; max-width: none; width: 100%; height: 100dvh; padding: 0; background: #050507; display: flex; flex-direction: column; overflow: hidden; }
-  .player.focus-mode:fullscreen { height: 100%; padding: 0; overflow: hidden; }
-  .focus-exit { position: absolute; z-index: 3; top: 16px; right: 16px; opacity: .65; min-height: 44px; background: #181b25f0; border: 1px solid #656b7b; }
-  .focus-exit:hover, .focus-exit:focus-visible { opacity: 1; }
-  .focus-exit { transition: opacity 120ms ease-out; }
-  /* Chrome may live in child components (toolbar, panels): match globally. */
-  .player.focus-mode :global([data-player-chrome]) { display: none; }
-  .frame { margin: 20px auto 16px; padding: 14px; border-radius: 26px; border: 2px solid #619de5aa; box-shadow: 0 0 34px #619de533, inset 0 0 22px #619de514; background: #0a0c12; opacity: .45; }
-  .frame.presenting { opacity: 1; }
-  /* Leaves room for the title, toolbar and actions so the whole player fits. */
-  .game-stage-wrapper { width: 100%; height: clamp(200px, calc(100dvh - 320px), 560px); border-radius: 14px; overflow: hidden; }
-  .frame { transition: opacity 180ms ease-out; }
-  .player:not(.focus-mode) { animation: player-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  @keyframes player-enter {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .player.focus-mode .frame, .player:fullscreen .frame { flex: 1; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; display: flex; }
-  .player.focus-mode .game-stage-wrapper { flex: 1; height: auto; min-height: 0; margin: 0; border-radius: 0; }
-  /* Fullscreen: only the game. Chrome stays hidden even in pause; a small
-     overlay offers Reanudar and the way out (Escape also exits). */
-  .player:fullscreen {
-    position: relative;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
+  /* Playing is the whole window (ADR-024): only the game, on black. The page
+     around it (header, Ajustes) comes back when the player is not shown. */
+  :global(body:has(.player.live)) { overflow: hidden; }
+  :global(body:has(.player.live) main > header) { visibility: hidden; }
+  .player {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
     display: flex;
     flex-direction: column;
-    background: #050507;
+    background: #000;
+    animation: player-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .player:fullscreen :global([data-player-chrome]) {
-    display: none;
+  .player:fullscreen { width: 100%; height: 100%; }
+  .frame { position: relative; flex: 1; min-height: 0; display: flex; opacity: 0.45; transition: opacity 180ms ease-out; }
+  .frame.presenting { opacity: 1; }
+  .game-stage-wrapper { flex: 1; min-height: 0; }
+  .game-stage-wrapper :global(.stage) { background: #000; }
+  @keyframes player-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  .player:fullscreen .game-stage-wrapper { flex: 1; min-height: 0; height: auto; margin: 0; border-radius: 0; }
-  .player:fullscreen .notice {
+  .notice {
     position: absolute;
     z-index: 3;
-    top: 16px;
+    top: 20px;
     left: 50%;
     transform: translateX(-50%);
-    max-width: min(640px, 90%);
+    max-width: min(640px, calc(100% - 32px));
     margin: 0;
-  }
-  .player:fullscreen .toast {
-    position: absolute;
-    z-index: 3;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    padding: 6px 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--coral);
     border-radius: 10px;
-    background: #0a0c12d9;
+    background: #34202a;
+    color: var(--text);
+    overflow-wrap: anywhere;
   }
-
-  .player {
-    margin: 28px auto;
-    max-width: 1040px;
+  .game-hint {
+    position: absolute;
+    z-index: 3;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: #111218c7;
+    color: #d6d7de;
+    font-size: 15px;
+    pointer-events: none;
+    animation: hint-out 4s ease both;
   }
-  @media (max-width: 640px) {
-    .frame {
-      padding: 6px;
-      border-radius: 16px;
-    }
-    .game-stage-wrapper {
-      height: auto;
-      aspect-ratio: 4 / 3;
-      min-height: 0;
-    }
+  @keyframes hint-out {
+    0%, 80% { opacity: 1; }
+    100% { opacity: 0; }
   }
-  p {
-    line-height: 1.6;
-  }
-  [role="alert"] {
-    color: var(--coral);
-  }
-  .frame {
-    position: relative;
-  }
-  .toast {
-    text-align: center;
-    margin: 8px 0 0;
-    color: var(--teal);
+  .corner {
+    position: absolute;
+    z-index: 3;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #111218c7;
+    color: #d6d7de;
     font-size: 14px;
   }
+  .toast { right: 24px; bottom: 24px; }
+  .speed { left: 24px; bottom: 24px; color: var(--gold); }
+  .storage { left: 24px; top: 24px; max-width: min(520px, calc(100% - 48px)); color: var(--gold); }
+  .sound-button { right: 24px; top: 24px; border: 1px solid var(--border); }
+  .cancel { right: 24px; bottom: 24px; border: 1px solid var(--border); }
+  /* The only control drawn over the game: it appears when the mouse moves
+     and leaves two seconds later (keyboard: Esc; pad: Select + Start). */
+  .pause-button {
+    position: absolute;
+    z-index: 3;
+    top: 20px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #111218c7;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .pause-button.shown,
+  .pause-button:focus-visible { opacity: 1; }
+  .pause-button :global(svg) { width: 22px; height: 22px; }
+  .taps {
+    position: absolute;
+    z-index: 3;
+    right: 24px;
+    bottom: 72px;
+    display: flex;
+    gap: 8px;
+  }
+  .taps button { background: #111218c7; }
 </style>

@@ -441,3 +441,14 @@
 - **Resolución 3D automática** (ADR-023): N64 y PS2 se dibujan al múltiplo de su resolución que mejor llena la pantalla del equipo (hasta ×4), así que la pantalla completa no cambia nada; Cartivo la baja si el equipo no mantiene la velocidad y se puede fijar en «Ajustes del juego». Las consolas 3D se amplían con suavizado (antes, con píxel duro).
 - **Fixtures:** `ps2ControlDemo` (ELF) y `ps2DiscDemo` (ISO 9660), con un ensamblador MIPS compartido (`mips.ts`) que también usa la de PlayStation (mismo ejecutable, byte a byte).
 - **Límites:** probado solo con la demo propia; la compatibilidad y el rendimiento con juegos comerciales quedan para la QA del titular. Sin multidisco, `.cue`/`.bin`, vibración ni mejoras de resolución.
+
+### Interfaz «el juego primero» (ADR-024)
+
+- **Inicio de juegos:** el último juego destacado (Continuar y Partidas) y filas «Seguir jugando» y una por consola; desaparece la rejilla de consolas. «Añadir juego» abre el selector y un diálogo solo pregunta cuando hace falta (imagen que vale para PlayStation o PS2, pistas que faltan, archivo en espera). «Tus juegos» pasa a ser «Juegos».
+- **Jugando, solo el juego:** el reproductor ocupa la ventana sobre negro, con un aviso breve de cómo pausar y avisos en las esquinas; el botón de pausa aparece al mover el ratón. F alterna la pantalla completa. Desaparecen las barras del reproductor, el pie de estado, el modo Focus y «Cargar ROM».
+- **Una sola pausa** para ratón, teclado y mando (Reanudar, Guardar partida, Cargar partida, Opciones, Salir); Opciones reúne todo lo que estaba en las barras. El aviso de continuar gana Partidas y Salir.
+- **Una sola interfaz:** las flechas del teclado recorren la pantalla como la cruceta, Y abre las Partidas del juego enfocado y la leyenda del mando depende de la pantalla.
+- **Color:** degradados casi imperceptibles y el acento de cada consola; «¿Quién juega?» sin texto de apoyo y con avatares grandes. Menos texto en Juegos y Ajustes; «Recordar juegos nuevos» pasa a Ajustes › Almacenamiento.
+- **Vista previa de Pantalla vectorial:** en lugar de la imagen de antes y después, dos diagramas: dónde queda la imagen en esta ventana y una lupa de unos píxeles, cada uno tan ancho como lo dibuja el navegador, que muestra si miden igual y el suavizado.
+- **Sonidos de interfaz** con «Interface Sounds» de Kenney (CC0), nunca mientras se juega ni para el ratón; se apagan en Ajustes › Sonido.
+- **Pruebas:** `home-view`, `ui-sound-gate`, `gameCandidates` e intent Y; E2E reescritas para el inicio, la pausa y Opciones, y un volcado del árbol accesible cuando una E2E falla en la CI.

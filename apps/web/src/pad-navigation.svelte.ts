@@ -68,7 +68,8 @@ const target = (el: Element) =>
 
 function box(el: Element): Box {
   const r = target(el).getBoundingClientRect();
-  return { x: r.x, y: r.y, width: r.width, height: r.height };
+  const row = el.closest<HTMLElement>("[data-pad-row]")?.dataset.padRow;
+  return { x: r.x, y: r.y, width: r.width, height: r.height, row };
 }
 
 /**
@@ -118,19 +119,21 @@ function focusedIn(all: HTMLElement[]) {
     : undefined;
 }
 
-function move(dir: Direction) {
+/** Moves the focus (or changes a slider); whether anything changed. */
+function move(dir: Direction): boolean {
   const all = candidates();
   const from = focusedIn(all);
-  if (from && adjust(from, dir)) return;
+  if (from && adjust(from, dir)) return true;
   if (!from) {
     // Nothing focused yet: start at the first control on screen.
     const first = all.find((el) => box(el).y + box(el).height > 0) ?? all[0];
     if (first) focus(first);
-    return;
+    return !!first;
   }
   const others = all.filter((el) => el !== from);
   const index = nearest(box(from), others.map(box), dir);
   if (index >= 0) focus(others[index]);
+  return index >= 0;
 }
 
 function accept() {
@@ -164,6 +167,44 @@ function back() {
       ?.click();
 }
 
+/** What moved the focus, for the interface sounds (ADR-024). */
+export type NavigationKind = "move" | "accept" | "back";
+export type NavigationSource = "pad" | "keyboard";
+const listeners = new Set<
+  (kind: NavigationKind, source: NavigationSource) => void
+>();
+/** Calls `listener` on every move, accept and back of the pad or arrows. */
+export function onPadMove(
+  listener: (kind: NavigationKind, source: NavigationSource) => void,
+) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+const tell = (kind: NavigationKind, source: NavigationSource) => {
+  for (const listener of listeners) listener(kind, source);
+};
+
+/** Y: the screen's second action, as the `y` key on the focused control. */
+function secondary() {
+  const current = focusedIn(candidates());
+  current?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "y", code: "KeyY", bubbles: true }),
+  );
+}
+
+/**
+ * Controls that already use the arrow keys themselves: tabs, radios, menus,
+ * sliders and text. Anywhere else an arrow moves the focus like the D-pad.
+ */
+const OWN_ARROWS =
+  'input, select, textarea, [contenteditable], [role="tab"], [role="radio"], [role="menuitem"], [role="option"], [role="slider"], [role="spinbutton"], [role="combobox"]';
+const ARROWS: Record<string, Direction> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+
 /** Starts listening; returns the cleanup. Call once, from the app root. */
 export function startPadNavigation() {
   let frame = 0;
@@ -185,19 +226,54 @@ export function startPadNavigation() {
     const wanted = intents.read(pad, now);
     if (!wanted.length) return;
     for (const intent of wanted)
-      if (intent === "accept") accept();
-      else if (intent === "back") back();
-      else move(intent);
+      if (intent === "accept") {
+        tell("accept", "pad");
+        accept();
+      } else if (intent === "back") {
+        tell("back", "pad");
+        back();
+      } else if (intent === "secondary") secondary();
+      else if (move(intent)) tell("move", "pad");
   };
   // A pointer or a real key hands the interface back to them.
   const other = (event: Event) => {
     if (event.isTrusted) ui.lastDevice = "pointer";
   };
+  // The arrow keys walk the screen like the D-pad (rows of games, the pause
+  // menu), unless the focused control uses them or a game owns the input.
+  const arrows = (event: KeyboardEvent) => {
+    // The pad's B arrives as a synthetic Escape: told already, as the pad.
+    if (!event.isTrusted) return;
+    const dir = ARROWS[event.key];
+    if (
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    if (owners.size) return;
+    const current = document.activeElement;
+    if (current instanceof Element && current.closest(OWN_ARROWS)) {
+      if (event.key === "Enter" || event.key === "Escape")
+        tell(event.key === "Enter" ? "accept" : "back", "keyboard");
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ")
+      return tell("accept", "keyboard");
+    if (event.key === "Escape") return tell("back", "keyboard");
+    if (!dir) return;
+    event.preventDefault();
+    if (move(dir)) tell("move", "keyboard");
+  };
   frame = requestAnimationFrame(loop);
+  window.addEventListener("keydown", arrows);
   window.addEventListener("pointerdown", other, true);
   window.addEventListener("keydown", other, true);
   return () => {
     cancelAnimationFrame(frame);
+    window.removeEventListener("keydown", arrows);
     window.removeEventListener("pointerdown", other, true);
     window.removeEventListener("keydown", other, true);
   };

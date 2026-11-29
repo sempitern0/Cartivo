@@ -150,12 +150,7 @@
   {onkeydown}
 >
   <div class="intro">
-    <p class="kicker">Cartivo</p>
     <h1 id="profiles-title">¿Quién juega?</h1>
-    <p class="lede">
-      Los juegos son compartidos. Cada perfil guarda sus partidas y sus controles en este
-      dispositivo.
-    </p>
   </div>
 
   <ul class="profiles" aria-label="Perfiles" bind:this={grid}>
@@ -255,8 +250,8 @@
   .profiles-page {
     display: grid;
     justify-items: center;
-    gap: 32px;
-    padding: clamp(8px, 4vh, 48px) 0;
+    gap: 48px;
+    padding: clamp(16px, 10vh, 120px) 0;
   }
   .intro {
     display: grid;
@@ -265,13 +260,9 @@
   }
   .intro h1 {
     margin: 0;
-    font-size: clamp(32px, 5vw, 48px);
+    font-size: clamp(34px, 5vw, 52px);
+    font-weight: 600;
     letter-spacing: -0.02em;
-  }
-  .lede {
-    margin: 0;
-    color: var(--muted);
-    max-width: 44ch;
   }
   .profiles {
     list-style: none;
@@ -281,11 +272,11 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 20px;
+    gap: 24px;
   }
   .tile {
     position: relative;
-    width: 200px;
+    width: 208px;
     display: grid;
     align-content: start;
   }
@@ -303,17 +294,24 @@
       background 0.18s ease,
       transform 0.18s ease;
   }
+  /* No card behind the avatar: the avatar itself lights up (maqueta). */
   .profile:not(:disabled):hover,
   .profile:focus-visible {
-    background: var(--surface);
     transform: translateY(-3px);
+  }
+  .profile:focus-visible {
+    outline: none;
+  }
+  .profile:not(:disabled):hover .name,
+  .profile:focus-visible .name {
+    color: var(--text);
   }
   .profile:not(:disabled):hover .avatar,
   .profile:focus-visible .avatar {
     box-shadow:
       0 0 0 3px var(--bg),
-      0 0 0 6px var(--color),
-      0 12px 32px color-mix(in srgb, var(--color) 35%, transparent);
+      0 0 0 6px var(--text),
+      0 18px 40px color-mix(in srgb, var(--color) 35%, transparent);
   }
   .profile:disabled {
     cursor: default;
@@ -322,7 +320,7 @@
   .avatar {
     display: grid;
     place-items: center;
-    border-radius: 28%;
+    border-radius: 24px;
     background:
       radial-gradient(120% 120% at 20% 10%, #ffffff40, transparent 55%),
       var(--color);
@@ -335,9 +333,9 @@
     user-select: none;
   }
   .avatar.lg {
-    width: 112px;
-    height: 112px;
-    font-size: 40px;
+    width: 168px;
+    height: 168px;
+    font-size: 64px;
   }
   .avatar.add {
     --color: var(--surface);
@@ -356,8 +354,10 @@
     box-shadow: none;
   }
   .name {
-    font-size: 18px;
+    font-size: 21px;
     font-weight: 600;
+    color: var(--muted);
+    transition: color 0.18s ease;
     max-width: 100%;
     overflow-wrap: anywhere;
     text-align: center;
@@ -481,6 +481,8 @@
   .manage {
     background: transparent;
     color: var(--muted);
+    border-radius: 999px;
+    padding-inline: 28px;
   }
   .manage[aria-pressed="true"] {
     color: var(--text);
@@ -497,9 +499,9 @@
       width: calc(50% - 10px);
     }
     .avatar.lg {
-      width: 88px;
-      height: 88px;
-      font-size: 32px;
+      width: 120px;
+      height: 120px;
+      font-size: 44px;
     }
   }
   /* Entrance: the intro, then the tiles one after another (theme.css turns

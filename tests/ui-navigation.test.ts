@@ -35,6 +35,14 @@ test("A and B fire once per press, never while held", () => {
   assert.deepEqual(intents.read(pad([8, 9]), 900), []);
 });
 
+test("Y fires once per press as the secondary action", () => {
+  const intents = new PadIntents();
+  assert.deepEqual(intents.read(pad([3]), 0), ["secondary"]);
+  assert.deepEqual(intents.read(pad([3]), 500), []);
+  assert.deepEqual(intents.read(pad(), 600), []);
+  assert.deepEqual(intents.read(pad([3]), 700), ["secondary"]);
+});
+
 test("a held direction repeats after a delay; the stick counts too", () => {
   const intents = new PadIntents();
   assert.deepEqual(intents.read(pad([15]), 0), ["right"]);
@@ -72,6 +80,20 @@ test("nearest follows rows and columns, without wrapping", () => {
   // A wide button below the grid is reached from any column.
   const wide = [...grid, { x: 0, y: 160, width: 340, height: 40 }];
   assert.equal(nearest(grid[5], wide, "down"), 6);
+});
+
+test("nearest keeps left and right inside a row of the start screen", () => {
+  // Last tile of a short row; the next row starts lower and runs off to the
+  // right, and a header button sits above. Right stays put; down still leaves.
+  const last: Box = { x: 240, y: 300, width: 100, height: 60, row: "a" };
+  const others: Box[] = [
+    { x: 120, y: 300, width: 100, height: 60, row: "a" },
+    { x: 360, y: 420, width: 100, height: 60, row: "b" },
+    { x: 900, y: 20, width: 40, height: 40 },
+  ];
+  assert.equal(nearest(last, others, "right"), -1);
+  assert.equal(nearest(last, others, "left"), 0);
+  assert.equal(nearest(last, others, "down"), 1);
 });
 
 test("the pause gesture is Select and Start together", () => {

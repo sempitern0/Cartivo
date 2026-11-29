@@ -27,3 +27,4 @@ La existencia de un ADR no acredita implementación ni elimina un bloqueo de lic
 | [021](021-content-security-policy.md) | Content Security Policy (nada sale del origen) e instalación verificada por hash | Aceptado |
 | [022](022-ps2-play.md) | PlayStation 2 con Play!: hilos, superficie WebGL2 y frontend propio | Aceptado (experimental) |
 | [023](023-render-resolution.md) | Resolución de las consolas 3D (N64, PS2): automática para la pantalla del equipo, ajustable | Aceptado |
+| [024](024-interfaz-juego-primero.md) | Interfaz «el juego primero»: inicio de juegos, una sola pausa e interfaz única para ratón, teclado y mando; sonidos de interfaz | Aceptado |

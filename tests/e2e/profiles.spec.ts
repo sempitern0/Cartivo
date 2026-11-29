@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { playDemo } from "./play.ts";
+import { leaveGame, openSaves, playDemo } from "./play.ts";
 
 // Player profiles (ADR-016): asked on every visit, each with its own
 // Partidas, library and controls; the first one keeps the existing data.
@@ -13,16 +13,16 @@ const pick = (page: Page, name: string) =>
 
 async function slotOne(page: Page) {
   await playDemo(page, "NES");
-  await page.getByRole("button", { name: "Partidas" }).click();
+  await openSaves(page);
   return page
     .getByRole("region", { name: "Partidas" })
     .locator('[data-slot="1"]');
 }
 
 async function leave(page: Page) {
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
 }
 

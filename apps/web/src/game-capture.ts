@@ -7,7 +7,7 @@ export type CaptureOptions = {
   screen(): HTMLCanvasElement | undefined;
   /** The game picture: the wheel is captured only over it. */
   picture(): HTMLElement | undefined;
-  /** Player shortcuts (Focus, quick save, Escape); true when handled. */
+  /** Player shortcuts (full screen, quick save, Escape); true when handled. */
   shortcut(event: KeyboardEvent): boolean;
   keyDown(code: string, repeat: boolean): void;
   keyUp(code: string): void;

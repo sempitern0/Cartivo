@@ -148,9 +148,7 @@ test("installed shell reopens offline and plays the demo", async ({
   await context.setOffline(true);
   await page.reload();
   await expect(
-    page
-      .getByRole("article", { name: "NES", exact: true })
-      .getByRole("button", { name: "Jugar", exact: true }),
+    page.getByRole("button", { name: "Añadir juego" }),
     problems.join("\n"),
   )
     .toBeVisible({ timeout: 10000 })

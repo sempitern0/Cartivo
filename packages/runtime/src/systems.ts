@@ -486,7 +486,29 @@ export function gameForFiles<F extends { name: string; size: number }>(
   files: readonly F[],
   preferred?: SystemInfo,
 ): GameFiles<F> | undefined {
-  const candidates = preferred ? [preferred] : availableSystems();
+  return matches(
+    files,
+    preferred ? [preferred] : availableSystems(),
+    !!preferred,
+  )[0];
+}
+
+/**
+ * Every console that would take these files, in the order gameForFiles
+ * tries them (discs first). More than one means the player chooses: an
+ * .iso up to 900 MiB may be PlayStation or PS2 (ADR-024).
+ */
+export function gameCandidates<F extends { name: string; size: number }>(
+  files: readonly F[],
+): GameFiles<F>[] {
+  return matches(files, availableSystems(), false);
+}
+
+function matches<F extends { name: string; size: number }>(
+  files: readonly F[],
+  candidates: readonly SystemInfo[],
+  preferred: boolean,
+): GameFiles<F>[] {
   const ordered = [
     ...candidates.filter((s) => s.disc),
     ...candidates.filter((s) => !s.disc),
@@ -494,21 +516,33 @@ export function gameForFiles<F extends { name: string; size: number }>(
   /** A lone, cartridge-sized .bin goes to Mega Drive unless a card asked. */
   const cartridgeBin = (f: F) =>
     !preferred && files.length === 1 && f.size <= MAX_CARTRIDGE_BIN;
+  const found: GameFiles<F>[] = [];
   for (const system of ordered)
     for (const extension of system.extensions) {
       const file = files.find(
         (f) =>
           f.name.toLowerCase().endsWith(extension) &&
           !(system.disc && extension === ".bin" && cartridgeBin(f)) &&
+          // …and only a lone, cartridge-sized one: a .bin among several
+          // files, or a bigger one, is a disc track.
+          !(
+            !preferred &&
+            !system.disc &&
+            extension === ".bin" &&
+            !cartridgeBin(f)
+          ) &&
           !(!preferred && f.size > (system.maxDiscBytes ?? Infinity)),
       );
-      if (file)
-        return {
+      if (file) {
+        found.push({
           system,
           file,
           extra: system.disc ? files.filter((f) => f !== file) : [],
-        };
+        });
+        break;
+      }
     }
+  return found;
 }
 
 /** `accept` attribute for a file picker covering the given systems. */

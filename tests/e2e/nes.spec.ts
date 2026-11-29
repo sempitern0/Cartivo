@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures.ts";
-import { startDemo } from "./play.ts";
+import { leaveGame, openBackups, openOptions, startDemo } from "./play.ts";
 /** A previous exit snapshot shows «Continuar»; these tests start over. */
 async function startOver(page: import("./fixtures.ts").Page) {
   const offer = page.getByRole("button", { name: "Empezar de nuevo" });
@@ -45,7 +45,7 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const artifact = await download;
@@ -54,7 +54,7 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
   const backup = JSON.parse(Buffer.concat(chunks).toString());
   expect(backup.bytes[0]).toBe(1);
-  await page.getByRole("link", { name: "Configurar controles" }).click();
+  await page.getByRole("link", { name: "Controles", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Configurar controles", exact: true }),
   ).toBeVisible();
@@ -62,13 +62,13 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
     .getByRole("link", { name: "Volver al juego", exact: false })
     .click();
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await start(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const download2 = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const s2 = await (await download2).createReadStream();
@@ -85,13 +85,13 @@ test("unsupported local ROM produces a recoverable error", async ({ page }) => {
     mimeType: "application/octet-stream",
     buffer: Buffer.from("not a ROM"),
   });
-  await expect(page.getByRole("alert")).toContainText("inválido");
-  const errorBox = await page.getByRole("alert").boundingBox();
-  const canvasBox = await page.locator("canvas").boundingBox();
-  expect(errorBox!.y).toBeLessThan(canvasBox!.y);
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  // The failure is told in the pause, which offers the way out.
   await expect(
-    page.getByRole("article", { name: "NES", exact: true }).getByRole("button", { name: "Jugar", exact: true }),
+    page.getByRole("dialog", { name: "En pausa" }).getByRole("alert"),
+  ).toContainText("inválido");
+  await leaveGame(page);
+  await expect(
+    page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
 });
 
@@ -107,7 +107,7 @@ test("single writer prevents simultaneous sessions for the same game", async ({
   await expect(second.getByRole("alert")).toContainText("otra pestaña");
   await second.close();
   await page.bringToFront();
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await start(page);
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
 });
@@ -119,7 +119,7 @@ test("SRAM import validates identity and survives reopening", async ({
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await downloading).createReadStream();
@@ -145,13 +145,13 @@ test("SRAM import validates identity and survives reopening", async ({
   await expect(page.getByTestId("save-status")).toContainText(
     "Copia importada",
   );
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await start(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const s = await (await dl).createReadStream();
@@ -184,7 +184,7 @@ test("corrupt current SRAM recovers previous verified generation", async ({
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
@@ -214,7 +214,7 @@ test("corrupt current SRAM recovers previous verified generation", async ({
   await start(page);
   await expect(page.getByTestId("save-status")).toContainText("recuperada");
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const s = await (await dl).createReadStream();
@@ -240,9 +240,6 @@ test("synthetic gamepad changes real emulated SRAM and disconnect pauses", async
     });
   });
   await start(page);
-  await expect(
-    page.getByRole("button", { name: "Silenciar", exact: true }),
-  ).toBeVisible();
   await page.evaluate(() => {
     (window as any).nesPad.buttons[0].pressed = true;
   });
@@ -254,7 +251,7 @@ test("synthetic gamepad changes real emulated SRAM and disconnect pauses", async
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await dl).createReadStream();
@@ -287,7 +284,7 @@ test("keyboard remap from Controls is consumed by the real game", async ({
   await expect(page.getByTestId("save-status")).toContainText(
     "Partida guardada",
   );
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await dl).createReadStream();
@@ -311,7 +308,7 @@ test("cancel loading destroys the session without late navigation", async ({
   await startDemo(page, "NES");
   await page.getByRole("button", { name: "Cancelar carga" }).click();
   await expect(
-    page.getByRole("article", { name: "NES", exact: true }).getByRole("button", { name: "Jugar", exact: true }),
+    page.getByRole("button", { name: "Añadir juego" }),
   ).toBeVisible();
   release();
   await expect(page.getByTestId("player-phase")).toHaveCount(0);
@@ -320,9 +317,8 @@ test("cancel loading destroys the session without late navigation", async ({
 test("local MMC1 cartridge larger than old NROM cap loads in real worker", async ({
   page,
 }) => {
-  const { controlDemo } = await import(
-    "../../packages/fixtures/src/control-demo.ts"
-  );
+  const { controlDemo } =
+    await import("../../packages/fixtures/src/control-demo.ts");
   const demo = controlDemo();
   const rom = new Uint8Array(16 + 65536 + 8192);
   rom.set(demo.subarray(0, 16));
@@ -369,72 +365,58 @@ test("running game captures navigation keys and scroll until Escape", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator("canvas")).not.toBeFocused();
 });
-test("page controls outside the player work while a game runs", async ({
+test("Opciones › Controles opens Ajustes and comes back to the paused game", async ({
   page,
 }) => {
   await start(page);
   await expect(page.locator("canvas")).toBeFocused();
-  // A click on empty space keeps the game captured…
+  // A click on empty space keeps the game captured.
   await page.mouse.click(2, 300);
   await expect(page.locator("canvas")).toBeFocused();
-  // …but the header link is a control: it opens Ajustes and pauses.
-  await page.getByRole("link", { name: "Ajustes", exact: true }).click();
+  await openOptions(page);
+  await page.getByRole("link", { name: "Controles", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Ajustes", exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Volver al juego" }).click();
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+  await expect(page.getByRole("dialog", { name: "En pausa" })).toBeVisible();
 });
-test("the whole player fits a laptop screen and the page still scrolls", async ({
+test("the game fills the window with nothing drawn over it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await start(page);
-  await expect(page.getByRole("button", { name: "Pausar juego" })).toBeInViewport();
   await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
-  // Outside the picture the wheel scrolls the page as usual.
-  await page.mouse.move(5, 5);
-  const before = await page.evaluate(() => scrollY);
-  await page.mouse.wheel(0, before > 0 ? -300 : 300);
-  await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(before);
+  await expect(page.locator("header")).toBeHidden();
+  // The pause button only appears when the mouse moves over the game.
+  const pause = page.getByRole("button", { name: "Pausar juego" });
+  await expect(pause).toHaveCSS("opacity", "0");
+  await page.mouse.move(640, 360);
+  await page.mouse.move(650, 370);
+  await expect(pause).toHaveCSS("opacity", "1");
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
 });
-
-test("fullscreen shows only the game and returns safely to paused window", async ({
-  page,
-}) => {
+test("F toggles full screen; leaving it pauses safely", async ({ page }) => {
   await start(page);
-  await page
-    .getByRole("button", { name: "Pantalla completa", exact: true })
-    .click();
+  await page.keyboard.press("KeyF");
   await expect
     .poll(() => page.evaluate(() => !!document.fullscreenElement))
     .toBe(true);
-  // Its own mode, not Focus: no toolbar, actions or floating exit button.
   await expect(page.locator(".player")).toHaveClass(/immersive/);
-  await expect(page.locator(".player")).not.toHaveClass(/focus-mode/);
-  await expect(page.locator(".player .heading")).toBeHidden();
-  await expect(page.locator(".player-actions")).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Salir del modo Focus" }),
-  ).toHaveCount(0);
   const box = await page.locator("canvas").boundingBox();
   expect(box!.width / box!.height).toBeCloseTo(4 / 3, 1);
-  // In fullscreen the window is the screen, which may differ from the
-  // configured viewport (Firefox uses the full virtual screen).
   const screenHeight = await page.evaluate(() => innerHeight);
   expect(box!.y + box!.height).toBeLessThanOrEqual(screenHeight);
   await page.screenshot({
     path: "test-results/nes-fullscreen.png",
     fullPage: true,
   });
-  // Pausing inside fullscreen keeps the chrome hidden: a small overlay only.
+  // The pause covers the game in full screen too.
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
-  const overlay = page.getByRole("group", { name: "En pausa" });
-  await expect(overlay.getByRole("button", { name: "Reanudar juego" })).toBeVisible();
-  await expect(page.locator(".player .heading")).toBeHidden();
-  await overlay.getByRole("button", { name: "Reanudar juego" }).click();
+  const menu = page.getByRole("dialog", { name: "En pausa" });
+  await menu.getByRole("button", { name: "Reanudar juego" }).click();
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
@@ -442,29 +424,47 @@ test("fullscreen shows only the game and returns safely to paused window", async
     .poll(() => page.evaluate(() => !!document.fullscreenElement))
     .toBe(false);
 });
-
-test("Focus preserves the emulated session and hides external chrome", async ({ page }) => {
+test("full screen from Opciones keeps the pause on top", async ({ page }) => {
   await start(page);
-  const canvas = page.locator("canvas");
-  const before = Number(await canvas.getAttribute("data-frames"));
-  await page.keyboard.press("KeyF");
-  await expect(page.locator(".player")).toHaveClass(/focus-mode/);
-  await expect(page.locator("header")).toBeHidden();
-  await expect(page.locator("header")).toBeHidden();
-  await expect.poll(async () => Number(await canvas.getAttribute("data-frames"))).toBeGreaterThan(before + 3);
-  await page.keyboard.press("KeyF");
-  await expect(page.locator(".player")).not.toHaveClass(/focus-mode/);
-  await expect(page.getByRole("button", { name: "Pausar juego" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
+  await page.getByRole("button", { name: "Pantalla completa" }).click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  // A click only lands if the menu is drawn above the full-screen game.
+  await page
+    .getByRole("button", { name: "Salir de pantalla completa" })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(false);
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
 });
-
-test("video aspect and integer scaling switch without resetting the canvas", async ({ page }) => {
+test("a pause the browser closes by itself comes back", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  const menu = page.getByRole("dialog", { name: "En pausa" });
+  await expect(
+    menu.getByRole("button", { name: "Reanudar juego" }),
+  ).toBeFocused();
+  // As a repeated Android back gesture does, past the cancel event.
+  await page.evaluate(() =>
+    document.querySelector<HTMLDialogElement>("dialog.pause")!.close(),
+  );
+  await expect(page.locator("dialog.pause")).toHaveAttribute("open", "");
+  await expect(
+    menu.getByRole("button", { name: "Reanudar juego" }),
+  ).toBeFocused();
+  await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+});
+test("video aspect and integer scaling switch without resetting the canvas", async ({
+  page,
+}) => {
   await start(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
   const canvas = page.locator("canvas");
-  await page.getByRole("button", { name: "Ajustes del juego" }).click();
-  await expect(page.getByRole("radio", { name: /^Ajustar/ })).toBeFocused();
+  await openOptions(page);
   await page.getByRole("radio", { name: /^Píxel entero/ }).check();
   await page.getByRole("radio", { name: /^Píxeles cuadrados/ }).check();
   await expect(canvas).toHaveAttribute("data-actual-scale", "integer");
@@ -477,64 +477,66 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
   await startDemo(page, "NES");
   await startOver(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByRole("button", { name: "Ajustes del juego" }).click();
-  await expect(page.getByRole("radio", { name: /^Píxel entero/ })).toBeChecked();
+  await openOptions(page);
+  await expect(
+    page.getByRole("radio", { name: /^Píxel entero/ }),
+  ).toBeChecked();
   await expect(page.locator("canvas")).toHaveClass(/smooth/);
-  await page.getByRole("button", { name: "Restablecer", exact: true }).click();
-  await expect(page.locator("canvas")).toHaveAttribute("data-actual-scale", "fit");
+  await page
+    .getByRole("button", { name: "Restablecer pantalla", exact: true })
+    .click();
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-actual-scale",
+    "fit",
+  );
   await expect(page.locator("canvas")).not.toHaveClass(/smooth/);
   const fitted = await page.locator("canvas").boundingBox();
   expect(Math.abs(fitted!.width / fitted!.height - 4 / 3)).toBeLessThan(0.02);
   await page.getByRole("radio", { name: /^Ajustar/ }).focus();
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("region", { name: "Ajustes del juego", exact: true }),
+    page.getByRole("region", { name: "Opciones", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Ajustes del juego" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Opciones" })).toBeFocused();
 });
 
-test("Focus is accessible using mouse controls without depending on Vimium shortcuts", async ({ page }) => {
+test("visible NES Start/Select buttons and safe reset preserve the session", async ({
+  page,
+}) => {
   await start(page);
-  const before = Number(await page.locator("canvas").getAttribute("data-frames"));
-  await page.getByRole("button", { name: "Activar Focus" }).click();
-  await expect(page.locator(".player")).toHaveClass(/focus-mode/);
-  await expect(page.getByRole("button", { name: "Salir del modo Focus" })).toBeAttached();
-  // The toolbar is hidden in Focus mode; the visible exit button replaces it.
-  await expect(
-    page.getByRole("button", { name: "Desactivar Focus", includeHidden: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Salir del modo Focus" }).hover();
-  await page.getByRole("button", { name: "Salir del modo Focus" }).click();
-  await expect(page.locator(".player")).not.toHaveClass(/focus-mode/);
-  await expect.poll(async () =>
-    Number(await page.locator("canvas").getAttribute("data-frames"))
-  ).toBeGreaterThan(before + 3);
-  await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-});
-
-test("visible NES Start/Select buttons and safe reset preserve the session", async ({ page }) => {
-  await start(page);
+  // Select and Start over the game are an option, for mouse-only players.
+  await openOptions(page);
+  await page
+    .getByRole("button", { name: "Botones Select y Start en pantalla" })
+    .click();
+  await page.getByRole("button", { name: "Reanudar juego" }).click();
   await page.getByRole("button", { name: "Select · Q" }).click();
   await page.getByRole("button", { name: "Start · Enter" }).click();
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
   await page.getByRole("button", { name: "Reiniciar consola" }).click();
   // A reset powers the console on again: it runs from frame 0 by itself.
   await expect(page.getByTestId("toast")).toContainText("Consola reiniciada");
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
-  await expect.poll(async () => Number(await page.locator("canvas").getAttribute("data-frames"))).toBeGreaterThan(5);
+  await expect
+    .poll(async () =>
+      Number(await page.locator("canvas").getAttribute("data-frames")),
+    )
+    .toBeGreaterThan(5);
 });
 
-test("console reset keeps verified cartridge SRAM before returning to title", async ({ page }) => {
+test("console reset keeps verified cartridge SRAM before returning to title", async ({
+  page,
+}) => {
   await start(page);
   await page.keyboard.down("KeyL");
   await page.waitForTimeout(160);
   await page.keyboard.up("KeyL");
-  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
   await page.getByRole("button", { name: "Reiniciar consola" }).click();
   await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
   await page.getByRole("button", { name: "Pausar juego" }).click();
-  await page.getByText("Copias de partida", { exact: true }).click();
+  await openBackups(page);
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar partida" }).click();
   const stream = await (await downloading).createReadStream();
@@ -548,6 +550,7 @@ test("TetaNES runs by default and JSNES can be chosen for the next game", async 
 }) => {
   await start(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
   await page.getByText("Acerca de esta prueba").click();
   const tetanes = page.getByRole("radio", { name: /TetaNES/ });
   const jsnes = page.getByRole("radio", { name: /JSNES/ });
@@ -557,9 +560,10 @@ test("TetaNES runs by default and JSNES can be chosen for the next game", async 
   );
   await jsnes.check();
   await expect(page.getByTestId("core-pending")).toBeVisible();
-  await page.getByRole("button", { name: "Guardar y salir", exact: true }).click();
+  await leaveGame(page);
   await start(page);
   await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
   await page.getByText("Acerca de esta prueba").click();
   await expect(page.locator(".core-choice")).toContainText(
     "JSNES · JavaScript · en uso",

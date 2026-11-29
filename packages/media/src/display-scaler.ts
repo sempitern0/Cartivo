@@ -200,3 +200,15 @@ export function aspectLabel(aspect: number): string {
     if (Math.abs(aspect - w / h) < 0.01) return `${w}:${h}`;
   return aspect.toFixed(2);
 }
+
+/**
+ * Screen pixels taken by each of `count` source pixels at `factor`, as the
+ * browser rounds them: all equal at an integer factor, uneven otherwise.
+ * Never less than one. For the display preview (Ajustes › Pantalla).
+ */
+export function pixelSpans(factor: number, count: number): number[] {
+  const edge = (i: number) => Math.round(i * factor);
+  return Array.from({ length: count }, (_, i) =>
+    Math.max(1, edge(i + 1) - edge(i)),
+  );
+}

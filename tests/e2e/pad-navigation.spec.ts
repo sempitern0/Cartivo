@@ -1,7 +1,13 @@
 // Cartivo's own screens with a gamepad (synthetic standard pad). A real pad
 // is still checked by hand (H1-QA): this proves the wiring, not the device.
 import { expect, test, type Page } from "./fixtures.ts";
-import { playDemo, playing } from "./play.ts";
+import {
+  leaveGame,
+  openNesFile,
+  openOptions,
+  playDemo,
+  playing,
+} from "./play.ts";
 
 const A = 0;
 const B = 1;
@@ -51,32 +57,57 @@ const focusedName = (page: Page) =>
     return el?.getAttribute("aria-label") ?? el?.textContent?.trim() ?? "";
   });
 
-test("the D-pad moves between cards; leaving a game refocuses its card", async ({
+test("an empty library with a pad asks for the keyboard or the mouse", async ({
   page,
 }) => {
   await page.goto("/");
-  const nes = page
-    .getByRole("article", { name: "NES", exact: true })
-    .getByRole("button", { name: "Jugar", exact: true });
-  await nes.focus();
+  await page.getByRole("link", { name: "Ajustes" }).focus();
+  await press(page, LEFT);
+  await expect(page.locator("html")).toHaveAttribute("data-ui", "pad");
+  // The browser opens no file picker from a pad: no «Añadir» to press.
+  await expect(
+    page.getByText("Añade tu primer juego con el teclado o el ratón"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Añad/ })).toHaveCount(0);
+  await expect(page.locator(".pad-hints")).toContainText("Partidas");
+});
+
+test("the D-pad walks the start screen; leaving a game refocuses it", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName === "webkit",
+    "OPFS is unavailable in Playwright's ephemeral WebKit profile.",
+  );
+  await page.goto("/");
+  await openNesFile(page, "mando.nes");
+  await playing(page);
+  await leaveGame(page);
+  const play = page
+    .getByRole("button", { name: "Continuar mando.nes" })
+    .first();
+  await play.focus();
   await press(page, RIGHT);
-  await expect(nes).not.toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Partidas de mando.nes" }),
+  ).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("data-input", "pad");
   await press(page, LEFT);
-  await expect(nes).toBeFocused();
-  // A on «Jugar» opens the system file picker (not drivable by a pad), so
-  // the game starts from the demo entry while the card holds the focus.
-  await playDemo(page, "NES");
+  await expect(play).toBeFocused();
+  await press(page, A);
+  await playing(page);
   // Leaving with the pad gives the focus back to the control that started
   // the game; the pad stays inside the player meanwhile.
   await press(page, SELECT, START);
   const menu = page.getByRole("dialog", { name: "En pausa" });
-  for (let i = 0; i < 6; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir.
+  for (let i = 0; i < 4; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();
   await press(page, A);
-  await expect(nes).toBeFocused();
+  await expect(play).toBeFocused();
 });
 
 test("modo consola: Select+Start opens the pause menu; Partidas and B", async ({
@@ -94,16 +125,17 @@ test("modo consola: Select+Start opens the pause menu; Partidas and B", async ({
 
   await press(page, DOWN);
   await expect(
-    menu.getByRole("button", { name: "Guardar ahora" }),
+    menu.getByRole("button", { name: "Guardar partida" }),
   ).toBeFocused();
   await press(page, DOWN);
-  await expect(menu.getByRole("button", { name: "Partidas" })).toBeFocused();
+  const load = menu.getByRole("button", { name: "Cargar partida" });
+  await expect(load).toBeFocused();
   await press(page, A);
+  // Partidas opens beside the menu; B closes it and the focus comes back.
   await expect(page.getByRole("heading", { name: "Partidas" })).toBeVisible();
-  await expect(menu).toBeHidden();
   await press(page, B);
   await expect(page.getByRole("heading", { name: "Partidas" })).toBeHidden();
-  await expect(resume).toBeFocused();
+  await expect(load).toBeFocused();
 
   // B in the menu goes back to the game.
   await press(page, B);
@@ -120,15 +152,15 @@ test("modo consola: «Guardar y salir» from the pause menu", async ({
   await expect(
     menu.getByRole("button", { name: "Reanudar juego" }),
   ).toBeFocused();
-  // Reanudar → Guardar ahora → Partidas → Ajustes del juego → Controles →
-  // Reiniciar → Guardar y salir: the keyboard pause's order.
-  for (let i = 0; i < 6; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir: the
+  // same pause with mouse, keyboard or pad.
+  for (let i = 0; i < 4; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();
   await press(page, A);
   await expect(
-    page.getByRole("heading", { name: "Elige una consola" }),
+    page.getByRole("heading", { name: "Inicio", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".pad-hints")).toBeVisible();
 });
@@ -139,13 +171,10 @@ test("automatic interface follows the device; Ajustes can fix «Mando»", async 
   await page.goto("/");
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-ui", "pointer");
-  await page
-    .getByRole("article", { name: "NES", exact: true })
-    .getByRole("button", { name: "Jugar", exact: true })
-    .focus();
-  await press(page, RIGHT);
+  await page.getByRole("link", { name: "Ajustes" }).focus();
+  await press(page, LEFT);
   await expect(html).toHaveAttribute("data-ui", "pad");
-  await expect(page.locator(".pad-hints")).toContainText("Aceptar");
+  await expect(page.locator(".pad-hints")).toContainText("Jugar");
   await page.mouse.click(5, 5);
   await expect(html).toHaveAttribute("data-ui", "pointer");
   await expect(page.locator(".pad-hints")).toHaveCount(0);
@@ -205,6 +234,7 @@ test("gameplay activity switches UI, keyboard takes over, disconnect pauses", as
   });
   await expect(html).toHaveAttribute("data-ui", "pointer");
   await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+  await openOptions(page);
   const metrics = page.getByText("Rendimiento de la sesión", { exact: true });
   await metrics.click();
   await expect(page.getByText(/Worker, ida y vuelta/)).toBeVisible();
