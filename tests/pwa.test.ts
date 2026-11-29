@@ -401,7 +401,7 @@ test("activation removes old shell caches, even with the updating window open", 
   }
 });
 
-test("the policy keeps scripts and connections on the app's own origin", () => {
+test("the policy keeps scripts on the app's own origin; connections add only cover images", () => {
   const rules = Object.fromEntries(
     CONTENT_SECURITY_POLICY.split("; ").map((rule) => {
       const [name, ...values] = rule.split(" ");
@@ -411,7 +411,12 @@ test("the policy keeps scripts and connections on the app's own origin", () => {
   assert.deepEqual(rules["default-src"], ["'self'"]);
   // WebAssembly may be compiled; no eval, inline or remote script.
   assert.deepEqual(rules["script-src"], ["'self'", "'wasm-unsafe-eval'"]);
-  assert.deepEqual(rules["connect-src"], ["'self'", "blob:"]);
+  // Covers (ADR-025): one path of one host, nothing else leaves the origin.
+  assert.deepEqual(rules["connect-src"], [
+    "'self'",
+    "blob:",
+    "https://raw.githubusercontent.com/libretro-thumbnails/",
+  ]);
   assert.deepEqual(rules["worker-src"], ["'self'"]);
   assert.deepEqual(rules["object-src"], ["'none'"]);
   assert.deepEqual(rules["frame-ancestors"], ["'none'"]);

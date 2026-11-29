@@ -18,8 +18,9 @@ test.skip(
  * pixel of a tile), so each variant is a different game for the library.
  */
 async function game(name = NAME, variant = 0) {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   const rom = controlDemo();
   rom[rom.length - 1] ^= variant;
   return {
@@ -635,8 +636,9 @@ const DISC = "Cartivo Demo.cue";
 
 /** Picks the .cue and its track together, as «Añadir juego» would. */
 async function openDisc(page: Page) {
-  const { ps1DiscDemo } =
-    await import("../../packages/fixtures/src/ps1-disc-demo.ts");
+  const { ps1DiscDemo } = await import(
+    "../../packages/fixtures/src/ps1-disc-demo.ts"
+  );
   const { cue, bin } = ps1DiscDemo();
   await page.locator("input[type=file]").setInputFiles([
     {
@@ -727,3 +729,31 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+test("a console's «Añadir» still detects the console: a Game Boy game lands in its own row", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await open(page);
+  await running(page);
+  await exit(page);
+  const { gbControlDemo } = await import(
+    "../../packages/fixtures/src/gb-control-demo.ts"
+  );
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Añadir un juego de NES" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "Aventura.gb",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(gbControlDemo()),
+  });
+  await running(page);
+  await exit(page);
+  await expect(
+    page
+      .getByRole("region", { name: "Game Boy", exact: true })
+      .getByRole("button", { name: /Aventura\.gb/ }),
+  ).toBeVisible();
+});

@@ -22,6 +22,7 @@
 </script>
 
 <script lang="ts">
+  import { artEnabled, clearAllArt, setArtEnabled } from "./recognizer.ts";
   import { Tabs } from "bits-ui";
   import ControlsPanel from "./ControlsPanel.svelte";
   import InterfacePreference from "./InterfacePreference.svelte";
@@ -124,6 +125,21 @@
       : "El navegador no permite guardar esta preferencia.";
   }
 
+  // Covers (ADR-025): downloaded only online, and only while this is on.
+  let art = $state(artEnabled());
+  let artNote = $state("");
+  function toggleArt(event: Event) {
+    art = (event.target as HTMLInputElement).checked;
+    setArtEnabled(art);
+    artNote = art
+      ? "Las carátulas se descargarán cuando haya conexión."
+      : "No se descargarán más carátulas. Las guardadas se siguen viendo.";
+  }
+  async function forgetArt() {
+    await clearAllArt();
+    artNote = "Carátulas borradas.";
+  }
+
   // Avanzado: consoles with more than one core.
   const choosable = consoles.filter((s) => s.cores.length > 1);
   let coreNote = $state("");
@@ -220,7 +236,8 @@
 <Tabs.Content class="settings-panel" id="almacenamiento" value="almacenamiento">
   <h2>Almacenamiento</h2>
   <p class="hint">
-    Todo se queda en este navegador y nunca se envía a ningún sitio. {usage}
+    Tus juegos y partidas se quedan en este navegador y nunca se envían a
+    ningún sitio. {usage}
   </p>
   <label class="check"
     ><input type="checkbox" checked={remember} onchange={toggleRemember} />
@@ -231,6 +248,16 @@
     Cualquier archivo se puede abrir siempre, se recuerde o no.
   </p>
   {#if rememberNote}<p class="hint" role="status">{rememberNote}</p>{/if}
+  <label class="check"
+    ><input type="checkbox" checked={art} onchange={toggleArt} />
+    Descargar carátulas</label
+  >
+  <p class="hint">
+    Con conexión, Cartivo descarga la carátula, la pantalla de título y una
+    captura de cada juego reconocido. Solo se envía el nombre oficial del juego.
+  </p>
+  <button type="button" onclick={forgetArt}>Borrar carátulas descargadas</button>
+  {#if artNote}<p class="hint" role="status">{artNote}</p>{/if}
   {#if !inGame}<a class="button-link" href="#juegos"
       >Gestionar juegos</a
     >{/if}

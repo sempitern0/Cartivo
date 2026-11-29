@@ -685,7 +685,9 @@
     >
       {problem}
     </div>{/if}
-  <!-- Canvas is a focused keyboard-controlled game surface; Escape releases input capture. -->
+  <!-- Canvas is a focused keyboard-controlled game surface; Escape releases input capture.
+       pointermove only reveals «Pausar juego» (a real button): nothing to act on here. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={frameElement}
     class="frame"

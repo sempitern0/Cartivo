@@ -1,6 +1,6 @@
 # ADR-004 — Identidad regional y carátulas
 
-Estado: propuesto. Fecha: 2026-10-30.
+Estado: propuesto; concretado por [ADR-025](025-reconocimiento-y-caratulas.md) para libretro-database y libretro-thumbnails (2026-11-29). Fecha: 2026-10-30.
 
 ## Decisión propuesta
 

@@ -9,13 +9,16 @@
 import { ps1ControlDemo } from "./ps1-control-demo.ts";
 
 const SECTOR = 2048;
-const SYSTEM_CNF = [
-  "BOOT = cdrom:\\PSX.EXE;1",
-  "TCB = 4",
-  "EVENT = 10",
-  "STACK = 801FFFF0",
-  "",
-].join("\r\n");
+/** SYSTEM.CNF; `boot` replaces the BOOT line's program, `boot2` adds a BOOT2 line (PS2). */
+const systemCnf = (boot = "cdrom:\\PSX.EXE;1", boot2?: string) =>
+  [
+    ...(boot2 ? [`BOOT2 = ${boot2}`] : []),
+    `BOOT = ${boot}`,
+    "TCB = 4",
+    "EVENT = 10",
+    "STACK = 801FFFF0",
+    "",
+  ].join("\r\n");
 const CUE = [
   'FILE "Cartivo Demo (Track 1).bin" BINARY',
   "  TRACK 01 MODE2/2352",
@@ -55,10 +58,15 @@ function record(name: Uint8Array, lba: number, size: number, dir: boolean) {
 }
 
 /** The volume as 2048-byte sectors (logical image, like an .iso). */
-/** `idle`: the program's colour with no button (ps1ControlDemo). */
-export function ps1DiscIso(idle?: number): Uint8Array {
+/** `idle`: the program's colour with no button (ps1ControlDemo); `boot`
+ * and `boot2`: SYSTEM.CNF's BOOT and BOOT2 values (default: PSX.EXE). */
+export function ps1DiscIso(
+  idle?: number,
+  boot?: string,
+  boot2?: string,
+): Uint8Array {
   const exe = ps1ControlDemo(idle);
-  const cnf = new TextEncoder().encode(SYSTEM_CNF);
+  const cnf = new TextEncoder().encode(systemCnf(boot, boot2));
   const ROOT = 20;
   const CNF = 21;
   const EXE = 22;
@@ -117,8 +125,11 @@ const bcd = (n: number) => parseInt(String(n), 16);
 
 /** The same volume as a raw MODE2/2352 track: sync, header, subheader and
  * user data per sector (EDC/ECC left zero: the core does not check them). */
-export function ps1DiscDemo(idle?: number): { cue: string; bin: Uint8Array } {
-  const iso = ps1DiscIso(idle);
+export function ps1DiscDemo(
+  idle?: number,
+  boot?: string,
+): { cue: string; bin: Uint8Array } {
+  const iso = ps1DiscIso(idle, boot);
   const count = iso.length / SECTOR;
   const bin = new Uint8Array(count * RAW);
   for (let lba = 0; lba < count; lba++) {

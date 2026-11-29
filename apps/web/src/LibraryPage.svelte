@@ -10,6 +10,9 @@
   import { icons } from "./icons.ts";
   import { tick } from "svelte";
   import { playLabel, type GameCard } from "./library-view.ts";
+  import { displayName } from "./game-name.ts";
+  import { artUrl } from "./recognizer.ts";
+  import { consoleLogo } from "./console-art.ts";
   import { profiles } from "./profile.svelte.ts";
   import { eraseProgress } from "../../../packages/storage/src/progress.ts";
   import {
@@ -31,6 +34,7 @@
     games,
     loading = false,
     oncontinue,
+    oninfo,
     onchange,
     query = $bindable(""),
     systemFilter = $bindable(""),
@@ -39,6 +43,8 @@
     games: GameCard[];
     loading?: boolean;
     oncontinue: (entry: GameCard, system: SystemInfo) => void;
+    /** «Información» (ADR-025). */
+    oninfo: (entry: GameCard) => void;
     /** The list changed on disk; the parent reloads it. */
     onchange: () => void | Promise<void>;
     query?: string;
@@ -179,14 +185,27 @@
       <ul>
         {#each shown as entry (entry.hash)}
           {@const system = findSystem(entry.system)}
+          {@const title = displayName(entry).title}
           <li
             class="card"
             data-game={entry.hash}
             style={`--accent: ${system ? accentOf(system) : "var(--border)"}`}
           >
-            <div class="thumb"><SnapshotThumb pixels={entry.preview} fill /></div>
+            <div class="thumb">
+              {#if entry.info?.art.boxart?.state === "ok"}{#await artUrl(entry.hash, "boxart") then url}{#if url}<img
+                      class="cover"
+                      src={url}
+                      alt=""
+                    />{:else}<SnapshotThumb pixels={entry.preview} fill />{/if}{/await}
+              {:else if entry.preview}<SnapshotThumb pixels={entry.preview} fill />
+              {:else if system && consoleLogo(system.id)}<img
+                  class="mark"
+                  src={consoleLogo(system.id)}
+                  alt=""
+                />{/if}
+            </div>
             <div class="info">
-              <span class="name">{entry.name}</span>
+              <span class="name">{title}</span>
               <span class="hint"
                 >{system?.name ?? entry.system} · {entry.lastPlayedAt ? when(entry.lastPlayedAt) : "Aún no has jugado"} · {megabytes(
                   entry.size,
@@ -198,7 +217,7 @@
               <button
                 class="primary icon-button play"
                 disabled={!system}
-                aria-label={`${playLabel(entry)} ${entry.name}`}
+                aria-label={`${playLabel(entry)} ${title}`}
                 data-launch={`continue-${entry.hash}`}
                 onclick={() => system && oncontinue(entry, system)}
                 >{@html icons.play}{playLabel(entry)}</button
@@ -207,7 +226,7 @@
                 <DropdownMenu.Trigger
                   id={`manage-${entry.hash}`}
                   class="icon-button more"
-                  aria-label={`Opciones de ${entry.name}`}
+                  aria-label={`Opciones de ${title}`}
                   >{@html icons.more}</DropdownMenu.Trigger
                 >
                 <DropdownMenu.Portal>
@@ -227,6 +246,11 @@
                             data-pad-scope
                             transition:fly={{ y: -6, duration: motion.ms(160) }}
                           >
+                            <DropdownMenu.Item
+                              class="game-menu-item"
+                              onSelect={() => oninfo(entry)}
+                              >{@html icons.info}Información</DropdownMenu.Item
+                            >
                             <DropdownMenu.Item
                               class="game-menu-item"
                               onSelect={() => hide(entry, true)}
@@ -397,9 +421,15 @@
     border-radius: 999px;
     font-size: 14px;
   }
+  .chips button {
+    border-color: transparent;
+    background: #ffffff0d;
+    color: var(--muted);
+  }
   .chips button[aria-pressed="true"] {
-    border-color: var(--teal);
-    color: var(--teal);
+    background: var(--text);
+    color: #111218;
+    font-weight: 650;
   }
   ul {
     list-style: none;
@@ -422,10 +452,14 @@
       border-color 0.25s ease,
       box-shadow 0.25s ease;
   }
+  li.card {
+    border: 0;
+    background: #ffffff07;
+  }
   li.card:hover,
   li.card:focus-within {
     transform: translateY(-3px);
-    border-color: #ffffff26;
+    background: #ffffff0d;
     box-shadow: 0 18px 36px -20px #000;
   }
   /* The capture of «Al salir», or a dark card tinted with the console's
@@ -440,6 +474,13 @@
       color-mix(in srgb, var(--accent) 20%, transparent),
       var(--surface) 70%
     );
+  }
+  .thumb .cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .thumb :global(canvas) {
     position: absolute;
@@ -484,10 +525,29 @@
   }
   .actions .play {
     flex: 1;
+    gap: 8px;
+    border: 0;
+    background: var(--text);
+    color: #111218;
+    font-weight: 650;
   }
-  .actions .more {
+  .actions .play :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  .actions :global(.more) {
     width: 44px;
     padding: 0;
+    border: 0;
+    background: #ffffff0d;
+  }
+  .thumb .mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 26%;
+    translate: -50% -50%;
+    opacity: 0.55;
   }
   /* Menu and dialog live in a portal at the end of <body>: global styles. */
   :global(.game-menu) {

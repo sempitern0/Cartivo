@@ -10,8 +10,8 @@ export const areas = [
     id: "ui",
     title: "Pantalla inicial, navegación y estilo",
     start: [
-      "apps/web/src/{App,HomePage,GameTile,AddGameDialog,Player,GamePause,PauseOptions,SettingsPage}.svelte",
-      "apps/web/src/{theme.css,accent.ts,home-view.ts,ui-sound.ts}",
+      "apps/web/src/{App,HomePage,GameTile,GameInfo,AddGameDialog,Player,GamePause,PauseOptions,SettingsPage}.svelte",
+      "apps/web/src/{theme.css,accent.ts,home-view.ts,game-name.ts,ui-sound.ts}",
     ],
     context: [
       "tests/{home-view,ui-sound}.test.ts",
@@ -80,16 +80,18 @@ export const areas = [
   },
   {
     id: "storage",
-    title: "SRAM, Partidas, biblioteca y perfiles",
+    title: "SRAM, Partidas, biblioteca, perfiles y reconocimiento",
     start: [
       "packages/storage/src/",
+      "tools/build-game-index.mjs",
+      "apps/web/src/{recognizer,recognizer.worker}.ts",
       "apps/web/src/{SavePanel,LibraryPage,HomePage,ProfilePicker}.svelte",
       "apps/web/src/{profile.svelte,library-view}.ts",
     ],
     context: [
-      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles}.test.ts",
-      "tests/e2e/{saves,storage,library,integrity,faults,profiles}.spec.ts",
-      "docs/adr/{003,009,012,016,018}-*.md",
+      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles,game-index,game-index-files,checksum,match-bytes,system-cnf,recognize,art-queue,art-store,build-game-index,game-name}.test.ts",
+      "tests/e2e/{saves,storage,library,integrity,faults,profiles,covers}.spec.ts",
+      "docs/adr/{003,004,009,012,016,018,025}-*.md",
     ],
   },
   {

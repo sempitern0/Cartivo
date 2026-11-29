@@ -7,7 +7,7 @@
 <p class="pad-hints" aria-hidden="true">
   {#if home}
     <span><b class="button a">A</b> Jugar</span>
-    <span><b class="button">Y</b> Partidas</span>
+    <span><b class="button">Y</b> Información</span>
     <span><b class="button b">B</b> Perfiles</span>
   {:else}
     <span><b class="button a">A</b> Aceptar</span>

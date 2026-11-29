@@ -16,8 +16,11 @@ import {
   publicEntry,
   publishTitle,
   removeTitle,
+  setTitleInfo,
 } from "./catalogue.ts";
 import type { DiscPart } from "./disc-identity.ts";
+import { parseInfo, type GameInfo } from "./game-info.ts";
+import { pruneArt, removeArt } from "./art-store.ts";
 
 export type LibraryEntry = {
   /** SHA-256 of the ROM (lowercase hex); also its OPFS file name. */
@@ -38,6 +41,8 @@ export type LibraryEntry = {
    * for a cartridge, whose copy is the single file roms/<hash>.
    */
   files?: DiscFile[];
+  /** Recognition, official name and images (ADR-025); shared by every profile. */
+  info?: GameInfo;
 };
 
 export type DiscFile = { name: string; size: number };
@@ -99,6 +104,8 @@ export function parseEntry(value: unknown): LibraryEntry | undefined {
   )
     entry.preview = e.preview;
   if (e.hidden === true) entry.hidden = true;
+  const info = parseInfo(e.info);
+  if (info) entry.info = info;
   if (e.files !== undefined) {
     if (
       !Array.isArray(e.files) ||
@@ -159,7 +166,7 @@ export function viewGames<T extends LibraryEntry>(
   const shown = entries.filter(
     (e) =>
       (!system || e.system === system) &&
-      words.every((w) => fold(e.name).includes(w)),
+      words.every((w) => fold(`${e.name} ${e.info?.name ?? ""}`).includes(w)),
   );
   return sort === "name"
     ? shown.sort((a, b) => a.name.localeCompare(b.name, "es"))
@@ -270,7 +277,7 @@ export type RomDirectory = FileDirectory & {
 const COPY_CHUNK_BYTES = 4 * 1024 * 1024;
 
 /** Writes `data` to `name`, replacing it, a piece at a time. */
-async function writeFile(dir: FileDirectory, name: string, data: Blob) {
+export async function writeFile(dir: FileDirectory, name: string, data: Blob) {
   const file = await dir.getFileHandle(name, { create: true });
   const sync = (
     file as unknown as { createSyncAccessHandle?: () => Promise<SyncHandle> }
@@ -618,6 +625,20 @@ export const gameOpen = (hash: string, held: readonly string[]) =>
   );
 
 /**
+ * Stores what recognition found (ADR-025), serialised with the other
+ * catalogue writers; false if the game was removed meanwhile.
+ */
+export async function setGameInfo(
+  hash: string,
+  info: GameInfo,
+): Promise<boolean> {
+  if (!isSha256(hash)) return false;
+  return await locks().request("cartivo:catalogue", () =>
+    setTitleInfo(hash, info),
+  );
+}
+
+/**
  * «Eliminar del dispositivo»: the title leaves every profile's list and its
  * copy is deleted now, under the lock writers and pruning share. Partidas
  * and battery RAM are separate stores and stay.
@@ -644,12 +665,15 @@ export function deleteTitle(hash: string) {
     await removeTitle(hash);
     const roms = await romsDir(false).catch(() => undefined);
     if (roms) await removeRom(roms, hash);
+    await removeArt(hash);
   });
 }
 
 /** Call only after legacy indices have been migrated. Serialize with writers. */
 export function pruneSharedRoms() {
-  return locks().request("cartivo:catalogue", async () =>
-    pruneOrphanRoms(new Set((await catalogue()).map((entry) => entry.hash))),
-  );
+  return locks().request("cartivo:catalogue", async () => {
+    const known = new Set((await catalogue()).map((entry) => entry.hash));
+    await pruneArt(known);
+    return pruneOrphanRoms(known);
+  });
 }

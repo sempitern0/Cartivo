@@ -28,6 +28,7 @@ export const ISOLATION_HEADERS = {
  *   no 'unsafe-eval', no inline or remote scripts.
  * - style 'unsafe-inline': Svelte transitions and Bits UI set inline styles.
  * - data:/blob: images are the app's own previews and CSS glyphs.
+ * - connect-src adds only libretro-thumbnails' path (covers, ADR-025).
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -35,7 +36,7 @@ export const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
-  "connect-src 'self' blob:",
+  "connect-src 'self' blob: https://raw.githubusercontent.com/libretro-thumbnails/",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
