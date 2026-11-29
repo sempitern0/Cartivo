@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   displayLayout,
   NES_VIDEO,
+  pixelSpans,
 } from "../packages/media/src/display-scaler.ts";
 
 test("NES 4:3 fit uses full vertical area without clipping", () => {
@@ -64,11 +65,24 @@ test("other consoles use own descriptor and do not inherit NES 4:3", () => {
 });
 
 test("aspect labels for known displays", async () => {
-  const { aspectLabel } = await import(
-    "../packages/media/src/display-scaler.ts"
-  );
+  const { aspectLabel } =
+    await import("../packages/media/src/display-scaler.ts");
   assert.equal(aspectLabel(4 / 3), "4:3");
   assert.equal(aspectLabel(10 / 9), "10:9");
   assert.equal(aspectLabel(1.5), "3:2");
   assert.equal(aspectLabel(1.234), "1.23");
+});
+
+test("pixelSpans: what each source pixel becomes on screen", () => {
+  // Integer: every pixel the same. Uneven: the browser rounds, so some are
+  // one screen pixel wider, which is what the preview shows.
+  assert.deepEqual(pixelSpans(4, 5), [4, 4, 4, 4, 4]);
+  assert.deepEqual(pixelSpans(2.5, 4), [3, 2, 3, 2]);
+  const spans = pixelSpans(4.5, 8);
+  assert.equal(
+    spans.reduce((a, b) => a + b, 0),
+    36,
+  );
+  assert.deepEqual(new Set(spans), new Set([4, 5]));
+  assert.deepEqual(pixelSpans(0, 3), [1, 1, 1], "never empty");
 });

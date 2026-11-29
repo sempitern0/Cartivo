@@ -449,5 +449,6 @@
 - **Una sola pausa** para ratón, teclado y mando (Reanudar, Guardar partida, Cargar partida, Opciones, Salir); Opciones reúne todo lo que estaba en las barras. El aviso de continuar gana Partidas y Salir.
 - **Una sola interfaz:** las flechas del teclado recorren la pantalla como la cruceta, Y abre las Partidas del juego enfocado y la leyenda del mando depende de la pantalla.
 - **Color:** degradados casi imperceptibles y el acento de cada consola; «¿Quién juega?» sin texto de apoyo y con avatares grandes. Menos texto en Juegos y Ajustes; «Recordar juegos nuevos» pasa a Ajustes › Almacenamiento.
+- **Vista previa de Pantalla vectorial:** en lugar de la imagen de antes y después, dos diagramas: dónde queda la imagen en esta ventana y una lupa de unos píxeles, cada uno tan ancho como lo dibuja el navegador, que muestra si miden igual y el suavizado.
 - **Sonidos de interfaz** con «Interface Sounds» de Kenney (CC0), nunca mientras se juega ni para el ratón; se apagan en Ajustes › Sonido.
 - **Pruebas:** `home-view`, `ui-sound-gate`, `gameCandidates` e intent Y; E2E reescritas para el inicio, la pausa y Opciones, y un volcado del árbol accesible cuando una E2E falla en la CI.

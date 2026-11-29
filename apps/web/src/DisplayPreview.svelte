@@ -1,19 +1,15 @@
 <script lang="ts">
-  // Before and after for the display options: the default next to the
-  // player's choice, each laid out by displayLayout for this window (so
-  // borders and fallbacks are real) and with a zoom at the true scale, where
-  // uneven pixels and smoothing show. The picture is Cartivo's own.
+  // What the display options do, drawn as two small vector diagrams: where
+  // the picture sits in this window (laid out by displayLayout, so borders
+  // and fallbacks are real) and a magnifier of a few source pixels, each as
+  // wide as the browser will draw it. Uneven pixels and smoothing show there.
   import {
     displayLayout,
+    pixelSpans,
     type AspectMode,
     type ScaleMode,
     type VideoDescriptor,
   } from "../../../packages/media/src/display-scaler.ts";
-  import {
-    defaultDisplay,
-    type DisplayPreferences,
-  } from "../../../packages/media/src/display-preferences.ts";
-  import { samplePixels, spriteCentre } from "./display-sample.ts";
 
   let {
     video,
@@ -29,144 +25,176 @@
 
   let windowWidth = $state(1280);
   let windowHeight = $state(720);
-  const modeLabel = { fit: "Ajustar", integer: "Píxel entero", "corrected-integer": "Entero corregido" };
+  const modeLabel = {
+    fit: "Ajustar",
+    integer: "Píxel entero",
+    "corrected-integer": "Entero corregido",
+  };
+  const uid = $props.id();
+  const COLUMNS = 8;
+  const ROWS = 5;
 
-  const panes = $derived(
-    (
-      [
-        ["Predeterminado", defaultDisplay],
-        ["Tu elección", { scale: scaleMode, aspect: aspectMode, smooth }],
-      ] as [string, DisplayPreferences][]
-    ).map(([label, prefs]) => {
-      const layout = displayLayout(windowWidth, windowHeight, video, prefs.scale, prefs.aspect);
-      const factorX = layout.width / video.sourceWidth;
-      const factorY = layout.height / video.sourceHeight;
-      const times = (f: number) => `×${f.toLocaleString("es", { maximumFractionDigits: 2 })}`;
-      return {
-        label,
-        smooth: prefs.smooth,
-        layout,
-        detail:
-          `${modeLabel[layout.actualMode]} ${times(factorX)}` +
-          (Math.abs(factorX - factorY) > 1e-6 ? ` · ${times(factorY)} en vertical` : "") +
-          (prefs.smooth ? " · suavizado" : ""),
-        factorX,
-        factorY,
-      };
-    }),
+  const layout = $derived(
+    displayLayout(windowWidth, windowHeight, video, scaleMode, aspectMode),
   );
-  const same = $derived(
-    scaleMode === defaultDisplay.scale &&
-      aspectMode === defaultDisplay.aspect &&
-      smooth === defaultDisplay.smooth,
+  const factorX = $derived(layout.width / video.sourceWidth);
+  const factorY = $derived(layout.height / video.sourceHeight);
+  const columns = $derived(pixelSpans(factorX, COLUMNS));
+  const rows = $derived(pixelSpans(factorY, ROWS));
+  const even = $derived(
+    new Set(columns).size === 1 && new Set(rows).size === 1,
   );
-  const centre = $derived(spriteCentre(video.sourceWidth, video.sourceHeight));
-  const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
-
-  /**
-   * The sample at the console's source resolution, as an image: the page
-   * keeps a single <canvas>, the game's.
-   */
-  const sample = $derived.by(() => {
-    const { sourceWidth: w, sourceHeight: h } = video;
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    canvas.getContext("2d")?.putImageData(new ImageData(samplePixels(w, h), w, h), 0, 0);
-    return canvas.toDataURL();
+  /** Cells of the magnifier: a diagonal band, where steps show. */
+  const cells = $derived.by(() => {
+    const out: { x: number; y: number; w: number; h: number; on: boolean }[] =
+      [];
+    let y = 0;
+    rows.forEach((h, row) => {
+      let x = 0;
+      columns.forEach((w, column) => {
+        const d = column - row;
+        out.push({ x, y, w, h, on: d >= 1 && d <= 3 });
+        x += w;
+      });
+      y += h;
+    });
+    return out;
   });
+  const lensWidth = $derived(columns.reduce((a, b) => a + b, 0));
+  const lensHeight = $derived(rows.reduce((a, b) => a + b, 0));
+  const times = (f: number) =>
+    `×${f.toLocaleString("es", { maximumFractionDigits: 2 })}`;
+  const detail = $derived(
+    `${modeLabel[layout.actualMode]} ${times(factorX)}` +
+      (Math.abs(factorX - factorY) > 1e-6
+        ? ` · ${times(factorY)} en vertical`
+        : ""),
+  );
+  const pixelArt = $derived(video.pixelArt);
 </script>
 
 <svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
 
-<div class="preview" data-testid="display-preview">
-  {#each panes as pane, index (index)}
-    <figure class:chosen={index === 1} hidden={index === 1 && same}>
-      <figcaption>
-        <span class="name">{index === 0 && same ? "Predeterminado (tu elección)" : pane.label}</span>
-        <span class="hint">{pane.detail}</span>
-      </figcaption>
-      <div class="screen" style:aspect-ratio={`${windowWidth} / ${windowHeight}`}>
-        <img
-          src={sample}
-          alt=""
-          class:smooth={pane.smooth}
-          style:left={percent(pane.layout.offsetX, windowWidth)}
-          style:top={percent(pane.layout.offsetY, windowHeight)}
-          style:width={percent(pane.layout.width, windowWidth)}
-          style:height={percent(pane.layout.height, windowHeight)}
-        />
-      </div>
-      <!-- At the real size on screen: what one source pixel becomes. -->
-      <div class="zoom" aria-hidden="true">
-        <img
-          src={sample}
-          alt=""
-          class:smooth={pane.smooth}
-          style:width={`${pane.layout.width}px`}
-          style:height={`${pane.layout.height}px`}
-          style:left={`calc(50% - ${(centre.x + 0.5) * pane.factorX}px)`}
-          style:top={`calc(50% - ${(centre.y + 0.5) * pane.factorY}px)`}
-        />
-      </div>
-    </figure>
-  {/each}
-</div>
+<figure class="preview" data-testid="display-preview">
+  <svg
+    class="screen"
+    viewBox={`0 0 ${windowWidth} ${windowHeight}`}
+    aria-hidden="true"
+  >
+    <rect
+      class="frame"
+      x="0"
+      y="0"
+      width={windowWidth}
+      height={windowHeight}
+      rx={windowHeight * 0.05}
+    />
+    <rect
+      class="image"
+      x={layout.offsetX}
+      y={layout.offsetY}
+      width={layout.width}
+      height={layout.height}
+      rx={windowHeight * 0.015}
+    />
+  </svg>
+  {#if pixelArt}
+    <svg
+      class="lens"
+      viewBox={`0 0 ${lensWidth} ${lensHeight}`}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id={`${uid}-smooth`} x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation={Math.max(factorX, 1) * 0.35} />
+        </filter>
+      </defs>
+      <g
+        filter={smooth ? `url(#${uid}-smooth)` : undefined}
+        shape-rendering="crispEdges"
+      >
+        {#each cells as cell, index (index)}
+          <rect
+            class:on={cell.on}
+            x={cell.x}
+            y={cell.y}
+            width={cell.w}
+            height={cell.h}
+          />
+        {/each}
+      </g>
+    </svg>
+  {/if}
+  <figcaption>
+    <span class="name">{detail}</span>
+    {#if pixelArt}<span class="hint"
+        >{smooth
+          ? "Bordes suavizados"
+          : even
+            ? "Todos los píxeles miden igual"
+            : "Unos píxeles salen más anchos que otros"}</span
+      >{/if}
+  </figcaption>
+</figure>
 
 <style>
   .preview {
+    margin: 0 0 20px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 10px 16px;
+    align-items: center;
+    max-width: 520px;
   }
-  figure {
-    margin: 0;
-    display: grid;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
   }
-  figure[hidden] {
-    display: none;
+  .screen {
+    max-height: 120px;
   }
-  figure.chosen {
-    border-color: var(--blue);
+  .frame {
+    fill: #0b0d13;
+    stroke: #3a3f52;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .image {
+    fill: color-mix(in srgb, var(--blue) 28%, #111218);
+    stroke: var(--blue);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+  .lens {
+    height: 120px;
+    border-radius: 10px;
+    background: #0b0d13;
+  }
+  .lens rect {
+    fill: #1b2133;
+  }
+  .lens rect.on {
+    fill: var(--blue);
   }
   figcaption {
-    display: grid;
-    gap: 2px;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 13px;
   }
   .name {
     font-weight: 650;
-    font-size: 14px;
   }
   .hint {
-    font-size: 13px;
     color: var(--muted);
   }
-  .screen,
-  .zoom {
-    position: relative;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #000;
-  }
-  .screen {
-    width: 100%;
-  }
-  .zoom {
-    height: 120px;
-  }
-  img {
-    position: absolute;
-    display: block;
-    max-width: none;
-    image-rendering: pixelated;
-  }
-  img.smooth {
-    image-rendering: auto;
+  @media (max-width: 640px) {
+    .preview {
+      max-width: none;
+    }
   }
 </style>

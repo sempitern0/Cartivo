@@ -99,11 +99,11 @@ test("Ajustes shows Pantalla, Sonido, Controles, Interfaz, Almacenamiento and Av
   await expect(page.locator("#pantalla")).toContainText(
     "Se recordará para SNES",
   );
-  // Before and after: the default next to the choice, laid out for this window.
+  // The preview says what the choice does: an integer scale keeps every
+  // pixel the same size.
   const preview = page.locator("#pantalla").getByTestId("display-preview");
-  await expect(preview.getByRole("figure")).toHaveCount(2);
-  await expect(preview).toContainText("Predeterminado");
-  await expect(preview).toContainText(/Tu elección\s*Píxel entero ×\d/);
+  await expect(preview).toContainText(/Píxel entero ×\d/);
+  await expect(preview).toContainText("Todos los píxeles miden igual");
   // Animations follow the system unless the player chooses.
   await tab("Interfaz").click();
   const motion = page.getByRole("group", { name: "Animaciones" });
