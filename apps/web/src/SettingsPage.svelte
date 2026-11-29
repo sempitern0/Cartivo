@@ -23,6 +23,7 @@
 
 <script lang="ts">
   import { artEnabled, clearAllArt, setArtEnabled } from "./recognizer.ts";
+  import { gpuRenderer } from "./gpu.ts";
   import { Tabs } from "bits-ui";
   import ControlsPanel from "./ControlsPanel.svelte";
   import InterfacePreference from "./InterfacePreference.svelte";
@@ -48,6 +49,7 @@
   } from "../../../packages/media/src/sound-preferences.ts";
   import {
     defaultDisplay,
+    firstRenderCeiling,
     readRenderCeiling,
   } from "../../../packages/media/src/display-preferences.ts";
   import { autoRenderScale } from "../../../packages/runtime/src/render-scale.ts";
@@ -181,7 +183,11 @@
     autoScale={autoRenderScale(
       screenLines(),
       screenSystem.video.sourceHeight,
-      readRenderCeiling(screenSystem.id),
+      readRenderCeiling(
+        screenSystem.id,
+        undefined,
+        firstRenderCeiling(screenSystem.id, gpuRenderer()),
+      ),
     )}
     name="settings"
     onchange={(patch) => display.set(patch)}

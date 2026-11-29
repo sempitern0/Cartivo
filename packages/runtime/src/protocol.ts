@@ -189,6 +189,8 @@ export type EmuResult = {
   height?: number;
   audio?: Float32Array;
   frames?: number;
+  /** advance: the core's own timing of the batch (PS2), when it reports one. */
+  timing?: { gsMs: number; waitMs: number };
   hash?: string;
   battery?: boolean;
   /** load: frames per second of this game (PAL 50 Hz); absent: nominal. */

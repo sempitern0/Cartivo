@@ -40,6 +40,11 @@ if(NOT TARGET_PLATFORM_JS)
 	message(FATAL_ERROR "Configure with emcmake: Header.cmake did not detect Emscripten")
 endif()
 
+# --- Speed (ADR-026: equipos modestos) ---------------------------------------
+# Every library, ours and Play!'s: whole-program optimisation at link time and
+# WebAssembly SIMD, so the compiler can vectorise the VU and GS loops.
+add_compile_options(-O3 -flto -msimd128)
+
 # --- Play! static libraries (as Source/ui_js) --------------------------------
 if(NOT TARGET PlayCore)
 	add_subdirectory(${PLAY_UPSTREAM}/Source ${CMAKE_CURRENT_BINARY_DIR}/Source EXCLUDE_FROM_ALL)
@@ -59,9 +64,12 @@ target_link_options(play PRIVATE
 	"-sEXPORT_ES6=1"
 	"-sEXPORT_NAME=PlayModule"
 	"-sENVIRONMENT=worker"
-	# Memory: EE 32 MiB + IOP + GS + JIT blocks; grows on demand.
-	"-sINITIAL_MEMORY=256MB"
-	"-sALLOW_MEMORY_GROWTH=1"
+	"-O3"
+	"-flto"
+	# Memory: EE 32 MiB + IOP + GS + JIT blocks, reserved once. A fixed heap
+	# spares every access from JS the checks a growable shared one needs.
+	"-sINITIAL_MEMORY=768MB"
+	"-sALLOW_MEMORY_GROWTH=0"
 	"-sSTACK_SIZE=2MB"
 	# Pthreads: the VM thread, with spares so that starting one never has to
 	# wait for the Worker to return to its event loop.
@@ -89,7 +97,7 @@ target_link_options(play PRIVATE
 	"-sEXPORTED_FUNCTIONS=['_malloc','_free',\
 '_cartivo_create','_cartivo_free',\
 '_cartivo_set_input','_cartivo_set_analog',\
-'_cartivo_frames','_cartivo_audio','_cartivo_frame_rate',\
+'_cartivo_frames','_cartivo_timing','_cartivo_audio','_cartivo_frame_rate',\
 '_cartivo_snapshot','_cartivo_snapshot_data','_cartivo_restore',\
 '_EmptyBlockHandler',\
 '_MemoryUtils_GetByteProxy','_MemoryUtils_GetHalfProxy',\

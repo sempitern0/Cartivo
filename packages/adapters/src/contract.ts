@@ -1,6 +1,7 @@
 // What every emulator core must offer to run in Cartivo (ADR-002, ADR-009).
 // A core module is registered in registry.ts and checked by
 // tests/core-conformance.test.ts.
+import type { CoreTiming } from "../../media/src/frame-metrics.ts";
 import type { InputState } from "../../input/src/nes-input.ts";
 import type { Analog } from "../../input/src/analog.ts";
 import type { DiscImage } from "./disc.ts";
@@ -15,6 +16,8 @@ export type Frame = {
   audio: Float32Array;
   /** Frames emulated since power-on. */
   frames: number;
+  /** What the core measured itself for this batch (PS2), if it can. */
+  timing?: CoreTiming;
 };
 
 export interface EmulatorCore {

@@ -44,6 +44,8 @@ type Emscripten = {
     ry: number,
   ): void;
   _cartivo_frames(game: number, count: number): number;
+  /** Milliseconds of the last batch: [GS, waiting for the console]. Newer cores only. */
+  _cartivo_timing?(game: number): number;
   _cartivo_audio(game: number): number;
   _cartivo_frame_rate(game: number): number;
   _cartivo_snapshot(game: number): number;
@@ -201,7 +203,18 @@ class Ps2Core implements EmulatorCore {
     );
     // The console's thread delivers sound in blocks: evened out per frame
     // (a copy too: the module's memory is shared and cannot be transferred).
-    return { audio: this.#audio.step(audio, count), frames: this.frames };
+    const timing = em._cartivo_timing
+      ? new Float64Array(
+          em.wasmMemory.buffer,
+          em._cartivo_timing(this.#game),
+          2,
+        )
+      : undefined;
+    return {
+      audio: this.#audio.step(audio, count),
+      frames: this.frames,
+      ...(timing && { timing: { gsMs: timing[0], waitMs: timing[1] } }),
+    };
   }
 
   /** No battery RAM (see `battery`). */
