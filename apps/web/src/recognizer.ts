@@ -17,6 +17,7 @@ import {
   clearArt,
 } from "../../../packages/storage/src/art-store.ts";
 import { thumbUrl } from "../../../packages/storage/src/game-index.ts";
+import { needsLookup } from "../../../packages/storage/src/recognize.ts";
 import {
   ART_KINDS,
   type ArtKind,
@@ -49,8 +50,10 @@ const problemListeners = new Set<(problem: Problem) => void>();
 let worker: Worker | undefined;
 let nextId = 0;
 const waiting = new Map<number, (reply: RecognizerReply) => void>();
-/** Consoles whose index the Worker already holds, and its source commit. */
-const sources = new Map<string, string>();
+/** Consoles whose index the running Worker holds (gone with the Worker). */
+const sent = new Set<string>();
+/** Each console's index commit, once read this visit (outlives the Worker). */
+const indexSource = new Map<string, string>();
 let enabled = readArtSetting();
 let held = false;
 let known: readonly LibraryEntry[] = [];
@@ -85,7 +88,7 @@ function start() {
   const fail = () => {
     if (worker === created) {
       worker = undefined;
-      sources.clear();
+      sent.clear();
     }
     created.terminate();
     for (const [id, done] of waiting)
@@ -104,7 +107,7 @@ const sourceOf = (text: string) =>
   /"source":"([^"]+)"/.exec(text.slice(0, 200))?.[1];
 
 async function indexText(system: string): Promise<string | undefined> {
-  if (sources.has(system)) return undefined;
+  if (sent.has(system)) return undefined;
   const response = await fetch(
     `${import.meta.env.BASE_URL}game-index/${system}.json`,
   );
@@ -112,17 +115,13 @@ async function indexText(system: string): Promise<string | undefined> {
   const text = await response.text();
   const source = sourceOf(text);
   if (!source) throw Error("índice no válido");
-  sources.set(system, source);
+  sent.add(system);
+  indexSource.set(system, source);
   return text;
 }
 
-/** Recognised already against this index, or something to look up. */
-function needsLookup(entry: LibraryEntry) {
-  const info = entry.info;
-  if (!info) return true;
-  const source = sources.get(entry.system);
-  return info.status === "unknown" && !!source && info.index !== source;
-}
+const lookupDue = (entry: LibraryEntry) =>
+  needsLookup(entry.info, indexSource.get(entry.system));
 
 async function lookUp(entry: LibraryEntry): Promise<GameInfo | undefined> {
   const disc = !!findSystem(entry.system)?.disc;
@@ -148,7 +147,7 @@ async function lookUp(entry: LibraryEntry): Promise<GameInfo | undefined> {
       reply.type === "recognized" &&
       reply.error === "índice no disponible"
     )
-      sources.delete(entry.system);
+      sent.delete(entry.system);
     return undefined;
   }
   const { source, discs, ...found } = reply.result;
@@ -252,7 +251,7 @@ async function fetchArt(
 
 async function handle(entry: LibraryEntry) {
   let info = entry.info ? structuredClone(entry.info) : undefined;
-  if (needsLookup(entry)) {
+  if (lookupDue(entry)) {
     info = await lookUp(entry);
     if (!info) return;
   }
@@ -295,7 +294,7 @@ function stop() {
   if (!worker || waiting.size) return;
   worker.terminate();
   worker = undefined;
-  sources.clear();
+  sent.clear();
 }
 
 /** Wakes up for the earliest retry still due. */
@@ -321,7 +320,7 @@ export function catchUp(entries: readonly LibraryEntry[]) {
     if (queued.has(entry.hash)) continue;
     const info = entry.info;
     const wanted =
-      needsLookup(entry) ||
+      lookupDue(entry) ||
       (info && due(info, now, navigator.onLine, enabled).length > 0) ||
       (info &&
         !navigator.onLine &&

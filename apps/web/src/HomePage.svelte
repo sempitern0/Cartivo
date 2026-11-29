@@ -5,12 +5,8 @@
   import { icons } from "./icons.ts";
   import { when } from "./saves.ts";
   import { playLabel, type GameCard } from "./library-view.ts";
-  import {
-    displayName,
-    featuredGame,
-    homeRows,
-    type HomeItem,
-  } from "./home-view.ts";
+  import { featuredGame, homeRows, type HomeItem } from "./home-view.ts";
+  import { displayName } from "./game-name.ts";
   import { artUrl } from "./recognizer.ts";
   import { consoleLogo } from "./console-art.ts";
   import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";

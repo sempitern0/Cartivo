@@ -108,3 +108,15 @@ test("the boot track of a disc: its .cue's first file, an .m3u's first disc", as
     },
   );
 });
+
+test("a game is looked up when never seen, or when unknown to an older index", async () => {
+  const { needsLookup } = await import("../packages/storage/src/recognize.ts");
+  const info = (status: "recognized" | "unknown", index: string) =>
+    ({ status, fileName: "x", index, art: {} }) as const;
+  assert.equal(needsLookup(undefined, undefined), true);
+  assert.equal(needsLookup(info("unknown", "old"), "new"), true);
+  assert.equal(needsLookup(info("unknown", "new"), "new"), false);
+  assert.equal(needsLookup(info("recognized", "old"), "new"), false);
+  // Before this visit read the index, nothing says it changed.
+  assert.equal(needsLookup(info("unknown", "old"), undefined), false);
+});

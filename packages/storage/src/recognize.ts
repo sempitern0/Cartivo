@@ -104,3 +104,15 @@ export async function bootTrack<
   }
   return { file: first, discs };
 }
+
+/**
+ * Whether to look a library game up: never looked up, or found unknown in
+ * an older index than `source` (the commit of the index known this visit).
+ */
+export function needsLookup(
+  info: GameInfo | undefined,
+  source: string | undefined,
+): boolean {
+  if (!info) return true;
+  return info.status === "unknown" && !!source && info.index !== source;
+}

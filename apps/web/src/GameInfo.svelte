@@ -6,7 +6,7 @@
   import { consoleLogo } from "./console-art.ts";
   import { icons } from "./icons.ts";
   import { playLabel, type GameCard } from "./library-view.ts";
-  import { artMessage, displayName } from "./home-view.ts";
+  import { artMessage, displayName } from "./game-name.ts";
   import { artEnabled, artUrl, retry } from "./recognizer.ts";
   import {
     ART_KINDS,

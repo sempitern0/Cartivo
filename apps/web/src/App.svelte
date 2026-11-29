@@ -13,7 +13,7 @@
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
   import { catchUp, hold, onArtProblem, onRecognized } from "./recognizer.ts";
   import GameInfo from "./GameInfo.svelte";
-  import { displayName } from "./home-view.ts";
+  import { artNotice, displayName } from "./game-name.ts";
   import { chooseResume, type GameCard } from "./library-view.ts";
   import { applyUpdate, install, pwa, startPwa } from "./pwa.svelte.ts";
   import {
@@ -357,16 +357,11 @@
   /** One general notice per visit when covers cannot be fetched. */
   let artProblem = $state("");
   let artProblemShown = false;
-  const ART_PROBLEMS = {
-    offline: "Sin conexión: las carátulas se descargarán cuando vuelva.",
-    server: "El servidor de carátulas no responde. Se reintentará.",
-    storage: "No hay espacio para guardar las carátulas.",
-  };
   onMount(() =>
     onArtProblem((problem) => {
       if (artProblemShown) return;
       artProblemShown = true;
-      artProblem = ART_PROBLEMS[problem];
+      artProblem = artNotice(problem);
     }),
   );
   let refreshTimer = 0;

@@ -4,12 +4,6 @@ import {
   type SystemInfo,
 } from "../../../packages/runtime/src/systems.ts";
 import type { GameCard } from "./library-view.ts";
-import { officialTitle } from "../../../packages/storage/src/game-index.ts";
-import type { LibraryEntry } from "../../../packages/storage/src/library.ts";
-import type {
-  ArtKind,
-  GameInfo,
-} from "../../../packages/storage/src/game-info.ts";
 
 // What the start screen shows (ADR-024): the last game played in large, then
 // rows of games. Pure, so the choice is tested apart from the page.
@@ -81,50 +75,4 @@ export function homeRows(games: readonly GameCard[]): HomeRow[] {
       });
   }
   return rows;
-}
-
-/**
- * How a game is named everywhere (ADR-025): a recognised game by its
- * official title, with its region, disc and serial; any other by its file.
- */
-export function displayName(entry: Pick<LibraryEntry, "name" | "info">): {
-  title: string;
-  detail: string;
-} {
-  const info = entry.info;
-  if (info?.status !== "recognized" || !info.name)
-    return { title: entry.name, detail: "" };
-  const { title, detail } = officialTitle(info.name);
-  const serial = info.facts?.serial;
-  return {
-    title,
-    detail: [...detail, ...(serial ? [serial] : [])].join(" · "),
-  };
-}
-
-const ART_TEXT = {
-  offline: "Sin conexión: la carátula se descargará cuando vuelva.",
-  server: "El servidor de carátulas no responde. Se reintentará.",
-  storage: "No hay espacio para guardar la carátula.",
-  missing: "No existe carátula para este juego.",
-} as const;
-
-/** Why an image is not shown (ADR-025); undefined when it is there. */
-export function artMessage(
-  info: GameInfo | undefined,
-  kind: ArtKind = "boxart",
-  enabled = true,
-): string | undefined {
-  if (!info) return "Buscando el juego…";
-  if (info.status === "unknown")
-    return "Juego no reconocido: no hay carátula ni ficha.";
-  if (info.status === "compressed")
-    return "Formato comprimido: aún no se puede reconocer.";
-  const state = info.art[kind]?.state ?? "pending";
-  if (state === "ok") return undefined;
-  if (state === "missing") return ART_TEXT.missing;
-  if (!enabled) return "La descarga de carátulas está desactivada en Ajustes.";
-  return state === "pending"
-    ? "La carátula se descargará en breve."
-    : ART_TEXT[state];
 }

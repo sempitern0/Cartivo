@@ -4,7 +4,7 @@
 import type { EmuRequest } from "../../../packages/runtime/src/protocol.ts";
 import type { StateMeta } from "../../../packages/storage/src/states.ts";
 import type { LibraryEntry } from "../../../packages/storage/src/library.ts";
-import { displayName } from "./home-view.ts";
+import { displayName } from "./game-name.ts";
 
 export type GameSource =
   | { kind: "demo" }

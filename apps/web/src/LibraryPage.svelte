@@ -10,7 +10,7 @@
   import { icons } from "./icons.ts";
   import { tick } from "svelte";
   import { playLabel, type GameCard } from "./library-view.ts";
-  import { displayName } from "./home-view.ts";
+  import { displayName } from "./game-name.ts";
   import { artUrl } from "./recognizer.ts";
   import { consoleLogo } from "./console-art.ts";
   import { profiles } from "./profile.svelte.ts";
