@@ -89,8 +89,8 @@
           {@const name = displayName(entry)}
           <div
             {...props}
-            class="info-dialog glow"
-            style={`--accent: ${accentOf(system)}`}
+            class="info-dialog"
+            style:--accent={accentOf(system)}
             data-pad-scope
             transition:scale={{ start: 0.96, duration: motion.ms(200) }}
           >
@@ -178,7 +178,13 @@
     overflow: auto;
     padding: 28px;
     border-radius: 20px;
-    background: var(--surface);
+    background:
+      radial-gradient(
+        ellipse 55% 65% at 74% 38%,
+        color-mix(in srgb, var(--accent) 9%, transparent),
+        transparent 72%
+      ),
+      var(--surface);
     box-shadow: 0 30px 80px #0008;
   }
   :global(.info-cover) {
