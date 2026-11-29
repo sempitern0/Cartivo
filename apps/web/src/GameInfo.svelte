@@ -3,6 +3,7 @@
   import { fade, scale } from "svelte/transition";
   import { motion } from "./motion.svelte.ts";
   import { accentOf } from "./accent.ts";
+  import { consoleLogo } from "./console-art.ts";
   import { icons } from "./icons.ts";
   import { playLabel, type GameCard } from "./library-view.ts";
   import { artMessage, displayName } from "./home-view.ts";
@@ -97,7 +98,11 @@
             <div class="info-cover">
               {#await image(entry, "boxart") then url}
                 {#if url}<img src={url} alt={`Carátula de ${name.title}`} />
-                {:else}<p class="info-missing" role="status">
+                {:else}{#if consoleLogo(system.id)}<img
+                      class="info-mark"
+                      src={consoleLogo(system.id)}
+                      alt=""
+                    />{/if}<p class="info-missing" role="status">
                     {artMessage(entry.info, "boxart", artEnabled())}
                   </p>{/if}
               {/await}
@@ -134,11 +139,7 @@
                 {/each}
               </div>
               <Dialog.Description class="info-source">
-                {#if method(entry)}Reconocido: {method(entry)}.{:else}{artMessage(
-                    entry.info,
-                    "boxart",
-                    artEnabled(),
-                  )}{/if}
+                {#if method(entry)}Reconocido: {method(entry)}.{/if}
                 Archivo: {entry.info?.fileName ?? entry.name}.
               </Dialog.Description>
               {#if entry.info?.status === "recognized"}<p class="info-credit">
@@ -189,7 +190,9 @@
   }
   :global(.info-cover) {
     display: grid;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
     aspect-ratio: 3 / 4;
     border-radius: 12px;
     overflow: hidden;
@@ -216,7 +219,37 @@
     color: var(--muted);
     font-size: 14px;
   }
+  :global(.info-mark) {
+    width: 44%;
+    opacity: 0.6;
+  }
+  :global(.info-cover img.info-mark) {
+    width: 42%;
+    height: auto;
+    opacity: 0.6;
+  }
+  :global(.info-actions button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    background: #ffffff14;
+    font-weight: 600;
+  }
+  :global(.info-actions button.primary) {
+    background: var(--text);
+    color: #111218;
+  }
+  :global(.info-actions button :is(svg)) {
+    width: 18px;
+    height: 18px;
+  }
   :global(.info-title) {
+    font-weight: 750;
+    letter-spacing: -0.025em;
     margin: 4px 40px 18px 0;
     font-size: clamp(24px, 3vw, 34px);
     line-height: 1.15;
@@ -259,6 +292,12 @@
     overflow-wrap: anywhere;
   }
   :global(.info-close) {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff10;
     position: absolute;
     top: 16px;
     right: 16px;

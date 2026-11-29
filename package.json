@@ -32,6 +32,7 @@
     "node": ">=24.22.1 <25"
   },
   "dependencies": {
+    "@fontsource-variable/onest": "5.3.1",
     "bits-ui": "2.20.6",
     "hash-wasm": "4.12.0",
     "jsnes": "2.1.0"

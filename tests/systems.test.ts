@@ -261,3 +261,17 @@ test("gameForFiles without a preference is the first candidate", () => {
 test("an unknown file has no candidates", () => {
   assert.deepEqual(gameCandidates([{ name: "notas.txt", size: 10 }]), []);
 });
+
+test("a console's «Añadir» only breaks a tie: any other game opens in its own console", async () => {
+  const { detectGame } = await import("../packages/runtime/src/systems.ts");
+  const ps1 = system("ps1")!;
+  const gba = { name: "juego.gba", size: 8 << 20 };
+  assert.equal(detectGame([gba], ps1)?.found?.system.id, "gba");
+  const iso = { name: "juego.iso", size: 600 << 20 };
+  assert.equal(detectGame([iso], ps1)?.found?.system.id, "ps1");
+  assert.deepEqual(
+    detectGame([iso])?.ambiguous?.map((s) => s.id),
+    ["ps1", "ps2"],
+  );
+  assert.equal(detectGame([{ name: "x.txt", size: 1 }], ps1), undefined);
+});

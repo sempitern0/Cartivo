@@ -504,6 +504,25 @@ export function gameCandidates<F extends { name: string; size: number }>(
   return matches(files, availableSystems(), false);
 }
 
+/**
+ * What opening these files means: one game, or a choice between consoles.
+ * Detection is always automatic; `preferred` (a console's «Añadir») only
+ * settles a file that two consoles could read.
+ */
+export function detectGame<F extends { name: string; size: number }>(
+  files: readonly F[],
+  preferred?: SystemInfo,
+): { found?: GameFiles<F>; ambiguous?: SystemInfo[] } | undefined {
+  const candidates = gameCandidates(files);
+  if (!candidates.length) return undefined;
+  const chosen =
+    preferred && candidates.find((c) => c.system.id === preferred.id);
+  if (chosen) return { found: gameForFiles(files, preferred) ?? chosen };
+  if (candidates.length > 1)
+    return { ambiguous: candidates.map((c) => c.system) };
+  return { found: candidates[0] };
+}
+
 function matches<F extends { name: string; size: number }>(
   files: readonly F[],
   candidates: readonly SystemInfo[],

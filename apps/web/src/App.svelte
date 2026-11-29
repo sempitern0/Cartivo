@@ -30,8 +30,7 @@
     acceptFor,
     availableSystems,
     system as findSystem,
-    gameForFiles,
-    gameCandidates,
+    detectGame,
     type GameFiles,
     type SystemInfo,
   } from "../../../packages/runtime/src/systems.ts";
@@ -194,16 +193,19 @@
       return []; // unreadable or not a sheet: the Worker reports it
     }
   }
-  /** Picks the system by extension; a console's «Añadir» wins for its picker. */
+  /**
+   * Detects the console by the files, always; a console's «Añadir» (or a
+   * choice in the dialog) only settles a file two consoles could read.
+   */
   async function openFiles(files: readonly File[], preferred?: SystemInfo) {
     ambiguous = undefined;
-    const candidates = preferred ? [] : gameCandidates(files);
-    if (candidates.length > 1) {
+    const detected = detectGame(files, preferred);
+    if (detected?.ambiguous) {
       openError = "";
-      ambiguous = { files: [...files], options: candidates.map((c) => c.system) };
+      ambiguous = { files: [...files], options: detected.ambiguous };
       return;
     }
-    const found = preferred ? gameForFiles(files, preferred) : candidates[0];
+    const found = detected?.found;
     if (!found) {
       openError = `No se reconoce «${files.map((f) => f.name).join("», «")}». Formatos admitidos: ${acceptFor(consoles)}.`;
       return;
@@ -227,8 +229,9 @@
   function pick(system?: SystemInfo) {
     pickerSystem = system;
     if (!fileInput) return;
-    fileInput.accept = acceptFor(system ? [system] : consoles);
-    fileInput.multiple = system ? !!system.disc : true;
+    // Any game can be chosen from any «Añadir»: it goes to its console's row.
+    fileInput.accept = acceptFor(consoles);
+    fileInput.multiple = true;
     fileInput.click();
   }
   function pickTracks() {
@@ -457,11 +460,8 @@
           title="Buscar"
           onclick={search}>{@html icons.search}</button
         >
-        <button
-          class="icon-button"
-          aria-label="Añadir juego"
-          title="Añadir juego"
-          onclick={() => pick()}>{@html icons.plus}</button
+        <button class="add-game" onclick={() => pick()}
+          >{@html icons.plus}<span>Añadir juego</span></button
         >
       {/if}
       {#if profiles.active || game}<a
@@ -485,8 +485,27 @@
         >{/if}
     </nav>
   </header>
-  {#if recognizedNote && profiles.active && !game}<p class="storage-note recognized" role="status">{recognizedNote} <button onclick={() => (recognizedNote = "")}>Entendido</button></p>{/if}
-  {#if artProblem && profiles.active && !game}<p class="storage-note" role="status">{artProblem} <button onclick={() => (artProblem = "")}>Entendido</button></p>{/if}
+  <!-- Notices about covers float in a corner: the page never jumps for them. -->
+  {#if profiles.active && !game && (recognizedNote || artProblem)}<div class="notices">
+      {#if recognizedNote}<p
+          class="notice"
+          class:warn={!recognizedNote.startsWith("Reconocido")}
+          role="status"
+        >
+          {@html recognizedNote.startsWith("Reconocido") ? icons.check : icons.info}<span>{recognizedNote}</span><button
+            class="icon-button"
+            aria-label="Cerrar aviso"
+            onclick={() => (recognizedNote = "")}>{@html icons.close}</button
+          >
+        </p>{/if}
+      {#if artProblem}<p class="notice warn" role="status">
+          {@html icons.info}<span>{artProblem}</span><button
+            class="icon-button"
+            aria-label="Cerrar aviso"
+            onclick={() => (artProblem = "")}>{@html icons.close}</button
+          >
+        </p>{/if}
+    </div>{/if}
   <GameInfo
     game={infoGame}
     onplay={(entry, system) => {
@@ -644,6 +663,85 @@
   .spacer {
     flex: 1;
   }
+  /* Header tools are quiet; «Añadir juego» is the one action with a label. */
+  nav > .icon-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+  }
+  nav > .icon-button:hover,
+  nav > .icon-button[aria-current="page"] {
+    background: #ffffff10;
+    color: var(--text);
+  }
+  nav > .icon-button :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+  .add-game {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 18px 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--text);
+    color: #111218;
+    font-weight: 650;
+  }
+  .add-game:hover {
+    background: #fff;
+  }
+  .add-game :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+  .notices {
+    position: fixed;
+    z-index: 40;
+    left: 24px;
+    bottom: 24px;
+    display: grid;
+    gap: 10px;
+    max-width: min(420px, calc(100vw - 48px));
+  }
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 8px 10px 16px;
+    border-radius: 14px;
+    background: #1f222dee;
+    box-shadow: 0 18px 40px #0009, inset 0 0 0 1px #ffffff12;
+    backdrop-filter: blur(8px);
+    font-size: 15px;
+  }
+  .notice > :global(svg) {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--teal);
+  }
+  .notice.warn > :global(svg) {
+    color: var(--gold);
+  }
+  .notice span {
+    flex: 1;
+  }
+  .notice .icon-button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+  }
   .nav-link {
     display: inline-flex;
     align-items: center;
@@ -740,9 +838,6 @@
     text-align: center;
     color: var(--gold);
   }
-  .storage-note.recognized {
-    color: var(--muted);
-  }
   .open-error {
     margin: 24px auto 0;
     max-width: 640px;
@@ -777,19 +872,28 @@
   .games-page {
     padding: 40px 0 24px;
   }
+  /* Juegos and Ajustes: back arrow and a left-aligned title, one line. */
   .page-head {
-    display: grid;
-    grid-template-columns: 56px 1fr 56px;
-    align-items: start;
-    gap: 12px;
-    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: 960px;
+    margin: 8px auto 32px;
+  }
+  .page-head .titles {
+    text-align: left;
+  }
+  .page-head h1 {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 44px);
+    letter-spacing: -0.03em;
   }
   .back {
-    width: 56px;
+    width: 48px;
     height: 48px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: #151720cc;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff0d;
     color: var(--text);
   }
   /* Movement (docs/DESIGN.md): short view entrances and answers to what the
@@ -824,7 +928,7 @@
   }
   .back:hover {
     transform: translateX(-3px);
-    border-color: #ffffff40;
+    background: #ffffff1a;
   }
   @keyframes view-enter {
     from {
@@ -866,4 +970,5 @@
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }
+  :global(:root[data-ui="pad"]) .notices { bottom: 96px; }
 </style>

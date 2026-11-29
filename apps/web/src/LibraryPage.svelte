@@ -12,6 +12,7 @@
   import { playLabel, type GameCard } from "./library-view.ts";
   import { displayName } from "./home-view.ts";
   import { artUrl } from "./recognizer.ts";
+  import { consoleLogo } from "./console-art.ts";
   import { profiles } from "./profile.svelte.ts";
   import { eraseProgress } from "../../../packages/storage/src/progress.ts";
   import {
@@ -196,7 +197,12 @@
                       src={url}
                       alt=""
                     />{:else}<SnapshotThumb pixels={entry.preview} fill />{/if}{/await}
-              {:else}<SnapshotThumb pixels={entry.preview} fill />{/if}
+              {:else if entry.preview}<SnapshotThumb pixels={entry.preview} fill />
+              {:else if system && consoleLogo(system.id)}<img
+                  class="mark"
+                  src={consoleLogo(system.id)}
+                  alt=""
+                />{/if}
             </div>
             <div class="info">
               <span class="name">{title}</span>
@@ -415,9 +421,15 @@
     border-radius: 999px;
     font-size: 14px;
   }
+  .chips button {
+    border-color: transparent;
+    background: #ffffff0d;
+    color: var(--muted);
+  }
   .chips button[aria-pressed="true"] {
-    border-color: var(--teal);
-    color: var(--teal);
+    background: var(--text);
+    color: #111218;
+    font-weight: 650;
   }
   ul {
     list-style: none;
@@ -440,10 +452,14 @@
       border-color 0.25s ease,
       box-shadow 0.25s ease;
   }
+  li.card {
+    border: 0;
+    background: #ffffff07;
+  }
   li.card:hover,
   li.card:focus-within {
     transform: translateY(-3px);
-    border-color: #ffffff26;
+    background: #ffffff0d;
     box-shadow: 0 18px 36px -20px #000;
   }
   /* The capture of «Al salir», or a dark card tinted with the console's
@@ -509,10 +525,29 @@
   }
   .actions .play {
     flex: 1;
+    gap: 8px;
+    border: 0;
+    background: var(--text);
+    color: #111218;
+    font-weight: 650;
   }
-  .actions .more {
+  .actions .play :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  .actions :global(.more) {
     width: 44px;
     padding: 0;
+    border: 0;
+    background: #ffffff0d;
+  }
+  .thumb .mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 26%;
+    translate: -50% -50%;
+    opacity: 0.55;
   }
   /* Menu and dialog live in a portal at the end of <body>: global styles. */
   :global(.game-menu) {

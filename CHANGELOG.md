@@ -460,3 +460,5 @@
 - **Carátula, pantalla de título y captura** de libretro-thumbnails, solo con conexión y con «Descargar carátulas» activado; se guardan en el dispositivo (OPFS `art/`), con reintentos espaciados (máximo 5) y motivo visible si faltan. La CSP amplía `connect-src` solo a esa ruta.
 - **Información:** ficha de cada juego con Jugar, Partidas, datos, cómo se reconoció y atribución; la **Y** del mando la abre.
 - **Pruebas:** `game-index`, `game-index-files`, `checksum`, `match-bytes`, `system-cnf`, `recognize`, `art-queue`, `art-store`; E2E `covers.spec.ts` y la excepción de la CSP en `pwa.spec.ts`.
+- **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
+- **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import SnapshotThumb from "./SnapshotThumb.svelte";
   import { accentOf } from "./accent.ts";
+  import { consoleLogo } from "./console-art.ts";
   import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
   // One game as a single button (ADR-024): its cover (ADR-025), its «Al
   // salir» capture or, with neither, a dark card tinted with its console's
@@ -28,6 +29,7 @@
     launch: string;
     onplay: () => void;
   } = $props();
+  const logo = $derived(consoleLogo(system.id));
 </script>
 
 <button
@@ -43,7 +45,8 @@
             class="cover"
             src={url}
             alt=""
-          />{/if}{/await}{/if}
+          />{:else if logo}<img class="mark" src={logo} alt="" draggable="false" />{/if}{/await}
+    {:else if logo}<img class="mark" src={logo} alt="" draggable="false" />{/if}
     {#if shape === "landscape"}<span class="system">{system.name}</span>{/if}
   </span>
   <span class="name">{name}</span>
@@ -85,6 +88,19 @@
   }
   .portrait .art {
     aspect-ratio: 3 / 4;
+  }
+  /* No picture yet: the console's Cartivo mark, large and quiet. */
+  .mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46%;
+    translate: -50% -58%;
+    opacity: 0.55;
+    filter: saturate(0.9) drop-shadow(0 18px 30px #0008);
+  }
+  .landscape .mark {
+    width: 26%;
   }
   .cover {
     position: absolute;

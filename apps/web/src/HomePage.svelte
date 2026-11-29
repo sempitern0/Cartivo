@@ -12,6 +12,7 @@
     type HomeItem,
   } from "./home-view.ts";
   import { artUrl } from "./recognizer.ts";
+  import { consoleLogo } from "./console-art.ts";
   import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
   // The start screen (ADR-024): the game played last, large, with its two
   // actions; then rows of games to go through with the D-pad. No consoles:
@@ -67,7 +68,11 @@
       </div>{/if}
     <div class="text">
       <p class="meta">
-        {system.name}{name.detail ? ` · ${name.detail}` : ""} · {when(
+        {#if consoleLogo(system.id)}<img
+            class="meta-logo"
+            src={consoleLogo(system.id)}
+            alt=""
+          />{/if}{system.name}{name.detail ? ` · ${name.detail}` : ""} · {when(
           entry.lastPlayedAt,
         )}
       </p>
@@ -110,11 +115,22 @@
 
 {#each rows as row (row.id)}
   <section class="row" aria-labelledby={`row-${row.id}`}>
-    <h2 id={`row-${row.id}`}>
-      {row.title}{#if row.experimental}{" "}<span class="experimental"
-          >experimental</span
-        >{/if}
-    </h2>
+    <div class="row-head">
+      {#if row.id !== "recent" && consoleLogo(row.id)}<img
+          class="row-logo"
+          src={consoleLogo(row.id)}
+          alt=""
+          draggable="false"
+        />{/if}
+      <h2 id={`row-${row.id}`}>
+        {row.title}{#if row.experimental}{" "}<span class="experimental"
+            >experimental</span
+          >{/if}
+      </h2>
+      <span class="count"
+        >{row.items.length === 1 ? "1 juego" : `${row.items.length} juegos`}</span
+      >
+    </div>
     <ul class="items" data-pad-row={row.id}>
       {#each row.items as item (item.entry.hash)}
         {@const name = displayName(item.entry).title}
@@ -161,12 +177,19 @@
     overflow: hidden;
     border-radius: 0 0 24px 24px;
   }
+  /* The capture melts into the page on every side: no frame around it. */
   .capture {
     position: absolute;
-    inset: 0 0 0 38%;
-    opacity: 0.9;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
-    mask-image: linear-gradient(90deg, transparent, #000 45%);
+    inset: -4% -2% 0 34%;
+    opacity: 0.85;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 40%),
+      linear-gradient(0deg, transparent, #000 35%, #000 80%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 40%),
+      linear-gradient(0deg, transparent, #000 35%, #000 80%, transparent);
+    mask-composite: intersect;
   }
   .capture :global(canvas) {
     width: 100%;
@@ -181,18 +204,28 @@
     max-width: 560px;
   }
   .meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
     color: var(--muted);
     font-size: 15px;
+  }
+  .meta-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
   }
   h2 {
     margin: 0;
   }
   .featured h2 {
-    font-size: clamp(34px, 5vw, 56px);
-    line-height: 1.04;
-    letter-spacing: -0.02em;
+    font-size: clamp(38px, 5.4vw, 68px);
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: -0.035em;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .actions {
     display: flex;
@@ -228,15 +261,37 @@
     gap: 12px;
     margin-top: 36px;
   }
+  .row-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
   .row h2 {
-    font-size: 20px;
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+  }
+  .row-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px #0006;
   }
   .experimental {
-    margin-left: 10px;
-    font-size: 13px;
-    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--gold) 14%, transparent);
+    font-size: 12.5px;
+    font-weight: 600;
     color: var(--gold);
+  }
+  .count {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 450;
   }
   /* A row scrolls sideways; the focused game is scrolled into view by the
      browser, and the lift of a tile has room above and below. */
@@ -260,10 +315,11 @@
     gap: 8px;
     width: 180px;
     aspect-ratio: 3 / 4;
-    border: 2px dashed var(--border);
+    border: 1px solid #ffffff14;
     border-radius: 8px;
-    background: transparent;
+    background: #ffffff06;
     color: var(--muted);
+    font-size: 15px;
   }
   .add:hover,
   .add:focus-visible {
