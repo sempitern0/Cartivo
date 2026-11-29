@@ -389,3 +389,29 @@ test("a game open in any profile's tab blocks deleting its copy", async () => {
   assert.equal(gameOpen(hash, [`cartivo:game:${"b".repeat(64)}`]), false);
   assert.equal(gameOpen(hash, ["cartivo:catalogue"]), false);
 });
+
+test("a library entry keeps valid recognition info and drops a broken one", () => {
+  const info = {
+    status: "recognized",
+    method: "crc",
+    key: "crc:0000002a:2048",
+    name: "Tetris (Japan)",
+    fileName: "tetris.nes",
+    index: "ede7f0e",
+    facts: { region: "Japan", year: 1995 },
+    art: { boxart: { state: "ok", attempts: 1 } },
+  };
+  assert.deepEqual(parseEntry({ ...entry, info })?.info, info);
+  for (const broken of [
+    { ...info, status: "maybe" },
+    { ...info, art: { boxart: { state: "ok", attempts: -1 } } },
+    { ...info, name: "x".repeat(300) },
+    { ...info, facts: { year: Infinity } },
+    "x",
+  ]) {
+    const parsed = parseEntry({ ...entry, info: broken });
+    assert.ok(parsed, "the entry survives");
+    assert.equal(parsed.info, undefined);
+  }
+  assert.equal(parseEntry(entry)?.info, undefined);
+});

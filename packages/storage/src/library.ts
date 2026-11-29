@@ -16,8 +16,10 @@ import {
   publicEntry,
   publishTitle,
   removeTitle,
+  setTitleInfo,
 } from "./catalogue.ts";
 import type { DiscPart } from "./disc-identity.ts";
+import { parseInfo, type GameInfo } from "./game-info.ts";
 
 export type LibraryEntry = {
   /** SHA-256 of the ROM (lowercase hex); also its OPFS file name. */
@@ -38,6 +40,8 @@ export type LibraryEntry = {
    * for a cartridge, whose copy is the single file roms/<hash>.
    */
   files?: DiscFile[];
+  /** Recognition, official name and images (ADR-025); shared by every profile. */
+  info?: GameInfo;
 };
 
 export type DiscFile = { name: string; size: number };
@@ -99,6 +103,8 @@ export function parseEntry(value: unknown): LibraryEntry | undefined {
   )
     entry.preview = e.preview;
   if (e.hidden === true) entry.hidden = true;
+  const info = parseInfo(e.info);
+  if (info) entry.info = info;
   if (e.files !== undefined) {
     if (
       !Array.isArray(e.files) ||
@@ -616,6 +622,15 @@ export const gameOpen = (hash: string, held: readonly string[]) =>
       name === `cartivo:game:${hash}` ||
       name.startsWith(`cartivo:game:${hash}@`),
   );
+
+/**
+ * Stores what recognition found (ADR-025), serialised with the other
+ * catalogue writers; false if the game was removed meanwhile.
+ */
+export function setGameInfo(hash: string, info: GameInfo): Promise<boolean> {
+  if (!isSha256(hash)) return Promise.resolve(false);
+  return locks().request("cartivo:catalogue", () => setTitleInfo(hash, info));
+}
 
 /**
  * «Eliminar del dispositivo»: the title leaves every profile's list and its

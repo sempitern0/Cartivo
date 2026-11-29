@@ -1,11 +1,12 @@
 // Device-wide titles only. Personal history and snapshots never enter this DB.
 import { done, request } from "./idb.ts";
 import { parseEntry, type LibraryEntry } from "./library.ts";
+import type { GameInfo } from "./game-info.ts";
 
 export const CATALOGUE_DB = "cartivo-catalogue";
 /** What every profile shares: the title and, for a disc, its files. */
 export function publicEntry(entry: LibraryEntry): LibraryEntry {
-  const { hash, system, name, size, addedAt, files } = entry;
+  const { hash, system, name, size, addedAt, files, info } = entry;
   const shared: LibraryEntry = {
     hash,
     system,
@@ -15,6 +16,7 @@ export function publicEntry(entry: LibraryEntry): LibraryEntry {
     lastPlayedAt: 0,
   };
   if (files) shared.files = files;
+  if (info) shared.info = info;
   return shared;
 }
 export function overlayCatalogue(
@@ -45,11 +47,23 @@ async function open() {
     req.onerror = () => reject(req.error);
   });
 }
+/** The title to store: a profile's entry carries no info, so the catalogue's is kept. */
+export function republished(
+  stored: LibraryEntry | undefined,
+  entry: LibraryEntry,
+): LibraryEntry {
+  const next = publicEntry(entry);
+  if (!next.info && stored?.info) next.info = stored.info;
+  return next;
+}
 export async function publishTitle(entry: LibraryEntry) {
   const db = await open();
   try {
     const tx = db.transaction(["games", "removed"], "readwrite");
-    tx.objectStore("games").put(publicEntry(entry));
+    const games = tx.objectStore("games");
+    games.put(
+      republished(parseEntry(await request(games.get(entry.hash))), entry),
+    );
     tx.objectStore("removed").delete(entry.hash);
     await done(tx);
   } finally {
@@ -90,6 +104,20 @@ export async function catalogue(): Promise<LibraryEntry[]> {
       db.transaction("games").objectStore("games").getAll(),
     );
     return rows.map(parseEntry).filter((e): e is LibraryEntry => !!e);
+  } finally {
+    db.close();
+  }
+}
+/** Recognition and image states of a title (ADR-025); false if it is gone. */
+export async function setTitleInfo(hash: string, info: GameInfo) {
+  const db = await open();
+  try {
+    const tx = db.transaction("games", "readwrite");
+    const games = tx.objectStore("games");
+    const entry = parseEntry(await request(games.get(hash)));
+    if (entry) games.put({ ...entry, info });
+    await done(tx);
+    return !!entry;
   } finally {
     db.close();
   }

@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  recognizeCartridge,
+  recognizeDisc,
+} from "../packages/storage/src/recognize.ts";
+import type { GameIndex } from "../packages/storage/src/game-index.ts";
+
+const index: GameIndex = {
+  version: 1,
+  system: "ps1",
+  source: "ede7f0e",
+  games: [
+    {
+      name: "Final Fantasy VII (USA) (Disc 1)",
+      region: "USA",
+      serial: "SCUS-94163",
+    },
+    {
+      name: "Final Fantasy VII (USA) (Disc 2)",
+      region: "USA",
+      serial: "SCUS-94164",
+    },
+    {
+      name: "Tetris (Japan)",
+      region: "Japan",
+      serial: "SLPS-00001",
+      year: 1995,
+    },
+    { name: "Tetris (Japan) (Rev 1)", region: "Japan", serial: "SLPS-00001" },
+    { name: "Juego A (Japan)", region: "Japan", serial: "SLPS-00002" },
+    { name: "Juego B (Japan)", region: "Japan", serial: "SLPS-00002" },
+  ],
+  crc: { "0000002a:2048": 2 },
+  serial: {
+    "SCUS-94163": [1, 0],
+    "SLPS-00001": [3, 2],
+    "SLPS-00002": [4, 5],
+  },
+};
+
+test("a cartridge is recognised by its CRC and size", () => {
+  const found = recognizeCartridge(index, { crc: 0x2a, size: 2048 });
+  assert.equal(found.status, "recognized");
+  assert.equal(found.method, "crc");
+  assert.equal(found.key, "crc:0000002a:2048");
+  assert.equal(found.name, "Tetris (Japan)");
+  assert.deepEqual(found.facts, {
+    region: "Japan",
+    serial: "SLPS-00001",
+    year: 1995,
+  });
+  assert.deepEqual(recognizeCartridge(index, { crc: 0x2a, size: 4096 }), {
+    status: "unknown",
+  });
+});
+
+test("a disc is recognised by its boot track first, then by serial", () => {
+  assert.equal(recognizeDisc(index, { crc: 0x2a, size: 2048 }).method, "crc");
+  const bySerial = recognizeDisc(index, { size: 1, serial: "SCUS_941.63" });
+  assert.equal(bySerial.method, "serial");
+  assert.equal(bySerial.key, "serial:SCUS-94163");
+});
+
+test("a serial shared by discs or revisions of one game picks its first disc", () => {
+  assert.equal(
+    recognizeDisc(index, { size: 1, serial: "SCUS-94163" }).name,
+    "Final Fantasy VII (USA) (Disc 1)",
+  );
+  assert.equal(
+    recognizeDisc(index, { size: 1, serial: "SLPS-00001" }).name,
+    "Tetris (Japan)",
+  );
+});
+
+test("a serial shared by different games is not recognised", () => {
+  assert.deepEqual(recognizeDisc(index, { size: 1, serial: "SLPS-00002" }), {
+    status: "unknown",
+  });
+  assert.deepEqual(recognizeDisc(index, { size: 1 }), { status: "unknown" });
+});

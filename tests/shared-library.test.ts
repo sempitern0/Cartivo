@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   publicEntry,
   overlayCatalogue,
+  republished,
 } from "../packages/storage/src/catalogue.ts";
 import { validStateMeta } from "../packages/storage/src/state-index.ts";
 import { chooseResume, playLabel } from "../apps/web/src/library-view.ts";
@@ -39,6 +40,33 @@ test("the shared catalogue never exposes another profile's history or preview", 
   assert.equal(owner.lastPlayedAt, 42);
   assert.equal(owner.preview, title.preview);
   assert.deepEqual(overlayCatalogue([], [title]), []);
+});
+
+test("recognition info is shared by every profile", () => {
+  const info = {
+    status: "unknown" as const,
+    fileName: "Juego.nes",
+    index: "ede7f0e",
+    art: {},
+  };
+  const shared = publicEntry({ ...title, info });
+  assert.deepEqual(shared.info, info);
+  const [card] = overlayCatalogue([shared], [title]);
+  assert.deepEqual(card.info, info);
+});
+
+test("adding a game again keeps what the catalogue already knew about it", () => {
+  const info = {
+    status: "unknown" as const,
+    fileName: "Juego.nes",
+    index: "ede7f0e",
+    art: {},
+  };
+  const stored = publicEntry({ ...title, info });
+  assert.deepEqual(republished(stored, title).info, info);
+  assert.equal(republished(undefined, title).info, undefined);
+  const newer = { ...info, fileName: "otro.nes" };
+  assert.deepEqual(republished(stored, { ...title, info: newer }).info, newer);
 });
 
 test("resume chooses a compatible auto slot, otherwise the latest compatible manual slot", () => {
