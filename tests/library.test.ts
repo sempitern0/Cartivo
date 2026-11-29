@@ -415,3 +415,31 @@ test("a library entry keeps valid recognition info and drops a broken one", () =
   }
   assert.equal(parseEntry(entry)?.info, undefined);
 });
+
+test("the games page also finds a recognised game by its official name", () => {
+  const ff = {
+    ...entry,
+    hash: "f".repeat(64),
+    name: "ff7.cue",
+    info: {
+      status: "recognized" as const,
+      name: "Final Fantasy VII (USA) (Disc 1)",
+      fileName: "ff7.cue",
+      index: "ede7f0e",
+      art: {},
+    },
+  };
+  const found = viewGames([entry, ff], {
+    query: "fantasy",
+    system: "",
+    sort: "name",
+  });
+  assert.deepEqual(
+    found.map((e) => e.hash),
+    [ff.hash],
+  );
+  assert.equal(
+    viewGames([ff], { query: "ff7", system: "", sort: "name" }).length,
+    1,
+  );
+});

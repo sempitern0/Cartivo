@@ -245,7 +245,16 @@ async function drain() {
   } finally {
     running = false;
   }
+  if (!queue.length) stop();
   schedule();
+}
+
+/** Idle: the Worker goes (with the indices it held) until it is needed again. */
+function stop() {
+  if (!worker || waiting.size) return;
+  worker.terminate();
+  worker = undefined;
+  sources.clear();
 }
 
 /** Wakes up for the earliest retry still due. */

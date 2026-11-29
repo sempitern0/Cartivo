@@ -18,6 +18,9 @@ export const icons = {
     '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
   ),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  info: svg(
+    '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>',
+  ),
   back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   keyboard: svg(
     '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 14h.01M18 14h.01M9 14h6"/>',

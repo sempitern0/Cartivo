@@ -8,6 +8,10 @@ import { leaveGame, openNesFile, playing } from "./play.ts";
 
 // The index is fetched from the app's origin: keep the SW out of the way.
 test.use({ serviceWorkers: "block" });
+test.skip(
+  ({ browserName }) => browserName === "webkit",
+  "OPFS is unavailable in Playwright's ephemeral WebKit profile.",
+);
 
 const NAME = "Cartivo Demo (World)";
 const PNG = Buffer.from(
@@ -143,4 +147,102 @@ test("with «Descargar carátulas» off the game is recognised and nothing is as
   await expect(
     page.getByRole("checkbox", { name: "Descargar carátulas" }),
   ).not.toBeChecked();
+});
+
+const TITLE = "Cartivo Demo";
+const details = (page: Page) => page.getByRole("dialog", { name: TITLE });
+
+test("the cover shows on the tile and the details tell everything about the game", async ({
+  page,
+}) => {
+  await standIn(page, () => 200);
+  await addAndLeave(page);
+  // Recognised: the official title replaces the file name.
+  await expect(
+    page.getByRole("heading", { name: TITLE, exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-launch^="nes-"] img.cover')).toBeVisible();
+  await page.getByRole("button", { name: `Información de ${TITLE}` }).click();
+  await expect(details(page)).toContainText("NES · World");
+  await expect(details(page)).toContainText("Desarrolladora");
+  await expect(details(page)).toContainText("Por la suma CRC32");
+  await expect(details(page)).toContainText("Archivo: juego.nes.");
+  await expect(details(page)).toContainText("libretro-thumbnails");
+  await expect(
+    details(page).getByRole("img", { name: `Carátula de ${TITLE}` }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details(page)).toBeHidden();
+});
+
+test("a failed download says why in the details, and «Reintentar» tries again", async ({
+  page,
+}) => {
+  let fail = true;
+  const requests = await standIn(page, () => (fail ? "abort" : 200));
+  await addAndLeave(page);
+  await expect(
+    page
+      .getByText("El servidor de carátulas no responde. Se reintentará.")
+      .first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: `Información de ${TITLE}` }).click();
+  await expect(details(page)).toContainText(
+    "El servidor de carátulas no responde. Se reintentará.",
+  );
+  const before = requests.length;
+  fail = false;
+  await details(page).getByRole("button", { name: "Reintentar" }).click();
+  await expect.poll(() => requests.length).toBeGreaterThan(before);
+  await expect(
+    details(page).getByRole("img", { name: `Carátula de ${TITLE}` }),
+  ).toBeVisible();
+});
+
+test("offline, one notice for the visit says covers will come later", async ({
+  page,
+}) => {
+  await standIn(page, () => 200);
+  await page.addInitScript(() => {
+    (window as unknown as { cartivoOnline?: boolean }).cartivoOnline = false;
+  });
+  await addAndLeave(page);
+  await expect(
+    page.getByText("Sin conexión: las carátulas se descargarán cuando vuelva."),
+  ).toHaveCount(1);
+});
+
+test("removing a game removes its images and leaves no errors", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await standIn(page, () => 200);
+  await addAndLeave(page);
+  await expect(page.locator('[data-launch^="nes-"] img.cover')).toBeVisible();
+  await page.getByRole("link", { name: "Juegos", exact: true }).click();
+  await page.getByRole("button", { name: `Opciones de ${TITLE}` }).click();
+  await page
+    .getByRole("menuitem", { name: "Eliminar del dispositivo" })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Eliminar / })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory();
+        try {
+          const art = await root.getDirectoryHandle("art");
+          let n = 0;
+          for await (const _ of art as unknown as AsyncIterable<unknown>) n++;
+          return n;
+        } catch {
+          return 0;
+        }
+      }),
+    )
+    .toBe(0);
+  expect(errors).toEqual([]);
 });

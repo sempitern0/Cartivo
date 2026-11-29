@@ -11,7 +11,8 @@
   import { demo, hasFiles, type GameSource } from "./game-source.ts";
   import { sharedGames, pruneSharedRoms, type GameSort } from "../../../packages/storage/src/library.ts";
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
-  import { catchUp, hold, onRecognized } from "./recognizer.ts";
+  import { catchUp, hold, onArtProblem, onRecognized } from "./recognizer.ts";
+  import GameInfo from "./GameInfo.svelte";
   import { chooseResume, type GameCard } from "./library-view.ts";
   import { applyUpdate, install, pwa, startPwa } from "./pwa.svelte.ts";
   import {
@@ -342,6 +343,28 @@
   };
   // Nothing competes with a running game; recognised games refresh the list.
   $effect(() => hold(!!game));
+  /** «Información» of a game (ADR-025), by hash, so it follows list refreshes. */
+  let infoHash = $state<string>();
+  const infoGame = $derived.by(() => {
+    const entry = games.find((g) => g.hash === infoHash);
+    const system = entry && findSystem(entry.system);
+    return entry && system && !game ? { entry, system } : undefined;
+  });
+  /** One general notice per visit when covers cannot be fetched. */
+  let artProblem = $state("");
+  let artProblemShown = false;
+  const ART_PROBLEMS = {
+    offline: "Sin conexión: las carátulas se descargarán cuando vuelva.",
+    server: "El servidor de carátulas no responde. Se reintentará.",
+    storage: "No hay espacio para guardar las carátulas.",
+  };
+  onMount(() =>
+    onArtProblem((problem) => {
+      if (artProblemShown) return;
+      artProblemShown = true;
+      artProblem = ART_PROBLEMS[problem];
+    }),
+  );
   let refreshTimer = 0;
   onMount(() =>
     onRecognized(() => {
@@ -452,6 +475,19 @@
         >{/if}
     </nav>
   </header>
+  {#if artProblem && profiles.active && !game}<p class="storage-note" role="status">{artProblem} <button onclick={() => (artProblem = "")}>Entendido</button></p>{/if}
+  <GameInfo
+    game={infoGame}
+    onplay={(entry, system) => {
+      infoHash = undefined;
+      continueGame(entry, system);
+    }}
+    onsaves={(entry, system) => {
+      infoHash = undefined;
+      continueGame(entry, system, true);
+    }}
+    onclose={() => (infoHash = undefined)}
+  />
   {#if libraryProblem && profiles.active && !game}<p class="storage-note" role="status">{libraryProblem} <button onclick={refreshLibrary}>Reintentar</button></p>{/if}
   {#if !game && !profiles.active}
     <ProfilePicker onchoose={chooseProfile} />
@@ -493,6 +529,7 @@
         bind:sort={librarySort}
         {games}
         oncontinue={continueGame}
+        oninfo={(entry) => (infoHash = entry.hash)}
         onchange={refreshLibrary}
       />
     </section>
@@ -522,6 +559,7 @@
         padMode={ui.current === "pad"}
         oncontinue={(entry, system) => continueGame(entry, system)}
         onsaves={(entry, system) => continueGame(entry, system, true)}
+        oninfo={(entry) => (infoHash = entry.hash)}
         onadd={pick}
       />
       {#if dragging}<p class="drop-hint" aria-hidden="true">Suelta para jugar</p>{/if}

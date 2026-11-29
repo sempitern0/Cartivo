@@ -13,6 +13,7 @@ const A = 0;
 const B = 1;
 const SELECT = 8;
 const START = 9;
+const Y = 3;
 const DOWN = 13;
 const LEFT = 14;
 const RIGHT = 15;
@@ -69,7 +70,7 @@ test("an empty library with a pad asks for the keyboard or the mouse", async ({
     page.getByText("Añade tu primer juego con el teclado o el ratón"),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /^Añad/ })).toHaveCount(0);
-  await expect(page.locator(".pad-hints")).toContainText("Partidas");
+  await expect(page.locator(".pad-hints")).toContainText("Información");
 });
 
 test("the D-pad walks the start screen; leaving a game refocuses it", async ({
@@ -95,6 +96,17 @@ test("the D-pad walks the start screen; leaving a game refocuses it", async ({
   await expect(page.locator("html")).toHaveAttribute("data-input", "pad");
   await press(page, LEFT);
   await expect(play).toBeFocused();
+  // Y on a game of a row opens its details (ADR-025); B gives the focus back.
+  const tile = page.locator('[data-launch^="nes-"]');
+  await tile.focus();
+  await press(page, Y);
+  const details = page.getByRole("dialog", { name: "mando.nes" });
+  await expect(details).toBeVisible();
+  await expect(details.getByRole("button", { name: "Partidas" })).toBeVisible();
+  await press(page, B);
+  await expect(details).toBeHidden();
+  await expect(tile).toBeFocused();
+  await play.focus();
   await press(page, A);
   await playing(page);
   // Leaving with the pad gives the focus back to the control that started

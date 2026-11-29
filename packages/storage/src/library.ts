@@ -166,7 +166,7 @@ export function viewGames<T extends LibraryEntry>(
   const shown = entries.filter(
     (e) =>
       (!system || e.system === system) &&
-      words.every((w) => fold(e.name).includes(w)),
+      words.every((w) => fold(`${e.name} ${e.info?.name ?? ""}`).includes(w)),
   );
   return sort === "name"
     ? shown.sort((a, b) => a.name.localeCompare(b.name, "es"))
@@ -628,9 +628,14 @@ export const gameOpen = (hash: string, held: readonly string[]) =>
  * Stores what recognition found (ADR-025), serialised with the other
  * catalogue writers; false if the game was removed meanwhile.
  */
-export function setGameInfo(hash: string, info: GameInfo): Promise<boolean> {
-  if (!isSha256(hash)) return Promise.resolve(false);
-  return locks().request("cartivo:catalogue", () => setTitleInfo(hash, info));
+export async function setGameInfo(
+  hash: string,
+  info: GameInfo,
+): Promise<boolean> {
+  if (!isSha256(hash)) return false;
+  return await locks().request("cartivo:catalogue", () =>
+    setTitleInfo(hash, info),
+  );
 }
 
 /**

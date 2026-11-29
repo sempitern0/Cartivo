@@ -4,6 +4,7 @@
 import type { EmuRequest } from "../../../packages/runtime/src/protocol.ts";
 import type { StateMeta } from "../../../packages/storage/src/states.ts";
 import type { LibraryEntry } from "../../../packages/storage/src/library.ts";
+import { displayName } from "./home-view.ts";
 
 export type GameSource =
   | { kind: "demo" }
@@ -25,7 +26,7 @@ export const demo: GameSource = { kind: "demo" };
 
 export function sourceTitle(source: GameSource): string {
   if (source.kind === "file") return source.file.name;
-  if (source.kind === "library") return source.entry.name;
+  if (source.kind === "library") return displayName(source.entry).title;
   return "Demo de controles";
 }
 
