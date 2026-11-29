@@ -80,14 +80,15 @@ export const areas = [
   },
   {
     id: "storage",
-    title: "SRAM, Partidas, biblioteca y perfiles",
+    title: "SRAM, Partidas, biblioteca, perfiles y reconocimiento",
     start: [
       "packages/storage/src/",
+      "tools/build-game-index.mjs",
       "apps/web/src/{SavePanel,LibraryPage,HomePage,ProfilePicker}.svelte",
       "apps/web/src/{profile.svelte,library-view}.ts",
     ],
     context: [
-      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles}.test.ts",
+      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles,game-index,game-index-files}.test.ts",
       "tests/e2e/{saves,storage,library,integrity,faults,profiles}.spec.ts",
       "docs/adr/{003,009,012,016,018}-*.md",
     ],
