@@ -54,11 +54,11 @@
   "files": [
     {
       "path": "dist/play.js",
-      "sha256": "ea6ea8d90138e0d897b0b34583b28a09863554e1e014188b62726b7dfa4b4405"
+      "sha256": "bb5cd97c57ecc24498bae59207e7e29961368fbdfc9ae09eb82921a45561da91"
     },
     {
       "path": "dist/play.wasm",
-      "sha256": "6c6ec3ca07ee66279bfc815e1f907819ffba9b881cb3f4d92f87580ab1a7ad63"
+      "sha256": "ac934a40fb612b9209adb029bfd59cc78738895f630e383ead469e7c4fe6096f"
     }
   ]
 }
