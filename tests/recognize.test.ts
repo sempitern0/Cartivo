@@ -79,3 +79,32 @@ test("a serial shared by different games is not recognised", () => {
   });
   assert.deepEqual(recognizeDisc(index, { size: 1 }), { status: "unknown" });
 });
+
+test("the boot track of a disc: its .cue's first file, an .m3u's first disc", async () => {
+  const { bootTrack } = await import("../packages/storage/src/recognize.ts");
+  const file = (name: string, text = "x") => new File([text], name);
+  const bin = file("Juego (Track 1).bin");
+  const cue = file("Juego.cue", 'FILE "Juego (Track 1).bin" BINARY\n');
+  assert.deepEqual(await bootTrack([cue, bin, file("Juego (Track 2).bin")]), {
+    file: bin,
+    discs: 1,
+  });
+  const disc2 = file("Juego (Disc 2).cue", 'FILE "d2.bin" BINARY');
+  const m3u = file("Juego.m3u", "Juego.cue\nJuego (Disc 2).cue\n");
+  assert.deepEqual(await bootTrack([m3u, cue, bin, disc2, file("d2.bin")]), {
+    file: bin,
+    discs: 2,
+  });
+  const iso = file("Juego.iso");
+  assert.deepEqual(await bootTrack([iso]), { file: iso, discs: 1 });
+  assert.deepEqual(await bootTrack([file("Juego.chd")]), {
+    compressed: true,
+    discs: 1,
+  });
+  assert.deepEqual(
+    await bootTrack([file("Juego.cue", 'FILE "falta.bin" BINARY')]),
+    {
+      discs: 1,
+    },
+  );
+});

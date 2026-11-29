@@ -11,6 +11,7 @@
   import { demo, hasFiles, type GameSource } from "./game-source.ts";
   import { sharedGames, pruneSharedRoms, type GameSort } from "../../../packages/storage/src/library.ts";
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
+  import { catchUp, hold, onRecognized } from "./recognizer.ts";
   import { chooseResume, type GameCard } from "./library-view.ts";
   import { applyUpdate, install, pwa, startPwa } from "./pwa.svelte.ts";
   import {
@@ -123,6 +124,8 @@
         return { ...entry, resume, stateUnavailable: saved.length > 0 && !resume };
       });
       libraryProblem = warning;
+      // Recognition and covers (ADR-025), in the background.
+      catchUp(entries);
       if (!pruned) {
         pruned = true;
         void pruneSharedRoms().catch(() => 0);
@@ -337,6 +340,17 @@
   type LaunchQueue = {
     setConsumer: (consumer: (params: LaunchParams) => void) => void;
   };
+  // Nothing competes with a running game; recognised games refresh the list.
+  $effect(() => hold(!!game));
+  let refreshTimer = 0;
+  onMount(() =>
+    onRecognized(() => {
+      clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (profiles.active) void refreshLibrary();
+      }, 300);
+    }),
+  );
   onMount(() => {
     startPwa();
     void storageHealth().then((health) => (storage = health));

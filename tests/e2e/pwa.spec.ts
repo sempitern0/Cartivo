@@ -65,6 +65,34 @@ test("the built app enforces its Content Security Policy (ADR-021)", async ({
   await expect
     .poll(violations)
     .toContainEqual(expect.stringMatching(/^connect-src /));
+  // The one exception (ADR-025): cover images, under that path only.
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.fulfill({
+      status: 404,
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  const before = (await violations()).length;
+  const cover = await page.evaluate(() =>
+    fetch(
+      "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System/master/Named_Boxarts/x.png",
+    ).then(
+      (r) => r.status,
+      () => 0,
+    ),
+  );
+  expect(cover).toBe(404);
+  const other = await page.evaluate(() =>
+    fetch("https://raw.githubusercontent.com/otro/repo/x").then(
+      () => true,
+      () => false,
+    ),
+  );
+  expect(other).toBe(false);
+  const added = (await violations()).slice(before);
+  expect(added).toEqual([
+    expect.stringMatching(/^connect-src https:\/\/raw\.githubusercontent\.com/),
+  ]);
 });
 
 test("web app manifest is installable and its icons load", async ({

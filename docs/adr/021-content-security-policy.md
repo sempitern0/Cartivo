@@ -23,7 +23,7 @@ Además, el service worker instalaba lo que descargaba sin comprobarlo, aunque y
    | `style-src` | `'self' 'unsafe-inline'` | Las transiciones de Svelte y Bits UI ponen estilos en línea |
    | `img-src` | `'self' data: blob:` | Previsualizaciones propias y glifos del CSS |
    | `media-src` | `'self' blob:` | Sonido propio |
-   | `connect-src` | `'self' blob:` | **Ninguna petición sale del origen** |
+   | `connect-src` | `'self' blob: https://raw.githubusercontent.com/libretro-thumbnails/` | Ninguna petición sale del origen, salvo las carátulas de [ADR-025](025-reconocimiento-y-caratulas.md) (solo esa ruta, solo con conexión) |
    | `worker-src` | `'self'` | Worker del emulador, worklet de audio, service worker y pthreads |
    | `object-src` | `'none'` | Sin plugins |
    | `base-uri`, `form-action` | `'self'` | Sin redirecciones de base ni envíos fuera |

@@ -2,6 +2,7 @@
 // that only looks similar is never a match, and a serial shared by different
 // games recognises none of them.
 import type { GameInfo } from "./game-info.ts";
+import { cueFiles, m3uFiles, MAX_SHEET_BYTES, trackName } from "./cue.ts";
 import {
   byCrc,
   bySerial,
@@ -69,4 +70,37 @@ export function recognizeDisc(
       index.games.indexOf(a) - index.games.indexOf(b),
   );
   return found(game, "serial", `serial:${normalSerial(boot.serial)}`);
+}
+
+const COMPRESSED = /\.(chd|cso|isz)$/i;
+
+/**
+ * The file that identifies a remembered disc: an .m3u's first disc, a .cue's
+ * first track, or the image itself. Compressed images are not read (they
+ * would need a decompressor; ADR-025 leaves them for later).
+ */
+export async function bootTrack<
+  F extends { name: string; text(): Promise<string>; size: number },
+>(
+  files: readonly F[],
+): Promise<{ file?: F; discs: number; compressed?: true }> {
+  const find = (name: string) =>
+    files.find((f) => trackName(f.name) === trackName(name));
+  let first: F | undefined = files[0];
+  let discs = 1;
+  if (first?.name.toLowerCase().endsWith(".m3u")) {
+    if (first.size > MAX_SHEET_BYTES) return { discs };
+    const listed = m3uFiles(await first.text());
+    discs = Math.max(listed.length, 1);
+    first = listed.length ? find(listed[0]) : undefined;
+  }
+  if (!first) return { discs };
+  if (COMPRESSED.test(first.name)) return { compressed: true, discs };
+  if (first.name.toLowerCase().endsWith(".cue")) {
+    if (first.size > MAX_SHEET_BYTES) return { discs };
+    const [track] = cueFiles(await first.text());
+    const file = track ? find(track) : undefined;
+    return file ? { file, discs } : { discs };
+  }
+  return { file: first, discs };
 }

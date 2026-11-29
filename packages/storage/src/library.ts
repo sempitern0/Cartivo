@@ -20,6 +20,7 @@ import {
 } from "./catalogue.ts";
 import type { DiscPart } from "./disc-identity.ts";
 import { parseInfo, type GameInfo } from "./game-info.ts";
+import { pruneArt, removeArt } from "./art-store.ts";
 
 export type LibraryEntry = {
   /** SHA-256 of the ROM (lowercase hex); also its OPFS file name. */
@@ -276,7 +277,7 @@ export type RomDirectory = FileDirectory & {
 const COPY_CHUNK_BYTES = 4 * 1024 * 1024;
 
 /** Writes `data` to `name`, replacing it, a piece at a time. */
-async function writeFile(dir: FileDirectory, name: string, data: Blob) {
+export async function writeFile(dir: FileDirectory, name: string, data: Blob) {
   const file = await dir.getFileHandle(name, { create: true });
   const sync = (
     file as unknown as { createSyncAccessHandle?: () => Promise<SyncHandle> }
@@ -659,12 +660,15 @@ export function deleteTitle(hash: string) {
     await removeTitle(hash);
     const roms = await romsDir(false).catch(() => undefined);
     if (roms) await removeRom(roms, hash);
+    await removeArt(hash);
   });
 }
 
 /** Call only after legacy indices have been migrated. Serialize with writers. */
 export function pruneSharedRoms() {
-  return locks().request("cartivo:catalogue", async () =>
-    pruneOrphanRoms(new Set((await catalogue()).map((entry) => entry.hash))),
-  );
+  return locks().request("cartivo:catalogue", async () => {
+    const known = new Set((await catalogue()).map((entry) => entry.hash));
+    await pruneArt(known);
+    return pruneOrphanRoms(known);
+  });
 }
