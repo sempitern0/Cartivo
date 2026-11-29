@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
-import { openSaves, playing } from "./play.ts";
+import { openOptions, openSaves, playing } from "./play.ts";
 import { demoStarts as surfaceDemoStarts, shows } from "./surface.ts";
 
 // WebGL2 in software on CI runners: one heavy test at a time (fixtures.ts).
@@ -37,6 +37,10 @@ test("PS2 demo: the console runs on its thread and the pad recolours it", async 
     await page.keyboard.up(key);
   }
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
+  // The core's counters (cartivo_timing) reach «Rendimiento de la sesión».
+  await openOptions(page);
+  await page.getByText("Rendimiento de la sesión", { exact: true }).click();
+  await expect(page.getByTestId("core-timing")).toContainText("GS (GPU)");
   expect(errors).toEqual([]);
 });
 
@@ -61,8 +65,9 @@ test("PS2 keeps progress with Partidas: F5 saves and F9 loads", async ({
 test("a PS2 disc image boots from the player's file, read on demand", async ({
   page,
 }) => {
-  const { ps2DiscDemo } =
-    await import("../../packages/fixtures/src/ps2-control-demo.ts");
+  const { ps2DiscDemo } = await import(
+    "../../packages/fixtures/src/ps2-control-demo.ts"
+  );
   await page.goto("/");
   test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
   await page.goto("/");
