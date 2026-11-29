@@ -37,7 +37,13 @@ const TIMEOUT_MS = 15_000;
 const PARALLEL = 2;
 
 type Problem = Extract<ArtState, "offline" | "server" | "storage">;
-const recognizedListeners = new Set<(hash: string, info: GameInfo) => void>();
+/** `first`: the game had never been looked up (the notice «Reconocido»). */
+type RecognizedListener = (
+  hash: string,
+  info: GameInfo,
+  first: boolean,
+) => void;
+const recognizedListeners = new Set<RecognizedListener>();
 const problemListeners = new Set<(problem: Problem) => void>();
 
 let worker: Worker | undefined;
@@ -73,6 +79,21 @@ function start() {
     waiting.delete(event.data.id);
     done?.(event.data);
   };
+  // A Worker that cannot load or dies (an old chunk after an update, memory)
+  // must not leave the queue waiting forever: its calls fail and the next
+  // one starts a new Worker.
+  const fail = () => {
+    if (worker === created) {
+      worker = undefined;
+      sources.clear();
+    }
+    created.terminate();
+    for (const [id, done] of waiting)
+      done({ type: "recognized", id, error: "Worker detenido" });
+    waiting.clear();
+  };
+  created.onerror = fail;
+  created.onmessageerror = fail;
   if (held)
     created.postMessage({ type: "hold", on: true } satisfies RecognizerRequest);
   return created;
@@ -152,7 +173,12 @@ async function download(
   if (!navigator.onLine) return { error: "offline" };
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // Only the system and the official name leave the device (ADR-025).
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      referrerPolicy: "no-referrer",
+      credentials: "omit",
+    });
   } catch (error) {
     if (!navigator.onLine) return { error: "offline" };
     return {
@@ -163,9 +189,16 @@ async function download(
     };
   }
   if (response.status !== 200) return { status: response.status };
-  const image = await response.blob();
+  let image: Blob;
+  try {
+    image = await response.blob();
+  } catch {
+    return { error: "network" }; // The body was cut off.
+  }
   const stored = await call({ type: "store", id: ++nextId, hash, kind, image });
-  if (stored.type === "stored" && stored.error) return { error: "quota" };
+  if (stored.type !== "stored") return { error: "write" };
+  if (stored.error)
+    return { error: stored.error === "quota" ? "quota" : "write" };
   return { status: 200 };
 }
 
@@ -173,7 +206,12 @@ function tell(problem: Problem) {
   for (const listener of problemListeners) listener(problem);
 }
 
-async function fetchArt(entry: LibraryEntry, info: GameInfo) {
+/** Problems to tell once the result is saved (not for a game removed meanwhile). */
+async function fetchArt(
+  entry: LibraryEntry,
+  info: GameInfo,
+  problems: Set<Problem>,
+) {
   const now = Date.now();
   const online = navigator.onLine;
   if (!online && enabled && info.status === "recognized") {
@@ -185,7 +223,7 @@ async function fetchArt(entry: LibraryEntry, info: GameInfo) {
         state: "offline",
         attempts: info.art[kind]?.attempts ?? 0,
       };
-    if (waitingKinds.length) tell("offline");
+    if (waitingKinds.length) problems.add("offline");
     return;
   }
   const kinds = due(info, now, online, enabled);
@@ -206,7 +244,7 @@ async function fetchArt(entry: LibraryEntry, info: GameInfo) {
         if (next !== undefined) status.next = next;
         info.art[kind] = status;
         if (state === "offline" || state === "server" || state === "storage")
-          tell(state);
+          problems.add(state);
         if (state === "ok") forget(entry.hash, kind);
       }),
     );
@@ -219,13 +257,16 @@ async function handle(entry: LibraryEntry) {
     if (!info) return;
   }
   if (!info) return;
-  await fetchArt(entry, info);
+  const problems = new Set<Problem>();
+  await fetchArt(entry, info, problems);
   if (JSON.stringify(info) === JSON.stringify(entry.info)) return;
   if (!(await setGameInfo(entry.hash, info))) {
     await removeArt(entry.hash); // Removed meanwhile: leave nothing behind.
     return;
   }
-  for (const listener of recognizedListeners) listener(entry.hash, info);
+  for (const problem of problems) tell(problem);
+  for (const listener of recognizedListeners)
+    listener(entry.hash, info, !entry.info);
 }
 
 async function drain() {
@@ -264,7 +305,8 @@ function schedule() {
     .flatMap((e) => ART_KINDS.map((k) => e.info?.art[k]?.next))
     .filter((t): t is number => t !== undefined)
     .sort((a, b) => a - b)[0];
-  if (next === undefined || !enabled) return;
+  // Offline or during a game nothing is fetched; «online» and hold(false) resume.
+  if (next === undefined || !enabled || held || !navigator.onLine) return;
   timer = window.setTimeout(
     () => catchUp(known),
     Math.max(next - Date.now(), 1000),
@@ -334,10 +376,10 @@ export async function clearAllArt() {
     if (await setGameInfo(entry.hash, info)) reset.push({ ...entry, info });
   }
   for (const listener of recognizedListeners)
-    for (const entry of reset) listener(entry.hash, entry.info!);
+    for (const entry of reset) listener(entry.hash, entry.info!, false);
 }
 
-export function onRecognized(listener: (hash: string, info: GameInfo) => void) {
+export function onRecognized(listener: RecognizedListener) {
   recognizedListeners.add(listener);
   return () => recognizedListeners.delete(listener);
 }

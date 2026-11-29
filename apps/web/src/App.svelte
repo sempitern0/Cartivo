@@ -13,6 +13,7 @@
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
   import { catchUp, hold, onArtProblem, onRecognized } from "./recognizer.ts";
   import GameInfo from "./GameInfo.svelte";
+  import { displayName } from "./home-view.ts";
   import { chooseResume, type GameCard } from "./library-view.ts";
   import { applyUpdate, install, pwa, startPwa } from "./pwa.svelte.ts";
   import {
@@ -366,8 +367,17 @@
     }),
   );
   let refreshTimer = 0;
+  /** «Reconocido: …», said once when a game added is first looked up. */
+  let recognizedNote = $state("");
   onMount(() =>
-    onRecognized(() => {
+    onRecognized((_hash, info, first) => {
+      if (first)
+        recognizedNote =
+          info.status === "recognized"
+            ? `Reconocido: ${displayName({ name: info.fileName, info }).title}`
+            : info.status === "compressed"
+              ? `${info.fileName}: formato comprimido, aún no se puede reconocer.`
+              : `No reconocido: ${info.fileName}`;
       clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
         if (profiles.active) void refreshLibrary();
@@ -475,6 +485,7 @@
         >{/if}
     </nav>
   </header>
+  {#if recognizedNote && profiles.active && !game}<p class="storage-note recognized" role="status">{recognizedNote} <button onclick={() => (recognizedNote = "")}>Entendido</button></p>{/if}
   {#if artProblem && profiles.active && !game}<p class="storage-note" role="status">{artProblem} <button onclick={() => (artProblem = "")}>Entendido</button></p>{/if}
   <GameInfo
     game={infoGame}
@@ -728,6 +739,9 @@
     max-width: 640px;
     text-align: center;
     color: var(--gold);
+  }
+  .storage-note.recognized {
+    color: var(--muted);
   }
   .open-error {
     margin: 24px auto 0;

@@ -16,12 +16,14 @@ export const ART_SETTING_KEY = "cartivo:art:v1";
 
 export type Outcome = {
   status?: number;
-  error?: "network" | "timeout" | "quota" | "offline";
+  error?: "network" | "timeout" | "quota" | "offline" | "write";
 };
 
-/** 200 → ok, 404 → missing, any other answer or a network failure → server. */
+/** 200 → ok, 404 → missing, any other answer or a network failure → server;
+ * a full disk → storage; another write failure → pending (tried again later). */
 export function classify(outcome: Outcome): ArtState {
   if (outcome.error === "quota") return "storage";
+  if (outcome.error === "write") return "pending";
   if (outcome.error === "offline") return "offline";
   if (outcome.error) return "server";
   if (outcome.status === 200) return "ok";

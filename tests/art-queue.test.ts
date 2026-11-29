@@ -20,6 +20,8 @@ test("a download outcome becomes the image's state", () => {
   assert.equal(classify({ error: "timeout" }), "server");
   assert.equal(classify({ error: "quota" }), "storage");
   assert.equal(classify({ error: "offline" }), "offline");
+  // Not a full disk (a locked file, a game removed meanwhile): try again later.
+  assert.equal(classify({ error: "write" }), "pending");
 });
 
 test("failures wait longer each time and stop after five attempts", () => {

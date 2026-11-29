@@ -65,8 +65,13 @@ test("adding a game again keeps what the catalogue already knew about it", () =>
   const stored = publicEntry({ ...title, info });
   assert.deepEqual(republished(stored, title).info, info);
   assert.equal(republished(undefined, title).info, undefined);
-  const newer = { ...info, fileName: "otro.nes" };
-  assert.deepEqual(republished(stored, { ...title, info: newer }).info, newer);
+  // A profile's copy of info is a stale snapshot: the catalogue's wins.
+  const stale = { ...info, fileName: "otro.nes" };
+  assert.deepEqual(republished(stored, { ...title, info: stale }).info, info);
+  assert.equal(
+    republished(undefined, { ...title, info: stale }).info,
+    undefined,
+  );
 });
 
 test("resume chooses a compatible auto slot, otherwise the latest compatible manual slot", () => {

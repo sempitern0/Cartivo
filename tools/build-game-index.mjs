@@ -16,6 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const DATS = {
   nes: ["no-intro", "Nintendo - Nintendo Entertainment System"],
@@ -83,13 +84,15 @@ const serials = (value) =>
     .map((s) => s.trim())
     .filter((s) => /^[A-Z0-9-]{4,}$/i.test(s));
 
-function build(root, system, [group, dat], source) {
+export function build(root, system, [group, dat], source) {
   const read = (folder) => {
     const path = join(root, "metadat", folder, `${dat}.dat`);
     return existsSync(path) ? parseDat(readFileSync(path, "utf8")) : [];
   };
-  // Facts keyed by CRC (the metadat DATs name the game in `comment`).
+  // Facts keyed by CRC and by the game's name (metadat DATs name it in
+  // `comment`; NES lists the headered dump, which is a game of its own).
   const facts = new Map();
+  const byName = new Map();
   for (const [folder, field] of Object.entries(FACTS))
     for (const game of read(folder)) {
       const crc = game.rom[0]?.crc?.toLowerCase();
@@ -99,6 +102,8 @@ function build(root, system, [group, dat], source) {
         field === "year" || field === "players" ? Number(raw) : clean(raw);
       if (value === undefined || Number.isNaN(value) || value === 0) continue;
       facts.set(crc, { ...facts.get(crc), [field]: value });
+      const title = clean(game.comment);
+      if (title) byName.set(title, { ...byName.get(title), [field]: value });
     }
   const games = [];
   const crc = {};
@@ -127,7 +132,11 @@ function build(root, system, [group, dat], source) {
     const region = clean(game.region);
     if (region) entry.region = region;
     if (codes.length) entry.serial = codes[0];
-    Object.assign(entry, facts.get(rom.crc.toLowerCase()));
+    Object.assign(entry, {
+      ...byName.get(name),
+      ...facts.get(rom.crc.toLowerCase()),
+      ...entry,
+    });
     crc[key] = games.length;
     if (group === "redump")
       for (const code of codes) {
@@ -139,18 +148,29 @@ function build(root, system, [group, dat], source) {
   return { version: 1, system, source, games, crc, serial };
 }
 
-const root = process.argv[2];
-if (!root) {
-  console.error("Uso: node tools/build-game-index.mjs <libretro-database>");
-  process.exit(1);
-}
-const source = execFileSync("git", ["-C", root, "rev-parse", "--short=7", "HEAD"])
-  .toString()
-  .trim();
-const out = new URL("../apps/web/public/game-index/", import.meta.url);
-mkdirSync(out, { recursive: true });
-for (const [system, dat] of Object.entries(DATS)) {
-  const index = build(root, system, dat, source);
-  writeFileSync(new URL(`${system}.json`, out), JSON.stringify(index));
-  console.log(`${system}: ${index.games.length} juegos`);
+export { DATS };
+
+/** Run as a script: node tools/build-game-index.mjs <libretro-database>. */
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const root = process.argv[2];
+  if (!root) {
+    console.error("Uso: node tools/build-game-index.mjs <libretro-database>");
+    process.exit(1);
+  }
+  const source = execFileSync("git", [
+    "-C",
+    root,
+    "rev-parse",
+    "--short=7",
+    "HEAD",
+  ])
+    .toString()
+    .trim();
+  const out = new URL("../apps/web/public/game-index/", import.meta.url);
+  mkdirSync(out, { recursive: true });
+  for (const [system, dat] of Object.entries(DATS)) {
+    const index = build(root, system, dat, source);
+    writeFileSync(new URL(`${system}.json`, out), JSON.stringify(index));
+    console.log(`${system}: ${index.games.length} juegos`);
+  }
 }

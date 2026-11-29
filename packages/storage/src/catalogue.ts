@@ -47,13 +47,17 @@ async function open() {
     req.onerror = () => reject(req.error);
   });
 }
-/** The title to store: a profile's entry carries no info, so the catalogue's is kept. */
+/**
+ * The title to store. Recognition is written only through setTitleInfo: a
+ * profile's entry may hold a stale copy of info, so the catalogue's stays.
+ */
 export function republished(
   stored: LibraryEntry | undefined,
   entry: LibraryEntry,
 ): LibraryEntry {
   const next = publicEntry(entry);
-  if (!next.info && stored?.info) next.info = stored.info;
+  delete next.info;
+  if (stored?.info) next.info = stored.info;
   return next;
 }
 export async function publishTitle(entry: LibraryEntry) {

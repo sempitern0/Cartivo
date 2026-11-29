@@ -14,6 +14,7 @@ test.skip(
 );
 
 const NAME = "Cartivo Demo (World)";
+const referers: string[] = [];
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
@@ -38,8 +39,11 @@ async function standIn(page: Page, answer: (url: string) => number | "abort") {
     }),
   );
   const requests: string[] = [];
-  await page.route("https://raw.githubusercontent.com/**", (route) => {
+  referers.length = 0;
+  await page.route("https://raw.githubusercontent.com/**", async (route) => {
     requests.push(decodeURIComponent(route.request().url()));
+    const referer = (await route.request().allHeaders())["referer"];
+    if (referer) referers.push(referer);
     const status = answer(route.request().url());
     if (status === "abort") return route.abort();
     const headers = { "access-control-allow-origin": "*" };
@@ -95,6 +99,8 @@ test("a recognised game fetches its three images by official name", async ({
   const requests = await standIn(page, () => 200);
   await addAndLeave(page);
   await expect.poll(() => requests.length).toBe(3);
+  // Only the system and the official name leave the device: no Referer.
+  expect(referers).toEqual([]);
   for (const folder of ["Named_Boxarts", "Named_Titles", "Named_Snaps"])
     expect(requests).toContain(
       `https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System/master/${folder}/${NAME}.png`,
@@ -157,6 +163,10 @@ test("the cover shows on the tile and the details tell everything about the game
 }) => {
   await standIn(page, () => 200);
   await addAndLeave(page);
+  // Said once, when the game is recognised.
+  await expect(
+    page.getByRole("status").filter({ hasText: `Reconocido: ${TITLE}` }),
+  ).toBeVisible();
   // Recognised: the official title replaces the file name.
   await expect(
     page.getByRole("heading", { name: TITLE, exact: true }),
@@ -245,4 +255,29 @@ test("removing a game removes its images and leaves no errors", async ({
     )
     .toBe(0);
   expect(errors).toEqual([]);
+});
+
+test("a recognition Worker that fails to load does not stop the next try", async ({
+  page,
+}) => {
+  const requests = await standIn(page, () => 200);
+  // The first Worker script fails (an old chunk after an update, say).
+  let broken = true;
+  await page.context().route(/recognizer\.worker/, async (route) => {
+    if (broken) {
+      broken = false;
+      return route.fulfill({ status: 500, body: "" });
+    }
+    return route.fallback();
+  });
+  await addAndLeave(page);
+  // Opening and leaving again refreshes the library, which tries again.
+  await page
+    .getByRole("button", { name: /^(Continuar|Jugar) / })
+    .first()
+    .click();
+  await playing(page);
+  await leaveGame(page);
+  await expect.poll(async () => (await info(page))?.status).toBe("recognized");
+  await expect.poll(() => requests.length).toBe(3);
 });
