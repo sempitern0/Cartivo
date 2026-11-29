@@ -1,6 +1,6 @@
 # Carátulas, nombre oficial y ficha de cada juego — diseño
 
-Estado: borrador para aprobación del titular. Fecha: 2026-11-29.
+Estado: aprobado por el titular (discos comprimidos fuera de esta iteración). Fecha: 2026-11-29.
 
 ## Intención
 
@@ -41,6 +41,7 @@ Al añadir una ROM o un disco, Cartivo reconoce el juego exacto sin que el jugad
 - Carátulas puestas por el jugador: el ADR-004 las prevé, pero van en una iteración posterior. Este diseño deja hueco para ellas.
 - ScreenScraper, IGDB o cualquier fuente que necesite cuenta o claves.
 - Sincronizar carátulas entre dispositivos.
+- Reconocer discos comprimidos (`.chd`, `.cso`, `.isz`): requieren un descompresor en el Worker.
 
 ## Anti-objetivos (sería un fracaso aunque funcionara)
 
@@ -102,7 +103,8 @@ Al añadir una ROM o un disco, Cartivo reconoce el juego exacto sin que el jugad
 - **Cartuchos:** el CRC32 se calcula sobre los bytes que el Worker ya tiene.
 - **Discos:**
   - el CRC32 se calcula en streaming junto con la identidad de disco que ya se calcula (`discIdentity`), por bloques, sin leer el disco entero a memoria;
-  - si no hay coincidencia, o es un `.chd`, el serial se lee de `SYSTEM.CNF` (`BOOT`/`BOOT2`) del ISO9660 y se busca en el índice secundario.
+  - si no hay coincidencia, el serial se lee de `SYSTEM.CNF` (`BOOT`/`BOOT2`) del ISO9660 y se busca en el índice secundario.
+  - **Discos comprimidos (`.chd`, `.cso`, `.isz`): fuera de esta iteración** (decisión del titular). Se juegan igual, y su ficha dice «Formato comprimido: aún no se puede reconocer». Tendrán su propio incremento.
 - **Método:** se prefiere una librería mantenida y segura (por ejemplo `hash-wasm`, MIT) antes que código propio. El CRC32 trivial solo es propio si ninguna encaja.
 - **Resultado:** `{ método: "crc" | "serial", clave, entrada }`, o «no reconocido».
 - **Qué identifica un disco:** la pista o imagen de arranque (la primera del `.cue`, o el `.iso`). Las pistas de audio no deciden la coincidencia, porque una variación inocua no lo convierte en otro juego. Las demás pistas se comparan solo para informar en la ficha.
