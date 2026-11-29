@@ -66,6 +66,9 @@ target_link_options(play PRIVATE
 	"-sENVIRONMENT=worker"
 	"-O3"
 	"-flto"
+	# Function names in the module (name section) so a browser profile
+	# shows where the VM spends its time; no change in behaviour.
+	"--profiling-funcs"
 	# Memory: EE 32 MiB + IOP + GS + JIT blocks, reserved once. A fixed heap
 	# spares every access from JS the checks a growable shared one needs.
 	"-sINITIAL_MEMORY=768MB"

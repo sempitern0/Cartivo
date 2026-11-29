@@ -1,2 +1,2 @@
 Bump this file only to build Play! once in CI (core-play.yml).
-Reason: PS2 rendimiento PR1: -O3, LTO, SIMD, memoria fija de 768 MiB y cartivo_timing (ADR-022, revisión 2026-11-29).
+Reason: perfil de PS2: --profiling-funcs para que el perfil del navegador nombre las funciones de Play! (ADR-022, revisión 2026-11-29).
