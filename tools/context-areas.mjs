@@ -88,7 +88,7 @@ export const areas = [
       "apps/web/src/{profile.svelte,library-view}.ts",
     ],
     context: [
-      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles,game-index,game-index-files,checksum,match-bytes}.test.ts",
+      "tests/{storage,snapshots,library,shared-library,state-file,background-commit,persistence,profiles,game-index,game-index-files,checksum,match-bytes,system-cnf}.test.ts",
       "tests/e2e/{saves,storage,library,integrity,faults,profiles}.spec.ts",
       "docs/adr/{003,009,012,016,018}-*.md",
     ],
