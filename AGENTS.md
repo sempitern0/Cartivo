@@ -15,9 +15,16 @@
 - TypeScript estricto; contratos versionados y validación runtime. La UI conoce sistemas mediante `packages/runtime/src/systems.ts`; el Worker resuelve implementaciones en `packages/adapters/src/registry.ts`. Un juego activo, sin estado global compartido entre núcleos; gestionar errores, cancelación y `dispose` de WASM.
 - Parsing, hashing e IO pesados fuera del hilo de UI. Un Worker del mismo origen no es un sandbox de privilegios. No crear paquetes o scaffolding sin consumidor real.
 - **Dependencias de terceros permitidas** (UI, animación, iconos, utilidades) cuando aceleren o mejoren el trabajo: estables, mantenidas, con licencia identificada y un consumidor real en el mismo cambio. Componentes accesibles: **Bits UI** (ADR-019); animaciones: las de Svelte (`svelte/transition`, `svelte/animate`, `svelte/motion`) antes que una librería. Sin acceso al registro npm, edita `package.json` con la versión y deja que el workflow `Dependencies` sincronice `pnpm-lock.yaml` y relance la CI.
-- Fidelidad original por defecto; mejoras visuales o de temporización opcionales y desactivadas inicialmente. Única excepción, por decisión del titular: la resolución de las consolas 3D dibujadas por GPU es automática (ADR-023). No afirmar soporte de WebGPU, threads, rewind, JIT ni lectura incremental sin evidencia.
+- **Mejoras activadas por defecto** si mejoran la experiencia respecto al original, sobre todo en equipos modestos (resolución automática, salto de fotogramas…): siempre desactivables en Opciones y con la fidelidad original a un toque (decisión del titular, ADR-026). Una mejora que cambie el juego en sí (trucos, velocidad superior a la original) sigue siendo opcional. No afirmar soporte de WebGPU, threads, rewind, JIT ni lectura incremental sin evidencia.
 - Archivos, partidas y rutas del usuario permanecen locales; cualquier futura sincronización requiere decisión y ADR específicos. **Nunca** subir ROMs comerciales, BIOS propietarias ni datos de usuario. Las partidas necesitan recuperabilidad, escritor único, exportación y commit confirmado, sin depender de eventos de cierre. Una actualización de SW/núcleo no debe recargar partidas activas ni borrar saves.
 - Diseño: `docs/DESIGN.md` y `apps/web/src/theme.css`; una acción principal por pantalla, valores automáticos con corrección accesible, foco, contraste, teclado y mando; paleta propia; logos y arte de terceros (originales o alterados) permitidos para uso privado (ADR-005, revisión 2026-11-08), registrando su procedencia en `LICENSES.md`; detalles de núcleo solo en opciones avanzadas. Los controles son una utilidad permanente (`ControlsPanel.svelte`, `packages/input`); el mando también maneja la interfaz (`pad-navigation.svelte.ts`) y quien lo lea para otra cosa lo reserva con `claimPadWhile`.
+
+## Ciclo de CI (ahorra rondas)
+
+- **Foundation CI solo corre en `pull_request`** (y en `push` a `main`): con permiso para abrir PR, ábrela **en borrador** en cuanto haya un primer commit verificable.
+- **`cancel-in-progress`:** un push nuevo cancela la ronda en curso. No empujes mientras esperas un resultado, salvo para sustituirlo; agrupa commits.
+- Ante un fallo, lee solo el log del job fallido: el fixture de E2E imprime el árbol accesible al fallar (`tests/e2e/fixtures.ts`).
+- Formato: `pnpm exec prettier` (3.6.2, la del repo), nunca uno global. Más trampas y atajos en «Trampas conocidas» de `docs/ai/CONTEXT.md`.
 
 ## Verificación proporcional, nunca omitida
 

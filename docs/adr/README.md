@@ -29,3 +29,4 @@ La existencia de un ADR no acredita implementación ni elimina un bloqueo de lic
 | [023](023-render-resolution.md) | Resolución de las consolas 3D (N64, PS2): automática para la pantalla del equipo, ajustable | Aceptado |
 | [024](024-interfaz-juego-primero.md) | Interfaz «el juego primero»: inicio de juegos, una sola pausa e interfaz única para ratón, teclado y mando; sonidos de interfaz | Aceptado |
 | [025](025-reconocimiento-y-caratulas.md) | Reconocimiento local de juegos (No-Intro/Redump) y carátulas de libretro-thumbnails solo con conexión | Aceptado |
+| [026](026-mejoras-por-defecto.md) | Mejoras de experiencia activadas por defecto (desactivables); lo que cambia el juego, opcional | Aceptado |

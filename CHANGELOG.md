@@ -462,3 +462,10 @@
 - **Pruebas:** `game-index`, `game-index-files`, `checksum`, `match-bytes`, `system-cnf`, `recognize`, `art-queue`, `art-store`; E2E `covers.spec.ts` y la excepción de la CSP en `pwa.spec.ts`.
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
+
+### Documentación para agentes y mejoras por defecto (ADR-026)
+
+- **ADR-026:** las mejoras que hacen el juego más jugable vienen activadas y se pueden desactivar; lo que cambia el juego sigue siendo opcional. Actualiza AGENTS.md, el plan técnico (§1.5) y ADR-023.
+- **AGENTS.md:** nueva sección «Ciclo de CI» (PR en borrador temprana, `cancel-in-progress`, log del job fallido, Prettier del repo).
+- **docs/ai/CONTEXT.md:** recetas de `detectGame`, `game-name.ts`, reconocimiento y logotipos; trampas nuevas (OPFS en WebKit de Playwright, red de Workers en E2E, `style` tras `{...props}` en Bits UI, `svelte-ignore`, assets incrustados frente a la CSP, `node_modules` traídos de un equipo enlazado).
+- **Plan técnico (revisión 12):** cola reordenada con «PS2 · rendimiento en equipos modestos» primero; tareas hechas fuera de la cola; deuda actualizada.

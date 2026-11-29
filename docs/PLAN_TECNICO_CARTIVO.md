@@ -1,6 +1,6 @@
 # Cartivo — Plan técnico
 
-> **Revisión 11 · 11 de noviembre de 2026.** Diez consolas jugables (hasta PlayStation 2, con discos leídos bajo demanda) y perfiles de jugador locales; §3 es una cola de incrementos con criterio de terminado. PS2 (Play!) integrada como experimental y pendiente de QA con juegos reales; PSP, GameCube y Dreamcast aplazados. Separa lo **hecho** (no reimplementar) de lo **pendiente** (la única lista de trabajo).
+> **Revisión 12 · 29 de noviembre de 2026.** Diez consolas jugables (hasta PlayStation 2, con discos leídos bajo demanda), perfiles locales, interfaz «el juego primero» (ADR-024) y reconocimiento con carátulas (ADR-025); §3 es una cola de incrementos con criterio de terminado. PS2 (Play!) experimental: la siguiente iteración es su rendimiento en equipos modestos; PSP, GameCube y Dreamcast aplazados. Separa lo **hecho** (no reimplementar) de lo **pendiente** (la única lista de trabajo).
 > **Producto:** PWA *local-first* para jugar consolas retro desde el navegador, sin BIOS propietarias, sin ROMs distribuidas y sin servidor de juego.
 > **Fuentes de verdad:** reglas en `AGENTS.md`; estado y evidencias en README y `docs/compatibility/`; decisiones en `docs/adr/`.
 
@@ -14,7 +14,7 @@ El usuario abre la app, **elige consola, elige juego y juega**, con teclado o ma
 2. **Sin BIOS propietarias externas.** Solo núcleos sin BIOS, con firmware libre o con HLE.
 3. **Licencias: uso privado** (ADR-005). Se admite cualquier licencia libre o de código disponible identificada, con sus avisos. Cada núcleo pasa el gate CORE-LEGAL-01. Antes de publicar se revisa la compatibilidad.
 4. **Partidas a salvo.** Generaciones recuperables, escritor único y exportación. Ninguna actualización recarga una sesión activa ni borra partidas.
-5. **Fidelidad por defecto.** Aspecto y velocidad originales; las mejoras que alteren la imagen o el tiempo son opcionales.
+5. **La mejor experiencia por defecto.** Las mejoras que hacen el juego más jugable, sobre todo en equipos modestos (resolución automática, salto de fotogramas), vienen activadas y se pueden desactivar; la fidelidad original siempre está a un toque (ADR-026).
 6. **Solo capacidades reales.** Cada núcleo ofrece instantáneas para «Partidas» (ADR-009) o declara que no puede.
 
 **Fuera de V1:** emuladores propios, netplay, catálogo o descarga de ROMs y telemetría identificable. Las cuentas online, la nube y los logros son el hito futuro H6 (§4), posterior a V1.
@@ -71,29 +71,31 @@ Cada punto es un incremento con rama y PR propias. «Terminado» significa su cr
 
 Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está terminada y qué queda fuera. Si una entrada necesita una decisión de producto que no está aquí, se pregunta antes de programar.
 
-1. ~~**PS1 · multidisco.**~~ ✔ Hecho: `.m3u` con cambio de disco desde la barra y la pausa (`DiscMenu`), fixture de dos discos, tests unitarios y E2E. ADR-015 revisado.
-2. ~~**PS1 · CHD.**~~ ✔ Hecho: compilado con `HAVE_CHD` (libchdr, LZMA SDK, Zstandard, dr_flac), licencias en el SBOM y LICENSES.md, fixture CHD v5, tests unitarios y E2E.
-3. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
+1. **PS2 · rendimiento en equipos modestos.** Objetivo del titular: Silent Hill 2 y GTA San Andreas jugables en un portátil de 15 W (i5-1235U, Iris Xe, 8 GB). Mejoras activadas por defecto (ADR-026).
+   - *Fase 1:* contadores por fotograma en `cores/play/src/cartivo.cpp` (GS, espera a la consola, fotogramas lentos) visibles en «Rendimiento» con «Copiar informe»; build deliberado con memoria fija, `-O3`, LTO y `-msimd128` si compila; ×1 de partida en GPU integradas.
+   - *Fase 2, según lo medido:* Play! más reciente (gate), opciones del GS de OpenGL y salto de fotogramas automático cuando el equipo no llega.
+   - *Empieza por:* `cores/play/src/cartivo.cpp`, `cores/play/CMakeLists.txt`, `packages/adapters/src/ps2.ts`, `packages/runtime/src/render-scale.ts` y [H4-PS2](compatibility/H4-PS2.md).
+   - *Terminado cuando:* el informe del titular con los dos juegos muestra la mejora (o registra el límite) y ninguna prueba retrocede.
+2. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
    - *Registrado como límite:*
      - underruns de audio inherentes al modelo sin hilos (el Worker se retrasa → el AudioWorklet se vacía → silencio);
      - emsdk 6.0.12 (LLVM 24) se cuelga en el primer fotograma: el núcleo usa emsdk 4.0.10 (LLVM 21).
    - *Empieza por:* `packages/adapters/src/n64.ts`, `cores/mupen64plus-next/src/frontend.c` y el relevo de [experiments/n64/README.md](../experiments/n64/README.md#estado-de-relevo).
    - *Terminado cuando:* la QA del titular confirma batería, Partidas y salir/volver con un juego propio. Los dos puntos anteriores están registrados como límites en [H4-N64](compatibility/H4-N64.md).
-4. **PS2 · QA con juegos reales.** PS2 ya está en la app como experimental ([ADR-022](adr/022-ps2-play.md), [H4-PS2](compatibility/H4-PS2.md)): la demo propia arranca desde `.elf` y desde `.iso`, con mando y Partidas.
-   - **Falta:** probar juegos comerciales del titular en una GPU real (qué arranca, velocidad, audio) y, según el resultado, exportar la memory card como batería, mejoras de resolución y los `.cue`/`.bin`.
-   - *Empieza por:* [H4-PS2](compatibility/H4-PS2.md), `packages/adapters/src/ps2.ts` y `cores/play/src/cartivo.cpp`.
-   - *Terminado cuando:* la QA del titular confirma un juego comercial jugable con Partidas, o registra como límite por qué no.
-5. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
+3. **PS2 · memory card y `.cue`/`.bin`.** Hoy lo que un juego guarda en su memory card se pierde al salir (solo hay Partidas), y PS2 no abre `.cue`/`.bin`.
+   - *Empieza por:* `cores/play/src/cartivo.cpp` (sistema de archivos en memoria de Play!), `SramStore` y `packages/adapters/src/ps2.ts`.
+   - *Terminado cuando:* la memory card se guarda como la batería de las demás consolas (exportable) y un `.cue`/`.bin` de PS2 arranca, con fixture propia.
+4. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
    - *Empieza por:* `apps/web/src/recognizer.worker.ts`, `packages/storage/src/recognize.ts` (`bootTrack`) y el `cartivo_vfs_*` de PCSX-ReARMed/Play!, que ya descomprimen CHD.
    - *Terminado cuando:* un `.chd` propio se reconoce por serial y el jugador puede elegir una imagen para un juego no reconocido.
-6. **PSP, GameCube y Dreamcast** aplazados para iteraciones posteriores. PSP: gate `investigation` ([expediente PPSSPP](research/PPSSPP_CORE_GATE.md)), sin port WASM. Dreamcast: BIOS propietaria requerida (bloqueado por AGENTS.md). GameCube: requiere SharedArrayBuffer, sin audio, rendimiento insuficiente.
+5. **PSP, GameCube y Dreamcast** aplazados para iteraciones posteriores. PSP: gate `investigation` ([expediente PPSSPP](research/PPSSPP_CORE_GATE.md)), sin port WASM. Dreamcast: BIOS propietaria requerida (bloqueado por AGENTS.md). GameCube: requiere SharedArrayBuffer, sin audio, rendimiento insuficiente.
 
 ### 3.3 Deuda técnica conocida (cuando toque su área)
 
-- **App.svelte (≈830 líneas):** extraer el flujo de pistas de `.cue` (`missingTracks`, `incomplete`, `pickTracks`) a su propio módulo antes de añadir más casos de disco.
-- **Prettier:** el repositorio usa 3.6.2, y una instalación global más nueva formatea distinto (ver `docs/ai/CONTEXT.md`, «Trampas conocidas»). Para subirla basta cambiar `package.json`: el workflow `Dependencies` regenera el lockfile.
+- **App.svelte (≈975 líneas, cerca del límite de 1000):** extraer antes de añadir nada el flujo de pistas de `.cue` (`missingTracks`, `incomplete`, `pickTracks`) a su propio módulo, y los avisos de carátulas con la ficha (`recognizedNote`, `artProblem`, `infoHash`) a un componente.
 - Sincronía A/V fina; ajustes de núcleo declarados por schema; P2–P4 (varios mandos en una partida); GBA RTC y sensores; paletas DMG opcionales; presupuestos de rendimiento medidos por núcleo (§7).
-- **H3 · biblioteca y experiencia:** identidad por hash y serial y carátulas solo con conexión (ADR-025, hecho), carátulas del jugador, ajustes por juego e inglés.
+- **H3 · biblioteca y experiencia:** carátulas del jugador, ajustes por juego e inglés.
+- **Workflow `Dependencies` en `main`:** falla en el paso de caché aunque el lockfile ya coincida (sin efecto en las ramas).
 
 ### 3.4 Después del MVP
 
