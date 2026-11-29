@@ -8,7 +8,7 @@ N64 y PS2 se dibujan con la GPU sobre el lienzo del juego (ADR-017, ADR-022). Ha
 
 Los emuladores de escritorio dibujan los polígonos a un múltiplo de la resolución original. Los dos núcleos ya lo saben hacer: Play! con su factor de resolución y GLideN64 con su tamaño de pantalla.
 
-La regla general de Cartivo es «fidelidad original por defecto; mejoras desactivadas». Esta decisión es una excepción acotada a esa regla, tomada por el titular.
+Cuando se tomó, la regla general era «fidelidad original por defecto; mejoras desactivadas» y esta decisión fue una excepción del titular. Desde el 2026-11-29 la regla general es la de [ADR-026](026-mejoras-por-defecto.md): mejoras activadas por defecto y desactivables.
 
 ## Decisión
 
