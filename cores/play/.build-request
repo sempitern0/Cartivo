@@ -1,2 +1,2 @@
 Bump this file only to build Play! once in CI (core-play.yml).
-Reason: rendering resolution chosen by the host (cartivo_create scale, ADR-023).
+Reason: PS2 rendimiento PR1: -O3, LTO, SIMD, memoria fija de 768 MiB y cartivo_timing (ADR-022, revisión 2026-11-29).
