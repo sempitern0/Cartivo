@@ -97,6 +97,10 @@ test("the D-pad walks the start screen; leaving a game refocuses it", async ({
   await press(page, LEFT);
   await expect(play).toBeFocused();
   // Y on a game of a row opens its details (ADR-025); B gives the focus back.
+  // Recognition (in the background) has told its result first.
+  await expect(
+    page.getByRole("status").filter({ hasText: "No reconocido: mando.nes" }),
+  ).toBeVisible();
   const tile = page.locator('[data-launch^="nes-"]');
   await tile.focus();
   await press(page, Y);

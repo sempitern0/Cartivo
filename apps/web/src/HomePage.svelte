@@ -117,9 +117,10 @@
     </h2>
     <ul class="items" data-pad-row={row.id}>
       {#each row.items as item (item.entry.hash)}
-        <!-- Y (or the y key) on the focused game: its details. -->
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         {@const name = displayName(item.entry).title}
+        <!-- Y (or the y key) on the focused game: its details. The key comes
+             from the tile inside; the item only listens. -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <li onkeydown={(e) => keydown(e, item)}>
           <GameTile
             {name}
