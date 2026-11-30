@@ -132,18 +132,29 @@ async function exportCard(page: Page) {
   };
 }
 
-/** A card block (cores/play/src/card.h) holding one save, as its copy. */
+/**
+ * A card block (cores/play/src/card.h) holding one save, as its copy: the
+ * save's folder, then its file, as Play!'s card is packed.
+ */
 function cardCopy(game: string) {
-  const path = Buffer.from("BESCES-00000CARTIVO/save.dat");
+  const entry = (name: string, size: number) => {
+    const path = Buffer.from(name);
+    const bytes = Buffer.alloc(2 + path.length + 4);
+    bytes.writeUInt16LE(path.length, 0);
+    path.copy(bytes, 2);
+    bytes.writeUInt32LE(size, 2 + path.length);
+    return bytes;
+  };
   const data = Buffer.from("Cartivo memory card");
   const head = Buffer.alloc(8);
   head.write("CMC1");
-  head.writeUInt32LE(1, 4);
-  const entry = Buffer.alloc(2 + path.length + 4);
-  entry.writeUInt16LE(path.length, 0);
-  path.copy(entry, 2);
-  entry.writeUInt32LE(data.length, 2 + path.length);
-  const used = Buffer.concat([head, entry, data]);
+  head.writeUInt32LE(2, 4);
+  const used = Buffer.concat([
+    head,
+    entry("BESCES-00000CARTIVO", 0xffffffff),
+    entry("BESCES-00000CARTIVO/save.dat", data.length),
+    data,
+  ]);
   const block = Buffer.alloc(8 * 1024 * 1024);
   used.copy(block);
   return {
