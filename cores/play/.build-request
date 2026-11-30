@@ -1,2 +1,2 @@
 Bump this file only to build Play! once in CI (core-play.yml).
-Reason: quitar --profiling-funcs tras las mediciones del titular (ADR-022, revisión 2026-11-29).
+Reason: memory card de PS2: card.h y exportaciones cartivo_card_* (ADR-022, revisión 2026-11-30).
