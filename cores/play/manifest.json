@@ -49,16 +49,20 @@
     "cartivo_frame_rate",
     "cartivo_snapshot",
     "cartivo_snapshot_data",
-    "cartivo_restore"
+    "cartivo_restore",
+    "cartivo_card_load",
+    "cartivo_card_save",
+    "cartivo_card_data",
+    "cartivo_card_signature"
   ],
   "files": [
     {
       "path": "dist/play.js",
-      "sha256": "ea6ea8d90138e0d897b0b34583b28a09863554e1e014188b62726b7dfa4b4405"
+      "sha256": "4e0f9e8c50f59b7d81b44fc56d6f1e988a70e5423bf5fb4bd57a5d6612e88234"
     },
     {
       "path": "dist/play.wasm",
-      "sha256": "6c6ec3ca07ee66279bfc815e1f907819ffba9b881cb3f4d92f87580ab1a7ad63"
+      "sha256": "4e1c19da8e3b0577af92b7f4649085f68e8689e0843a38e932d5334fd5537269"
     }
   ]
 }
