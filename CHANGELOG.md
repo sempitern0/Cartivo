@@ -462,6 +462,11 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### PS2: memory card (ADR-022)
+
+- Lo que un juego guarda en su memory card ya no se pierde al salir: se guarda como la batería de las demás consolas, una tarjeta por juego.
+- «Copias de partida» exporta e importa la tarjeta (base64, `cartivo-ps2-card-v1`).
+
 ### PS2: medir y acelerar en equipos modestos (ADR-022, ADR-026)
 
 - Play! compilado con `-O3`, LTO y SIMD de WebAssembly, y con 768 MiB de memoria fija.
