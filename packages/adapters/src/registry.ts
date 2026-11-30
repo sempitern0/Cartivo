@@ -229,7 +229,8 @@ export const coreModules: readonly CoreModule[] = [
     video: { width: 640, height: 448 },
     demo: () => ({ name: "cartivo-demo.elf", bytes: ps2ControlDemo() }),
     prepare: play.prepare,
-    create: (disc, canvas, scale) => play.get().createPs2(disc, canvas, scale),
+    create: (disc, canvas, scale, save) =>
+      play.get().createPs2(disc, canvas, scale, save),
   },
 ];
 

@@ -36,7 +36,15 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 
 **5. PAL por la región del disco.** El anfitrión necesita la cadencia al cargar, antes de que el juego fije su modo: los discos europeos (`SLES`, `SCES`, `SLED`, `SCED`) van a 50 Hz y el resto a 59,94.
 
-**6. Sin memory card por ahora.** Play! guarda las memory cards en su propio sistema de archivos, que aquí vive en memoria. El progreso se conserva con Partidas (el estado de Play!, un zip comprimido: 18 KiB en la demo).
+**6. Memory card como batería** (revisión 2026-11-30; antes no se guardaba). Play! guarda la memory card como una carpeta (`mc0`, un archivo por partida, `Iop_McServ`) en su propio sistema de archivos, que aquí vive en memoria. El puente la apunta a `/cartivo/mc0` y la mueve como un bloque fijo de 8 MiB, lo que tiene una tarjeta real (`cores/play/src/card.h`: «CMC1», entradas ordenadas y ceros), que Cartivo guarda como la batería de las demás consolas (`SramStore`, dos generaciones, una por juego).
+
+- Todo el acceso a la tarjeta corre en el hilo de la VM (`on_vm`), entre dos de sus pasos: el IOP escribe la tarjeta desde ahí.
+- `cartivo_card_signature` (FNV-1a sobre rutas, tamaños y contenido, no fechas) cambia cuando el juego escribe; el Worker solo empaqueta y guarda los 8 MiB después de un cambio (`saveVersion`).
+- La tarjeta guardada se carga en el núcleo recién creado, antes del primer fotograma (`loadSave`), sin una segunda instancia de 768 MiB. Si no se puede leer, el juego no se abre, para no sobrescribirla.
+- Play! anuncia siempre 8 MiB libres; un juego que intentara guardar más vería «no se pudo guardar la memory card», nunca una tarjeta a medias.
+- Las copias exportadas llevan el bloque en base64 sin el relleno de ceros (`cartivo-ps2-card-v1`) en lugar de una lista de 8 millones de números.
+- Evidencia: build `core-play.yml` run 46397867952 (firma por contenido, tras la revisión), commit del bot `0e5919e`, `play.wasm` `e91f4e9d03f3…` (2 780 449 bytes); el primero fue el run 46391266309 (`928e6f6`) y `play.js` `4e0f9e8c50f5…` (133 165 bytes); prueba nativa `cores/play/test/card_test.cpp` y E2E `ps2.spec.ts` (importar → Play! → exportar idéntico, y la tarjeta sigue al volver a abrir el juego). Pendiente: QA del titular guardando desde el menú de un juego real.
+- Las Partidas siguen disponibles aparte (el estado de Play!, un zip comprimido: 18 KiB en la demo).
 
 **7. Cada juego es una instancia nueva del módulo** (como N64), y es de un solo uso: al cerrar se para la consola, se liberan los objetos de GL y se terminan sus hilos; la instancia se descarta con su memoria. Reiniciar es arrancar otra.
 
@@ -62,7 +70,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 - **Sonido a ritmo constante** (revisión 2026-11-12). El núcleo escribía el sonido en bloques de 100 ms: el valor que fijaba el frontend (22) no se aplicaba, porque `CPS2VM` registra antes el suyo. Ahora son bloques de 4 (≈ 4 ms), y `AudioPace` (`packages/adapters/src/audio-pace.ts`) reparte por fotograma lo que la consola, que va hasta dos fotogramas por delante, entrega a ráfagas, con 60 ms de reserva. Sigue en mono, como el resto de núcleos.
 - **Plazos en la consola** (revisión 2026-11-12). Arrancar, guardar o cargar una Partida y cerrar esperan a la consola 30 s como mucho; antes, una consola parada fuera de un fotograma colgaba el Worker.
 - **Arreglos por juego de Play!** (revisión 2026-11-12). Su `GameConfig.xml` (parches, bucles de espera y redondeo para 47 títulos) va dentro del módulo, donde `GameConfig.cpp` lo busca; la versión web de upstream no lo incluye.
-- **Sin memory card:** un juego que solo guarde en memory card pierde ese guardado al salir; las Partidas lo sustituyen.
+- **Una memory card por juego:** cada juego tiene la suya (identidad del disco), no una tarjeta compartida entre juegos; `mc1` queda vacía.
 - **Sin multidisco, sin `.cue`/`.bin`, sin mejoras de resolución, sin L3/R3** (no tienen acción en Cartivo) **ni vibración.**
 - **Un PAL a 60 Hz** (los que ofrecen ese modo) se sigue marcando a 50.
 - **Memoria:** el módulo reserva 768 MiB por juego de una vez y no crece (revisión 2026-11-29); antes reservaba 256 MiB y crecía bajo demanda.

@@ -99,6 +99,7 @@ target_link_options(play PRIVATE
 '_cartivo_set_input','_cartivo_set_analog',\
 '_cartivo_frames','_cartivo_timing','_cartivo_audio','_cartivo_frame_rate',\
 '_cartivo_snapshot','_cartivo_snapshot_data','_cartivo_restore',\
+'_cartivo_card_load','_cartivo_card_save','_cartivo_card_data','_cartivo_card_signature',\
 '_EmptyBlockHandler',\
 '_MemoryUtils_GetByteProxy','_MemoryUtils_GetHalfProxy',\
 '_MemoryUtils_GetWordProxy','_MemoryUtils_GetDoubleProxy',\

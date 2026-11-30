@@ -24,8 +24,10 @@
 // - The VM stops by itself two frames ahead of the GS (MAX_INFLIGHT_FRAMES),
 //   so the host's clock paces the game and nothing runs while it is paused.
 //
-// Memory cards are files of Play!'s own (in-memory) filesystem and are not
-// exported yet: Cartivo PS2 keeps progress with save states (Partidas).
+// Memory card: Play! keeps mc0 as a folder of its own (in-memory)
+// filesystem. Cartivo points it at CARD_ROOT and moves it in and out as one
+// 8 MiB block (card.h), saved like the battery of the other consoles; the
+// host reads card_signature first to pack the card only after a game wrote.
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -38,6 +40,8 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#include "card.h"
 
 #include "AppConfig.h"
 #include "BasicBlock.h"
@@ -77,6 +81,8 @@ constexpr unsigned MAX_SCALE = 4;
 unsigned render_scale = 1;
 // A frame that takes longer than this means the VM is not running. Generous:
 // while a game loads, one frame can take seconds of disc reads and JIT.
+/** Where mc0 lives in the module's filesystem (mc1 stays Play!'s default). */
+const char *const CARD_ROOT = "/cartivo/mc0";
 constexpr auto FRAME_TIMEOUT = std::chrono::seconds(20);
 // The same for a call on the VM thread (boot, save state) and for stopping it.
 constexpr auto VM_TIMEOUT = std::chrono::seconds(30);
@@ -344,6 +350,8 @@ struct cartivo_t
 	double timing[2] = {0, 0};
 	// Written on the VM thread, read by the host once the call has finished.
 	std::shared_ptr<std::vector<uint8_t>> state = std::make_shared<std::vector<uint8_t>>();
+	// The memory card's last packed block (card.h), same ownership as `state`.
+	std::shared_ptr<std::vector<uint8_t>> card = std::make_shared<std::vector<uint8_t>>();
 };
 
 namespace
@@ -471,6 +479,10 @@ cartivo_t *cartivo_create(const char *path, size_t length, unsigned scale)
 	config.SetPreferenceInteger(PREF_CGSH_OPENGL_RESOLUTION_FACTOR, render_scale);
 	auto *c = new cartivo_t();
 	c->path.assign(path, length);
+	// After the VM's constructor, which registers Play!'s default; read by
+	// the mc0 device on every access. An empty card until the host loads one.
+	config.SetPreferencePath(PREF_PS2_MC0_DIRECTORY, CARD_ROOT);
+	card::fs::create_directories(CARD_ROOT);
 	c->disc = !ends_with(c->path, ".elf");
 
 	// The host's clock paces the game (see the header): no limiter of Play!'s
@@ -584,6 +596,41 @@ int cartivo_restore(cartivo_t *c, const uint8_t *data, size_t length)
 	});
 	if(restored) c->vm.OnMachineStateChange();
 	return restored ? 0 : 1;
+}
+
+// Memory card (card.h), always on the VM thread, between two of its steps:
+// the IOP writes the card from there.
+
+// Replaces mc0 with `data` (card::SIZE bytes; zeros for an empty card).
+// 0 on success; on failure the card is left as it was.
+int cartivo_card_load(cartivo_t *c, const uint8_t *data, size_t length)
+{
+	if(length != card::SIZE) return 1;
+	auto bytes = std::make_shared<std::vector<uint8_t>>(data, data + length);
+	return on_vm(c, [bytes]() { card::unpack(bytes->data(), bytes->size(), CARD_ROOT); }) ? 0 : 1;
+}
+
+// Packs mc0; returns card::SIZE, or 0 if it does not fit or the VM did not
+// answer. The bytes are at cartivo_card_data until the next call.
+size_t cartivo_card_save(cartivo_t *c)
+{
+	auto block = std::make_shared<std::vector<uint8_t>>();
+	c->card = block;
+	const bool packed = on_vm(c, [block]() { *block = card::pack(CARD_ROOT); });
+	return packed ? block->size() : 0;
+}
+
+const uint8_t *cartivo_card_data(cartivo_t *c)
+{
+	return c->card->data();
+}
+
+// Changes whenever the game writes to mc0; 0 if the VM did not answer (the
+// host then packs the card anyway).
+uint32_t cartivo_card_signature(cartivo_t *c)
+{
+	auto value = std::make_shared<uint32_t>(0);
+	return on_vm(c, [value]() { *value = card::signature(CARD_ROOT); }) ? *value : 0;
 }
 
 // Stops the console and frees its GL objects; the canvas's context outlives

@@ -1,2 +1,2 @@
 Bump this file only to build Play! once in CI (core-play.yml).
-Reason: quitar --profiling-funcs tras las mediciones del titular (ADR-022, revisión 2026-11-29).
+Reason: firma de la memory card por contenido (card.h), revisión del PR #47 (ADR-022).

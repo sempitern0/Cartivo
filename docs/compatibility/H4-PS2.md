@@ -1,6 +1,6 @@
 # H4-PS2 — PlayStation 2 (Play!)
 
-Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola corre en su propio hilo y su GS dibuja con WebGL2 sobre el lienzo del juego dentro del Worker ([ADR-022](../adr/022-ps2-play.md)). El flujo es: imagen de disco local o demo → Worker → vídeo en la GPU, audio y Partidas. La compatibilidad con juegos comerciales no está medida. **Rendimiento: requiere una CPU potente.** En un portátil de 15 W (i5-1235U, Iris Xe, 8 GB, Brave en Windows 11) Silent Hill 2 (Europa) corre al 25–41 % de su velocidad: la consola emulada tarda 40–63 ms por fotograma frente a los 20 ms de PAL, y el GS solo 0,2–4 ms, así que bajar la resolución no ayuda (informes «Copiar informe» del titular, 2026-11-29 y 2026-11-30, build `8271baf`). Play! `1f27232` es la última versión de upstream y no tiene ajustes de velocidad.
+Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola corre en su propio hilo y su GS dibuja con WebGL2 sobre el lienzo del juego dentro del Worker ([ADR-022](../adr/022-ps2-play.md)). El flujo es: imagen de disco local o demo → Worker → vídeo en la GPU, audio, memory card y Partidas. La compatibilidad con juegos comerciales no está medida. **Rendimiento: requiere una CPU potente.** En un portátil de 15 W (i5-1235U, Iris Xe, 8 GB, Brave en Windows 11) Silent Hill 2 (Europa) corre al 25–41 % de su velocidad: la consola emulada tarda 40–63 ms por fotograma frente a los 20 ms de PAL, y el GS solo 0,2–4 ms, así que bajar la resolución no ayuda (informes «Copiar informe» del titular, 2026-11-29 y 2026-11-30, build `8271baf`). Play! `1f27232` es la última versión de upstream y no tiene ajustes de velocidad.
 
 ## Expediente
 
@@ -14,7 +14,7 @@ Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola
 | Vídeo      | 640×448 a 4:3; un juego PAL (512 líneas) se ajusta a esa superficie. Dibujado de ×1 a ×4: automático para la pantalla del equipo y ajustable (ADR-023)                                                                                                                            |
 | Cadencia   | 59,94 Hz; 50 Hz para discos europeos (`SLES`, `SCES`, `SLED`, `SCED`)                                                                                                                                                                                                             |
 | Entrada    | DualShock 2 por posición, como PlayStation: Cruz/Círculo en B/A, Cuadrado/Triángulo en Y/X, L1/R1, L2/R2 y los dos sticks. Sin L3/R3 ni vibración                                                                                                                                 |
-| Guardado   | Partidas con el estado de Play! (zip comprimido: 18 833 bytes en la demo). **Sin memory card:** lo que el juego guarde en ella se pierde al salir                                                                                                                                 |
+| Guardado   | Memory card de cada juego guardada como la batería de las demás consolas (bloque de 8 MiB, exportable en «Copias de partida», ADR-022 §6) y Partidas con el estado de Play! (zip comprimido: 18 833 bytes en la demo)                                                             |
 
 ## Pruebas
 

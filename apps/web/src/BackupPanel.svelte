@@ -1,7 +1,8 @@
 <script lang="ts">
   import {
+    backupBody,
     backupFormat,
-    MAX_BACKUP_FILE,
+    maxBackupFile,
   } from "../../../packages/storage/src/formats.ts";
   import type { EmulatorClient } from "../../../packages/runtime/src/client.ts";
   import { downloadJson } from "./download.ts";
@@ -38,7 +39,7 @@
         format: backupFormat(systemId),
         game: r.hash,
         sha256: r.saveHash,
-        bytes: Array.from(r.save),
+        ...backupBody(systemId, r.save),
       });
       onstatus("Copia exportada.");
     } catch (e) {
@@ -55,7 +56,8 @@
     if (!backup || !paused || busy || !client) return;
     busy = true;
     try {
-      if (backup.size > MAX_BACKUP_FILE) throw Error("Copia demasiado grande");
+      if (backup.size > maxBackupFile(systemId))
+        throw Error("Copia demasiado grande");
       await client.request("import", {
         backup: JSON.parse(await backup.text()),
       });

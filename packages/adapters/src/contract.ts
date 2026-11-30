@@ -48,6 +48,18 @@ export interface EmulatorCore {
   readonly saveBytes: number;
   /** Battery RAM, exactly `saveBytes` long. */
   save(): Uint8Array;
+  /**
+   * Changes when the battery RAM may have changed. Cores whose save() is
+   * costly (the PS2 card, 8 MiB) provide it, and battery RAM is committed
+   * only when it moves; the others are compared after each save().
+   */
+  saveVersion?(): number;
+  /**
+   * Loads battery RAM into the running core, right after it was created and
+   * before its first frame, instead of creating a second instance with it
+   * (a PS2 instance reserves 768 MiB). Throws a user-readable error.
+   */
+  loadSave?(save: Uint8Array): void;
   /** Full console snapshot for «Partidas», tied to this core and version. */
   snapshot(): Uint8Array;
   /** Restores a snapshot; throws a user-readable error if it does not fit. */
@@ -118,7 +130,8 @@ export interface DiscModule extends DiscInfo {
 
 /**
  * Disc systems whose core draws with the GPU (ADR-017, ADR-022): the core
- * renders on the game canvas and reads the disc itself. No battery RAM.
+ * renders on the game canvas and reads the disc itself. PS2 keeps its
+ * memory card as battery RAM.
  */
 export interface SurfaceDiscModule extends DiscInfo {
   surface: "webgl2";
@@ -127,6 +140,7 @@ export interface SurfaceDiscModule extends DiscInfo {
     disc: DiscImage,
     canvas: OffscreenCanvas,
     scale: number,
+    save?: Uint8Array,
   ): Promise<EmulatorCore>;
 }
 
