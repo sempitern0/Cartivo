@@ -82,15 +82,48 @@ export function writeDisplay(
  */
 const ceilingKey = (system: string) => `cartivo:render-ceiling:${system}:v1`;
 
-export function readRenderCeiling(system: string, store?: Store): number {
+export function readRenderCeiling(
+  system: string,
+  store?: Store,
+  first = MAX_RENDER_SCALE,
+): number {
   try {
-    const value = Number((store ?? localStorage).getItem(ceilingKey(system)));
-    return Number.isInteger(value) && value >= 1 && value <= MAX_RENDER_SCALE
+    const stored = (store ?? localStorage).getItem(ceilingKey(system));
+    const value = Number(stored);
+    return stored !== null &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= MAX_RENDER_SCALE
       ? value
-      : MAX_RENDER_SCALE;
+      : first;
   } catch {
-    return MAX_RENDER_SCALE;
+    return first;
   }
+}
+
+/**
+ * A GPU that shares the CPU's memory and power (laptops, handhelds, phones):
+ * WebGL's renderer string names it (Iris, UHD, Radeon(TM) Graphics, Mali…).
+ */
+export function integratedGpu(renderer: string | undefined): boolean {
+  if (!renderer) return false;
+  return (
+    /\b(Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR|Apple)\b|Radeon\(TM\) Graphics|Radeon Vega/i.test(
+      renderer,
+    ) && !/\bArc\b/i.test(renderer)
+  );
+}
+
+/**
+ * Where «auto» starts on a device that has not proved anything yet (ADR-026):
+ * PS2 on an integrated GPU at its own resolution, since drawing more costs
+ * the speed the game needs; everything else as high as the screen asks.
+ */
+export function firstRenderCeiling(
+  system: string,
+  renderer: string | undefined,
+): number {
+  return system === "ps2" && integratedGpu(renderer) ? 1 : MAX_RENDER_SCALE;
 }
 
 export function writeRenderCeiling(

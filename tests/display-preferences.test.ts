@@ -85,3 +85,29 @@ test("the resolution ceiling of a system is remembered", () => {
   store.setItem("cartivo:render-ceiling:n64:v1", "9");
   assert.equal(readRenderCeiling("n64", store), 4, "an invalid value");
 });
+
+test("on an integrated GPU, PS2 starts at its own resolution until the device proves more", async () => {
+  const { firstRenderCeiling, integratedGpu, readRenderCeiling } = await import(
+    "../packages/media/src/display-preferences.ts"
+  );
+  assert.equal(
+    integratedGpu("ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)"),
+    true,
+  );
+  assert.equal(integratedGpu("ANGLE (Intel, Intel(R) UHD Graphics 620)"), true);
+  assert.equal(
+    integratedGpu("ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)"),
+    true,
+  );
+  assert.equal(integratedGpu("Mali-G78"), true);
+  assert.equal(integratedGpu("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)"), false);
+  assert.equal(integratedGpu("ANGLE (AMD, AMD Radeon RX 6700 XT)"), false);
+  assert.equal(integratedGpu(undefined), false);
+  assert.equal(firstRenderCeiling("ps2", "Intel(R) Iris(R) Xe Graphics"), 1);
+  assert.equal(firstRenderCeiling("ps2", "NVIDIA GeForce RTX 3060"), 4);
+  assert.equal(firstRenderCeiling("n64", "Intel(R) Iris(R) Xe Graphics"), 4);
+  const empty = { getItem: () => null, setItem() {} };
+  assert.equal(readRenderCeiling("ps2", empty, 1), 1);
+  const learned = { getItem: () => "2", setItem() {} };
+  assert.equal(readRenderCeiling("ps2", learned, 1), 2);
+});

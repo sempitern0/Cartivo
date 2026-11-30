@@ -31,3 +31,16 @@ test("resume excludes paused time and invalid observations", () => {
     p95Ms: 5,
   });
 });
+
+test("a core's own timing is averaged per frame: drawing and waiting for the console", () => {
+  const metrics = new FrameMetrics();
+  metrics.reset(0);
+  metrics.record(16, 10, 1, { gsMs: 4, waitMs: 6 });
+  metrics.record(48, 20, 2, { gsMs: 10, waitMs: 4 });
+  const { core } = metrics.snapshot();
+  assert.deepEqual(core, { gsMs: 14 / 3, waitMs: 10 / 3, frames: 3 });
+  const plain = new FrameMetrics();
+  plain.reset(0);
+  plain.record(16, 10, 1);
+  assert.equal(plain.snapshot().core, undefined);
+});

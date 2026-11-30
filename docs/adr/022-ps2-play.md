@@ -7,11 +7,13 @@ Estado: aceptado (experimental). Fecha: 2026-11-11. Decisión del titular: integ
 Play! (`1f27232`, BSD-2-Clause) es el único emulador de PS2 con una versión web de upstream: emula la BIOS por HLE, compila el código de la consola a WebAssembly con su propio JIT y dibuja con OpenGL ES 3. El gate legal es favorable ([PLAY_CORE_GATE](../research/PLAY_CORE_GATE.md)).
 
 Es distinto de todos los núcleos anteriores en tres cosas:
+
 - **Hilos.** La consola (EE, IOP y SPU) corre en un pthread, que necesita `SharedArrayBuffer` y una página aislada ([ADR-020](020-cross-origin-isolation.md)).
 - **GPU.** El GS dibuja con WebGL2, como GLideN64 en N64 ([ADR-017](017-n64-gpu-surface.md)).
 - **Módulo con JS.** Los hilos exigen el cargador de Emscripten; no puede ser WASM independiente sobre `wasm-host.ts`.
 
 El primer intento, sobre el frontend libretro de Play!, compiló pero no funcionó en el navegador. Con el JIT de WebAssembly cada hilo tiene su propia tabla de funciones, y ese frontend:
+
 - no registra en el hilo de la consola las funciones que importan los bloques compilados (`fctTable: table import requires a WebAssembly.Table`);
 - arranca, reinicia y (des)serializa desde el hilo que lo llama, lo que crea o borra bloques en la tabla equivocada;
 - espera en cada fotograma a que el juego toque los registros de vídeo: un juego parado bloquearía el Worker para siempre.
@@ -19,6 +21,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 ## Decisión
 
 **1. Frontend propio** (`cores/play/src/cartivo.cpp`), sobre las clases de Play!, como hace su versión web (`Source/ui_js`).
+
 - La VM es una subclase de `CPS2VM` que registra las funciones del JIT en su hilo.
 - Arranque y estados se ejecutan en ese hilo, a través de su buzón. Mientras esperan, el hilo del anfitrión sigue atendiendo al GS, porque la consola puede estar esperándolo.
 - El GS no tiene hilo propio: sus llamadas se ejecutan en el hilo del Worker, dueño del contexto WebGL2, y presenta un fotograma por paso aunque el juego no haya cambiado nada.
@@ -62,7 +65,12 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 - **Sin memory card:** un juego que solo guarde en memory card pierde ese guardado al salir; las Partidas lo sustituyen.
 - **Sin multidisco, sin `.cue`/`.bin`, sin mejoras de resolución, sin L3/R3** (no tienen acción en Cartivo) **ni vibración.**
 - **Un PAL a 60 Hz** (los que ofrecen ese modo) se sigue marcando a 50.
-- **Memoria:** el módulo reserva 256 MiB por juego y puede crecer.
+- **Memoria:** el módulo reserva 768 MiB por juego de una vez y no crece (revisión 2026-11-29); antes reservaba 256 MiB y crecía bajo demanda.
+- **Rendimiento en equipos modestos** (revisión 2026-11-29, ADR-026; el titular prueba en un i5-1235U con Iris Xe y 8 GB). Primer paso, para medir antes de cambiar el emulador:
+  - **Build optimizado:** `-O3`, LTO y SIMD de WebAssembly (`-msimd128`) en todas las librerías, y memoria fija (sin las comprobaciones de un montón compartido que crece).
+  - **Contadores en el núcleo:** `cartivo_timing` devuelve, por tanda de fotogramas, el tiempo ejecutando el GS (GPU) y el tiempo esperando a que la consola encole más (CPU). «Rendimiento de la sesión» lo muestra por fotograma y «Copiar informe» lo junta con la GPU, los hilos y el navegador en un texto para comparar dos sesiones.
+  - **Resolución ×1 de partida en GPU integradas:** el techo de escalado de PS2 empieza en ×1 si `WEBGL_debug_renderer_info` nombra una GPU integrada (Intel, Apple, Mali, Adreno…); se cambia en Opciones como siempre.
+  - El salto de fotogramas automático, las opciones del GS y la actualización de Play! dependen de lo que midan esos informes con juegos reales.
 - **Una Partida dañada** que tenga forma de zip puede dejar el juego sin estado: el adaptador lo detecta y pide volver a abrirlo. Lo que no es un zip se rechaza antes de llegar al núcleo.
 - Requiere WebGL2 en Workers y página aislada. Firefox y WebKit headless de la CI no ofrecen WebGL2 en Workers, así que la E2E solo lo ejercita en Chromium.
 
@@ -70,6 +78,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 
 - **Build:** `core-play.yml` run 43109997432 sobre `f1ceea0`, emsdk 6.0.12; commit del bot `2bbb8f7`; `play.wasm` 2,4 MiB (`5be0e1fe9720…`) y `play.js` 133 KiB (`c70d3a1771bd…`), sin `eval` ni `new Function` (ADR-021).
 - **Build de la revisión 2026-11-12:** `core-play.yml` run 43278203709 sobre `97cd13d`; commit del bot `9bb3810`; `play.wasm` 2 495 898 bytes (`88d957834ec3…`) y `play.js` 136 267 bytes (`8a3129bffa02…`). Banco local con el adaptador real: la misma batería en verde, 800–801 muestras de sonido por fotograma durante 40 fotogramas seguidos y `GameConfig.xml` presente en el módulo. Los plazos de 30 s no se han provocado en el banco.
+- **Build de la revisión 2026-11-29** (rendimiento): `core-play.yml` run 46297759717 sobre `911c82e`; commit del bot `8271baf`; `play.wasm` 2 728 833 bytes (`6c6ec3ca07ee…`, +9 % por LTO y `-O3`) y `play.js` 132 532 bytes (`ea6ea8d90138…`). `verify:core` en verde; la E2E de la demo lee `cartivo_timing` en «Rendimiento de la sesión». Medición del titular (Silent Hill 2, Europa; i5-1235U de 15 W, Brave): 25 % a ×1 y 41 % a ×3; la consola emulada tarda 40–63 ms por fotograma y el GS 0,2–4 ms. El cuello de botella es la CPU y Play! `1f27232` ya es la última versión de upstream, así que PS2 queda como experimental que requiere CPU potente; el salto de fotogramas y las opciones del GS no se implementan porque no atacan ese cuello. Un build intermedio con `--profiling-funcs` sirvió para perfilar y se retiró.
 - **Banco local** (Chromium headless con SwiftShader, servidor con COOP/COEP, el adaptador `ps2.ts` sin modificar):
   - la demo `.elf` arranca en 0,5 s y cada fotograma tarda menos de 1 ms;
   - oráculo de color y mando (Cruz, Círculo, Start);

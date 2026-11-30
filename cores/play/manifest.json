@@ -44,6 +44,7 @@
     "cartivo_set_input",
     "cartivo_set_analog",
     "cartivo_frames",
+    "cartivo_timing",
     "cartivo_audio",
     "cartivo_frame_rate",
     "cartivo_snapshot",
@@ -53,11 +54,11 @@
   "files": [
     {
       "path": "dist/play.js",
-      "sha256": "5e71231ed45a998816e021500f1e14659cb66f59c2751a75301ac48e7b6994ca"
+      "sha256": "ea6ea8d90138e0d897b0b34583b28a09863554e1e014188b62726b7dfa4b4405"
     },
     {
       "path": "dist/play.wasm",
-      "sha256": "5394f26248e7c3a5e81e22b9fb7e911f7e1b62e40830bd57f5b69267176e5427"
+      "sha256": "6c6ec3ca07ee66279bfc815e1f907819ffba9b881cb3f4d92f87580ab1a7ad63"
     }
   ]
 }

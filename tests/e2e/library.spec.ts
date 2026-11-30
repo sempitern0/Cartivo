@@ -363,6 +363,11 @@ test.describe("load diagnostics", () => {
     await expect(page.getByTestId("load-duration")).toContainText(
       "Preparación del juego:",
     );
+    // «Copiar informe»: the report or, without clipboard access, the reason.
+    await page.getByRole("button", { name: "Copiar informe" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: /copi/ }),
+    ).toHaveText(/Informe copiado\.|No se pudo copiar/);
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 });

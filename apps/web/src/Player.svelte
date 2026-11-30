@@ -15,6 +15,8 @@
   import AboutCore from "./AboutCore.svelte";
   import { DisplaySettings } from "./display.svelte.ts";
   import { FrameMetrics } from "../../../packages/media/src/frame-metrics.ts";
+  import { gpuRenderer } from "./gpu.ts";
+  import { performanceReport } from "./performance-report.ts";
   import { FramePacer } from "../../../packages/media/src/frame-pacer.ts";
   import { slotNames } from "./saves.ts";
   import { downloadJson } from "./download.ts";
@@ -33,6 +35,7 @@
   import { GameSound } from "./sound.svelte.ts";
   import { screenLines, surfaceFor, threadsProblem } from "./surface.ts";
   import {
+    firstRenderCeiling,
     readRenderCeiling,
     writeRenderCeiling,
   } from "../../../packages/media/src/display-preferences.ts";
@@ -230,6 +233,13 @@
   let speedAt = 0;
   /** Multiple of the console's resolution this game is drawn at (surface). */
   let drawnScale = 1;
+  /** The most «auto» may draw here: learned, or where this device starts. */
+  const ceiling = () =>
+    readRenderCeiling(
+      system.id,
+      undefined,
+      firstRenderCeiling(system.id, gpuRenderer()),
+    );
   /** Seconds in a row a slow-motion game has been clearly below its speed. */
   let slowSeconds = 0;
   /**
@@ -243,6 +253,26 @@
     return true;
   }
   const metrics = new FrameMetrics();
+  /** «Copiar informe»: this session's numbers, for comparing two runs. */
+  const report = () => {
+    const snapshot = metrics.snapshot();
+    return performanceReport({
+      game: sourceTitle(source),
+      system: system.name,
+      speed: frameRate ? snapshot.fps / frameRate : 0,
+      scale: system.surface ? drawnScale : undefined,
+      fps: snapshot.fps,
+      meanMs: snapshot.meanMs,
+      p95Ms: snapshot.p95Ms,
+      timing: snapshot.core,
+      renderer: gpuRenderer(),
+      threads: navigator.hardwareConcurrency,
+      memoryGb: (navigator as Navigator & { deviceMemory?: number })
+        .deviceMemory,
+      userAgent: navigator.userAgent,
+      core: runningCore,
+    });
+  };
   let diagnostics = $state.raw(metrics.snapshot());
   let loadMs = $state<number>();
   // svelte-ignore state_referenced_locally
@@ -283,7 +313,7 @@
             display.resolution,
             screenLines(),
             system.video.sourceHeight,
-            readRenderCeiling(system.id),
+            ceiling(),
           )
         : 1;
       const r = await client.request(
@@ -452,7 +482,7 @@
       });
       const completedAt = performance.now();
       if (active && phase === "running")
-        metrics.record(completedAt, completedAt - requestedAt, count);
+        metrics.record(completedAt, completedAt - requestedAt, count, r.timing);
       if (system.slowMotion && completedAt - speedAt > 1000) {
         speedAt = completedAt;
         const { samples, fps } = metrics.snapshot();
@@ -812,7 +842,7 @@
               "auto",
               screenLines(),
               system.video.sourceHeight,
-              readRenderCeiling(system.id),
+              ceiling(),
             )}
             fallback={scaleFallback}
             note={display.note}
@@ -856,7 +886,7 @@
               {frameRate}
               onchoose={chooseCore}
             />
-            <PerformanceDetails {diagnostics} {loadMs} />
+            <PerformanceDetails {diagnostics} {loadMs} report={report} />
           </PauseOptions>
         {/if}
       {/snippet}

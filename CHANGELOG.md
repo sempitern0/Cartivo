@@ -339,7 +339,6 @@
   - un registro copiable para diagnosticar la pantalla negra que vio el titular con el build fijado en su equipo.
 - N64 sigue sin estar disponible en la app. Quedan pendientes el gate y la medición con juegos reales.
 
-
 ### Inicio más limpio y con movimiento
 
 - Cada consola tiene una insignia propia de la marca Cartivo (marco turquesa a coral, sello «C» y una silueta genérica de hardware, sin logotipos de terceros) en lugar del campo de píxeles.
@@ -462,6 +461,13 @@
 - **Pruebas:** `game-index`, `game-index-files`, `checksum`, `match-bytes`, `system-cnf`, `recognize`, `art-queue`, `art-store`; E2E `covers.spec.ts` y la excepción de la CSP en `pwa.spec.ts`.
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
+
+### PS2: medir y acelerar en equipos modestos (ADR-022, ADR-026)
+
+- Play! compilado con `-O3`, LTO y SIMD de WebAssembly, y con 768 MiB de memoria fija.
+- Contadores del núcleo (GS frente a espera de la consola) en «Rendimiento de la sesión».
+- «Copiar informe»: la sesión en texto, con GPU, hilos y navegador, para comparar equipos y builds.
+- PS2 empieza a ×1 en GPU integradas; se cambia en Opciones.
 
 ### Documentación para agentes y mejoras por defecto (ADR-026)
 

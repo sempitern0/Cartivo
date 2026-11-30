@@ -147,19 +147,30 @@ public:
 	 */
 	bool frame()
 	{
-		const auto deadline = std::chrono::steady_clock::now() + FRAME_TIMEOUT;
+		using clock = std::chrono::steady_clock;
+		const auto deadline = clock::now() + FRAME_TIMEOUT;
 		m_presented = false;
 		m_stopAtFlip = true;
 		while(!m_presented)
 		{
+			// Time running GS calls (the GPU side) apart from time spent
+			// waiting for the console's thread to queue more (the CPU side).
+			const auto start = clock::now();
 			pump();
+			const auto pumped = clock::now();
+			gsMs += std::chrono::duration<double, std::milli>(pumped - start).count();
 			if(m_presented) break;
-			if(std::chrono::steady_clock::now() > deadline) break;
+			if(pumped > deadline) break;
 			std::this_thread::sleep_for(std::chrono::microseconds(200));
+			waitMs += std::chrono::duration<double, std::milli>(clock::now() - pumped).count();
 		}
 		m_stopAtFlip = false;
 		return m_presented;
 	}
+
+	/** Milliseconds since the last read: running GS calls, waiting for the VM. */
+	double gsMs = 0;
+	double waitMs = 0;
 
 	/**
 	 * Runs the GS calls queued so far, without waiting for more (inside
@@ -329,6 +340,8 @@ struct cartivo_t
 	double position = 0;
 	float previous = 0;
 	std::vector<int16> stereo;
+	// The last cartivo_frames batch, in milliseconds: [GS, waiting for the VM].
+	double timing[2] = {0, 0};
 	// Written on the VM thread, read by the host once the call has finished.
 	std::shared_ptr<std::vector<uint8_t>> state = std::make_shared<std::vector<uint8_t>>();
 };
@@ -493,10 +506,19 @@ double cartivo_frame_rate(cartivo_t *c)
 int cartivo_frames(cartivo_t *c, unsigned count)
 {
 	c->samples = 0;
+	c->gs->gsMs = c->gs->waitMs = 0;
 	for(unsigned i = 0; i < count; i++)
 		if(!c->gs->frame()) return -1;
+	c->timing[0] = c->gs->gsMs;
+	c->timing[1] = c->gs->waitMs;
 	resample(c, c->sound->take(c->stereo));
 	return static_cast<int>(c->samples);
+}
+
+// Where the timing of the last cartivo_frames batch is: two doubles.
+double *cartivo_timing(cartivo_t *c)
+{
+	return c->timing;
 }
 
 float *cartivo_audio(cartivo_t *c)
