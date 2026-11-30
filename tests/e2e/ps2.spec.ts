@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { test, expect, type Page } from "./fixtures.ts";
-import { openOptions, openSaves, playing } from "./play.ts";
+import { openBackups, openOptions, openSaves, playing } from "./play.ts";
 import { demoStarts as surfaceDemoStarts, shows } from "./surface.ts";
 
 // WebGL2 in software on CI runners: one heavy test at a time (fixtures.ts).
@@ -113,4 +115,75 @@ test("PS2 drawn at twice its resolution fills a canvas of that size", async ({
   // The preview of a Partida keeps the console's own size.
   await page.keyboard.press("F5");
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
+});
+
+/** Exports «Copias de partida» and returns the parsed copy. */
+async function exportCard(page: Page) {
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar partida" }).click();
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await (await download).createReadStream())!)
+    chunks.push(Buffer.from(chunk));
+  return JSON.parse(Buffer.concat(chunks).toString()) as {
+    format: string;
+    game: string;
+    sha256: string;
+    data: string;
+  };
+}
+
+/** A card block (cores/play/src/card.h) holding one save, as its copy. */
+function cardCopy(game: string) {
+  const path = Buffer.from("BESCES-00000CARTIVO/save.dat");
+  const data = Buffer.from("Cartivo memory card");
+  const head = Buffer.alloc(8);
+  head.write("CMC1");
+  head.writeUInt32LE(1, 4);
+  const entry = Buffer.alloc(2 + path.length + 4);
+  entry.writeUInt16LE(path.length, 0);
+  path.copy(entry, 2);
+  entry.writeUInt32LE(data.length, 2 + path.length);
+  const used = Buffer.concat([head, entry, data]);
+  const block = Buffer.alloc(8 * 1024 * 1024);
+  used.copy(block);
+  return {
+    used,
+    copy: {
+      format: "cartivo-ps2-card-v1",
+      game,
+      sha256: createHash("sha256").update(block).digest("hex"),
+      data: used.toString("base64"),
+    },
+  };
+}
+
+test("the PS2 memory card goes through Play! and survives reopening the game", async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
+  await playing(page);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openBackups(page);
+  // A game that never saved has an empty card: the magic and nothing else.
+  const empty = await exportCard(page);
+  expect(empty.format).toBe("cartivo-ps2-card-v1");
+  expect(Buffer.from(empty.data, "base64").toString()).toBe("CMC1");
+  // Imported, unpacked into Play!'s mc0 and packed again: the same save.
+  const { used, copy } = cardCopy(empty.game);
+  const file = testInfo.outputPath("card.json");
+  writeFileSync(file, JSON.stringify(copy));
+  await page.locator('input[type="file"][accept*="json"]').setInputFiles(file);
+  await expect(page.getByText(/Copia importada/)).toBeVisible();
+  expect((await exportCard(page)).data).toBe(used.toString("base64"));
+  // Kept like battery RAM: back from the start, the card is still there.
+  await page.goto("/");
+  test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
+  await playing(page);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openBackups(page);
+  expect((await exportCard(page)).data).toBe(used.toString("base64"));
+  expect(errors).toEqual([]);
 });

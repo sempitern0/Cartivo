@@ -51,6 +51,10 @@ type Emscripten = {
   _cartivo_snapshot(game: number): number;
   _cartivo_snapshot_data(game: number): number;
   _cartivo_restore(game: number, data: number, length: number): number;
+  _cartivo_card_load(game: number, data: number, length: number): number;
+  _cartivo_card_save(game: number): number;
+  _cartivo_card_data(game: number): number;
+  _cartivo_card_signature(game: number): number;
 };
 
 type Factory = (options: {
@@ -72,6 +76,8 @@ const WASM = new URL("../../../cores/play/dist/play.wasm", import.meta.url);
 const MAX_ELF_BYTES = 64 * 1024 * 1024;
 /** The bridge's output rate (cartivo.cpp OUT_RATE). */
 const SAMPLE_RATE = 48000;
+/** The memory card as Cartivo stores it: 8 MiB, like a real one (card.h). */
+export const CARD_BYTES = 8 * 1024 * 1024;
 /** The console's picture; the GS draws at 1 to 4 times it. */
 const PICTURE = { width: 640, height: 448 };
 
@@ -124,9 +130,9 @@ export function isZip(bytes: Uint8Array): boolean {
 const drawing = new WeakMap<OffscreenCanvas, Ps2Core>();
 
 class Ps2Core implements EmulatorCore {
-  /** Memory cards are not exported yet: progress is kept with Partidas. */
-  readonly battery = false;
-  readonly saveBytes = 0;
+  /** The memory card in mc0, saved like battery RAM (card.h). */
+  readonly battery = true;
+  readonly saveBytes = CARD_BYTES;
   readonly frameRate: number;
   frames = 0;
   #em: Emscripten | undefined;
@@ -217,9 +223,38 @@ class Ps2Core implements EmulatorCore {
     };
   }
 
-  /** No battery RAM (see `battery`). */
+  /** The memory card as one block of CARD_BYTES. */
   save(): Uint8Array {
-    return new Uint8Array(0);
+    const em = this.#live();
+    if (em._cartivo_card_save(this.#game) !== CARD_BYTES)
+      throw Error(
+        "No se pudo guardar la memory card: no cabe en 8 MB o la consola no responde.",
+      );
+    return this.#bytes(em._cartivo_card_data(this.#game), CARD_BYTES).slice();
+  }
+
+  /** Changes after the game writes to its memory card. */
+  saveVersion(): number {
+    return this.#live()._cartivo_card_signature(this.#game);
+  }
+
+  loadSave(save: Uint8Array) {
+    if (save.length !== CARD_BYTES)
+      throw Error("La memory card guardada no tiene el tamaño esperado.");
+    const em = this.#live();
+    const at = em._malloc(save.length);
+    if (!at) throw Error("Memoria insuficiente para cargar la memory card.");
+    let status: number;
+    try {
+      this.#bytes(at, save.length).set(save);
+      status = em._cartivo_card_load(this.#game, at, save.length);
+    } finally {
+      em._free(at);
+    }
+    if (status !== 0)
+      throw Error(
+        "No se ha podido leer la memory card guardada de este juego. No se abre para no sobrescribirla.",
+      );
   }
 
   /** Play!'s own state: a zip of the EE, the IOP and the GS. */
@@ -287,6 +322,7 @@ export async function createPs2(
   disc: DiscImage,
   canvas: OffscreenCanvas,
   scale: number,
+  save?: Uint8Array,
 ): Promise<EmulatorCore> {
   if (!loaded) throw Error(`El núcleo ${NAME} no está preparado.`);
   const { factory, wasm } = loaded;
@@ -345,5 +381,12 @@ export async function createPs2(
   }
   const core = new Ps2Core(em, game, canvas);
   drawing.set(canvas, core);
+  try {
+    // Before the first frame: the game reads its card long after booting.
+    if (save) core.loadSave(save);
+  } catch (error) {
+    core.dispose();
+    throw error;
+  }
   return core;
 }

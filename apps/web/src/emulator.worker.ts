@@ -19,6 +19,7 @@ import { neutral } from "../../../packages/input/src/nes-input.ts";
 import { centered } from "../../../packages/input/src/analog.ts";
 import { SramStore, digest } from "../../../packages/storage/src/sram.ts";
 import {
+  backupBytes,
   backupFormat,
   sramKey,
 } from "../../../packages/storage/src/formats.ts";
@@ -79,9 +80,17 @@ let profile = PRINCIPAL;
 let title = "";
 let session = "";
 let busy = false;
+/** The core and saveVersion() of the last commit, to skip unchanged saves. */
+let committed: { core: EmulatorCore; version: number } | undefined;
 async function flush() {
   if (core?.battery && store) {
-    await store.commit(core.save());
+    // 0: the core could not tell; commit anyway.
+    const version = core.saveVersion?.();
+    if (version && committed?.core === core && committed.version === version)
+      return true;
+    const bytes = core.save();
+    await store.commit(bytes);
+    if (version) committed = { core, version };
     return true;
   }
   return false;
@@ -250,7 +259,7 @@ async function loadDisc(
     start: async (save) => {
       const tray = disc.withFirst(core?.discs?.current() ?? 0);
       return module.surface
-        ? module.create(tray, canvas!, r.scale ?? 1)
+        ? module.create(tray, canvas!, r.scale ?? 1, save)
         : module.create(tray, save);
     },
     hash,
@@ -291,7 +300,8 @@ async function run(r: EmuRequest): Promise<EmuResult> {
     await openStorage(system);
     if (store) {
       const saved = await store.load();
-      if (saved) use(await start(saved));
+      if (saved && core!.loadSave) core!.loadSave(saved);
+      else if (saved) use(await start(saved));
     }
     // Remembered games move to the top of the library when played; for any
     // other game (demos included) updateGame finds no entry and does nothing.
@@ -416,21 +426,18 @@ async function run(r: EmuRequest): Promise<EmuResult> {
       format?: unknown;
       game?: unknown;
       sha256?: unknown;
-      bytes?: unknown;
-    };
+    } | null;
+    const save = b && backupBytes(module.system, b, core.saveBytes);
     if (
       !store ||
       !b ||
       b.format !== backupFormat(module.system) ||
       b.game !== hash ||
-      !Array.isArray(b.bytes) ||
-      b.bytes.length !== core.saveBytes ||
-      b.bytes.some((v) => !Number.isInteger(v) || v < 0 || v > 255)
+      !save
     )
       throw Error(
         "La copia no pertenece a este juego o tiene un formato incompatible",
       );
-    const save = Uint8Array.from(b.bytes);
     if ((await digest(save)) !== b.sha256)
       throw Error("La copia de partida está dañada");
     const replacement = await start(save);

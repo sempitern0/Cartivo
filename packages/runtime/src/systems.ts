@@ -379,7 +379,7 @@ export const systems: readonly SystemInfo[] = [
     ],
     defaultCore: "play",
     formatNote:
-      "imágenes de disco en un solo archivo (.iso, .chd, .cso o .isz) y ejecutables .elf, sin BIOS (la emula el núcleo); el progreso se guarda con Partidas, aún sin memory card",
+      "imágenes de disco en un solo archivo (.iso, .chd, .cso o .isz) y ejecutables .elf, sin BIOS (la emula el núcleo); la memory card de cada juego se guarda sola, y también Partidas",
     demo: true,
     available: true,
   },
