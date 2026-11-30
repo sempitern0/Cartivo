@@ -174,8 +174,11 @@ inline void unpack(const uint8_t *block, size_t length, const fs::path &root)
 }
 
 /**
- * Changes when anything on the card changes (FNV-1a over paths, sizes and
- * modification times), so the host packs the card only after a game wrote.
+ * Changes when anything on the card changes: FNV-1a over every path, size
+ * and byte, so the host packs the card only after a game wrote. Content,
+ * not dates: games rewrite a save in place with the same size, and the
+ * module's in-memory filesystem gives no guarantee about modification times.
+ * A card holds at most 8 MiB, usually a few hundred KiB.
  */
 inline uint32_t signature(const fs::path &root)
 {
@@ -188,14 +191,24 @@ inline uint32_t signature(const fs::path &root)
 			hash *= 16777619u;
 		}
 	};
+	std::vector<char> chunk(64 * 1024);
 	for(const auto &entry : entries(root))
 	{
-		mix(entry.path.data(), entry.path.size());
-		std::error_code error;
-		const uint64_t size = entry.folder ? FOLDER : fs::file_size(entry.source, error);
-		const auto time = fs::last_write_time(entry.source, error).time_since_epoch().count();
+		mix(entry.path.data(), entry.path.size() + 1); // with its terminator
+		if(entry.folder)
+		{
+			mix(&FOLDER, sizeof(FOLDER));
+			continue;
+		}
+		std::ifstream file(entry.source, std::ios::binary);
+		uint64_t size = 0;
+		while(file.read(chunk.data(), chunk.size()) || file.gcount() > 0)
+		{
+			const auto read = static_cast<size_t>(file.gcount());
+			mix(chunk.data(), read);
+			size += read;
+		}
 		mix(&size, sizeof(size));
-		mix(&time, sizeof(time));
 	}
 	return hash;
 }

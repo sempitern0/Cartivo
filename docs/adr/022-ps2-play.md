@@ -39,7 +39,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 **6. Memory card como batería** (revisión 2026-11-30; antes no se guardaba). Play! guarda la memory card como una carpeta (`mc0`, un archivo por partida, `Iop_McServ`) en su propio sistema de archivos, que aquí vive en memoria. El puente la apunta a `/cartivo/mc0` y la mueve como un bloque fijo de 8 MiB, lo que tiene una tarjeta real (`cores/play/src/card.h`: «CMC1», entradas ordenadas y ceros), que Cartivo guarda como la batería de las demás consolas (`SramStore`, dos generaciones, una por juego).
 
 - Todo el acceso a la tarjeta corre en el hilo de la VM (`on_vm`), entre dos de sus pasos: el IOP escribe la tarjeta desde ahí.
-- `cartivo_card_signature` (FNV-1a sobre rutas, tamaños y fechas) cambia cuando el juego escribe; el Worker solo empaqueta y guarda los 8 MiB después de un cambio (`saveVersion`).
+- `cartivo_card_signature` (FNV-1a sobre rutas, tamaños y contenido, no fechas) cambia cuando el juego escribe; el Worker solo empaqueta y guarda los 8 MiB después de un cambio (`saveVersion`).
 - La tarjeta guardada se carga en el núcleo recién creado, antes del primer fotograma (`loadSave`), sin una segunda instancia de 768 MiB. Si no se puede leer, el juego no se abre, para no sobrescribirla.
 - Play! anuncia siempre 8 MiB libres; un juego que intentara guardar más vería «no se pudo guardar la memory card», nunca una tarjeta a medias.
 - Las copias exportadas llevan el bloque en base64 sin el relleno de ceros (`cartivo-ps2-card-v1`) en lugar de una lista de 8 millones de números.

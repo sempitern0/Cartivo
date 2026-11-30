@@ -65,6 +65,17 @@ int main()
 	write(a / "BESLES-12345SH2" / "save.dat", std::string(300001, 'y'));
 	assert(card::signature(a) != before);
 
+	// A rewrite of the same size with the same date still changes it: games
+	// rewrite their save in place, and MEMFS dates are not to be relied on.
+	{
+		const fs::path save = a / "BESLES-12345SH2" / "save.dat";
+		const auto when = fs::last_write_time(save);
+		const auto previous = card::signature(a);
+		write(save, std::string(300001, 'z'));
+		fs::last_write_time(save, when);
+		assert(card::signature(a) != previous);
+	}
+
 	// Loading a card replaces what was there.
 	write(b / "stale.bin", "old");
 	card::unpack(empty.data(), empty.size(), b);

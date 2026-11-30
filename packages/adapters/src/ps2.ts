@@ -175,6 +175,19 @@ class Ps2Core implements EmulatorCore {
     return new Uint8Array(this.#live().wasmMemory.buffer, at, length);
   }
 
+  /** Runs `call` with a copy of `bytes` in the module's memory (`what` names it). */
+  #withCopy(bytes: Uint8Array, what: string, call: (at: number) => number) {
+    const em = this.#live();
+    const at = em._malloc(bytes.length);
+    if (!at) throw Error(`Memoria insuficiente para cargar ${what}.`);
+    try {
+      this.#bytes(at, bytes.length).set(bytes);
+      return call(at);
+    } finally {
+      em._free(at);
+    }
+  }
+
   input(state: InputState) {
     this.#bits = libretroInputBits(state);
   }
@@ -242,15 +255,9 @@ class Ps2Core implements EmulatorCore {
     if (save.length !== CARD_BYTES)
       throw Error("La memory card guardada no tiene el tamaño esperado.");
     const em = this.#live();
-    const at = em._malloc(save.length);
-    if (!at) throw Error("Memoria insuficiente para cargar la memory card.");
-    let status: number;
-    try {
-      this.#bytes(at, save.length).set(save);
-      status = em._cartivo_card_load(this.#game, at, save.length);
-    } finally {
-      em._free(at);
-    }
+    const status = this.#withCopy(save, "la memory card", (at) =>
+      em._cartivo_card_load(this.#game, at, save.length),
+    );
     if (status !== 0)
       throw Error(
         "No se ha podido leer la memory card guardada de este juego. No se abre para no sobrescribirla.",
@@ -271,15 +278,9 @@ class Ps2Core implements EmulatorCore {
     // with a file too short to be an archive.
     if (!isZip(bytes))
       throw Error("Esta partida no corresponde a este núcleo de PS2.");
-    const at = em._malloc(bytes.length);
-    if (!at) throw Error("Memoria insuficiente para cargar la partida.");
-    let status: number;
-    try {
-      this.#bytes(at, bytes.length).set(bytes);
-      status = em._cartivo_restore(this.#game, at, bytes.length);
-    } finally {
-      em._free(at);
-    }
+    const status = this.#withCopy(bytes, "la partida", (at) =>
+      em._cartivo_restore(this.#game, at, bytes.length),
+    );
     if (status !== 0) {
       // Play! restores in place: a state it rejects half-way leaves no game.
       this.#stopped = true;

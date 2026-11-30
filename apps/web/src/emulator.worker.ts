@@ -18,6 +18,7 @@ import type {
 import { neutral } from "../../../packages/input/src/nes-input.ts";
 import { centered } from "../../../packages/input/src/analog.ts";
 import { SramStore, digest } from "../../../packages/storage/src/sram.ts";
+import { SaveGate } from "../../../packages/storage/src/save-gate.ts";
 import {
   backupBytes,
   backupFormat,
@@ -80,17 +81,14 @@ let profile = PRINCIPAL;
 let title = "";
 let session = "";
 let busy = false;
-/** The core and saveVersion() of the last commit, to skip unchanged saves. */
-let committed: { core: EmulatorCore; version: number } | undefined;
+/** Skips packing a battery save that has not moved since its last commit. */
+const gate = new SaveGate<EmulatorCore>();
 async function flush() {
   if (core?.battery && store) {
-    // 0: the core could not tell; commit anyway.
     const version = core.saveVersion?.();
-    if (version && committed?.core === core && committed.version === version)
-      return true;
-    const bytes = core.save();
-    await store.commit(bytes);
-    if (version) committed = { core, version };
+    if (gate.unchanged(core, version)) return true;
+    await store.commit(core.save());
+    gate.committed(core, version);
     return true;
   }
   return false;
@@ -345,10 +343,16 @@ async function run(r: EmuRequest): Promise<EmuResult> {
   // never while a background commit is still writing.
   await saves.settle();
   if (r.command === "reset") {
-    // Flush the previous session before replacing the CPU/PPU/APU instance.
+    // Commit the previous session before replacing the CPU/PPU/APU instance.
     // A reset must not erase battery-backed SRAM or its previous generation.
-    const saved = await flush();
+    // Taken once: packing the PS2 card twice would stall its console.
+    const version = core.saveVersion?.();
     const previousSave = core.battery ? core.save() : undefined;
+    const saved = !!previousSave && !!store;
+    if (saved) {
+      await store!.commit(previousSave!);
+      gate.committed(core, version);
+    }
     use(await start(previousSave));
     saves.restart();
     return { saved, frames: 0 };
@@ -491,6 +495,7 @@ scope.onmessage = async (event) => {
       store = undefined;
       states = undefined;
       core = undefined;
+      gate.clear();
       rom = undefined;
       noStorage = undefined;
     }
