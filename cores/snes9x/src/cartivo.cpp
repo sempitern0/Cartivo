@@ -52,8 +52,18 @@ static bool environment(unsigned cmd, void *data)
         /* Snes9x calls the logger without checking it: always provide one. */
         ((struct retro_log_callback *)data)->log = quiet;
         return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE: {
+        /* Overscan "auto": 239 lines when the game asks for them (PAL and
+         * NTSC overscan), 224 otherwise. The core's default crops to 224. */
+        struct retro_variable *var = (struct retro_variable *)data;
+        if (var->key && !strcmp(var->key, "snes9x_overscan")) {
+            var->value = "auto";
+            return true;
+        }
+        return false;
+    }
     default:
-        /* No variables, directories, messages or rumble: defaults apply. */
+        /* No other variables, directories, messages or rumble: defaults. */
         return false;
     }
 }
