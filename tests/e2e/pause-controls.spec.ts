@@ -2,6 +2,7 @@
 // button each one is on, a glance and back to the game.
 import { expect, test, type Page } from "./fixtures.ts";
 import { pauseGame, playDemo, playing } from "./play.ts";
+import { demoStarts } from "./surface.ts";
 
 const controls = (page: Page) =>
   page.getByRole("region", { name: /^Controles de / });
@@ -136,7 +137,9 @@ test("N64: the stick is its own, not the D-pad", async ({ page }) => {
     Object.defineProperty(navigator, "getGamepads", { value: () => [pad] });
   });
   await page.goto("/");
-  await playDemo(page, "N64");
+  // N64 draws with WebGL2 in a Worker, which some CI browsers lack.
+  test.skip(!(await demoStarts(page, "N64")), "No WebGL2 in a Worker here.");
+  await playing(page);
   await pauseGame(page);
   await page
     .getByRole("dialog", { name: "En pausa" })
