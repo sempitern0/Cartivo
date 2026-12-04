@@ -112,8 +112,9 @@ export async function playDemo(page: Page, console: string, minFrames = 10) {
 
 /** Opens Cartivo's own NES fixture as a local file named `name`. */
 export async function openNesFile(page: Page, name = "juego.nes") {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   await page.locator("input[type=file]").setInputFiles({
     name,
     mimeType: "application/octet-stream",

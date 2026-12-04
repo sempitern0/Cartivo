@@ -3,8 +3,9 @@ import { leaveGame, openSaves, playDemo } from "./play.ts";
 
 // UxROM without battery, like Contra: only «Partidas» can keep progress.
 async function contraLike() {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   const demo = controlDemo();
   const rom = new Uint8Array(16 + 65536 + 8192);
   rom.set(demo.subarray(0, 16));

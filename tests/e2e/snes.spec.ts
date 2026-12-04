@@ -110,8 +110,9 @@ test("SNES quick-saves with F5 and loads with F9", async ({ page }) => {
 });
 
 test("a dropped .sfc file opens SNES", async ({ page }) => {
-  const { snesControlDemo } =
-    await import("../../packages/fixtures/src/snes-control-demo.ts");
+  const { snesControlDemo } = await import(
+    "../../packages/fixtures/src/snes-control-demo.ts"
+  );
   await page.goto("/");
   const transfer = await page.evaluateHandle((bytes) => {
     const dt = new DataTransfer();

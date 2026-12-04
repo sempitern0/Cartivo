@@ -510,3 +510,8 @@
 - Lightning CSS añade los prefijos para Chrome/Edge 111+, Firefox 113+ y Safari 16.4+. El difuminado de la pausa y los avisos ya se ve en Safari 16.4–17.
 - `theme.css` legible y por secciones, con tokens de color, forma, movimiento y capas que usan los componentes. La imagen es la misma: las capturas de cada pantalla, en escritorio y móvil, coinciden píxel a píxel.
 
+### Estilos: piezas comunes (ADR-027, PR E2)
+
+- Interruptores (`Switch.svelte`), tarjetas de elección (`.choice-card`) y grupos de opciones iguales en la pausa y en Ajustes. En Ajustes › Pantalla desaparecen los marcos nativos de los grupos y cada explicación va bajo su nombre.
+- Todos los ajustes de activar o desactivar son interruptores con su explicación dentro; el lector de pantalla lee el nombre y después la explicación.
+

@@ -138,12 +138,12 @@ test("«Sonidos de la interfaz» is on by default and is remembered", async ({
   page,
 }) => {
   await page.goto("/#ajustes/sonido");
-  const option = page.getByRole("checkbox", { name: "Sonidos de la interfaz" });
+  const option = page.getByRole("switch", { name: "Sonidos de la interfaz" });
   await expect(option).toBeChecked();
   await option.uncheck();
   await page.reload();
   await expect(
-    page.getByRole("checkbox", { name: "Sonidos de la interfaz" }),
+    page.getByRole("switch", { name: "Sonidos de la interfaz" }),
   ).not.toBeChecked();
   // The sounds are served with the app (precached like any other file).
   const response = await page.request.get("sounds/move.wav");

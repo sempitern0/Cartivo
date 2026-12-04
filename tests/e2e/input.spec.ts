@@ -71,7 +71,9 @@ test("L and R: I/O keys and LB/RB light up and can be remapped", async ({
   await page.evaluate(() => {
     (window as any).testPad.buttons[5].pressed = false;
   });
-  await page.getByRole("button", { name: "Asignar tecla L", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Asignar tecla L", exact: true })
+    .click();
   await page.keyboard.press("KeyZ"); // U is X's, P is R2's default
   await expect(
     page.getByRole("button", { name: "Asignar tecla L", exact: true }),
@@ -146,7 +148,9 @@ test("manual profile persists and requires explicit restore", async ({
       "Este mando necesita asignación manual. El teclado sigue disponible.",
     ),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Aplicar asignación guardada" }).click();
+  await page
+    .getByRole("button", { name: "Aplicar asignación guardada" })
+    .click();
   await page.getByRole("button", { name: "Activar prueba" }).click();
   await expect(page.getByTestId("input-status")).toContainText(
     "Prueba activa. Usa",

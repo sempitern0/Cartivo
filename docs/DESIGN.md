@@ -23,6 +23,7 @@ Paleta propia evocadora de la época PSX. Tokens (color, forma, movimiento y cap
 - **Automático primero, corrección manual accesible.** Mando y teclado se detectan; pantalla con valores fieles al original.
 - **Color y fondo:** el negro azulado de Cartivo casi plano; el único degradado es un brillo del acento al 8–10 % (azul en «¿Quién juega?», el de la consola en el destacado y en la pausa, clase `.glow`). Las tarjetas sin captura llevan el acento de su consola al 20 %. Jugando, negro puro.
 - **Accesible:** contraste AA, objetivos de 44 px, anillo de foco discreto (2 px, blanco cálido translúcido) y nunca sobre la imagen del juego, estados con texto además de color, `prefers-reduced-motion`.
+- **Piezas comunes** (`theme.css`): interruptor (`Switch.svelte`) para todo lo que se activa o desactiva, con su explicación debajo del nombre; tarjeta de elección (`.choice-card`) cuando se elige una opción entre varias, con el control invisible cubriendo la tarjeta para que ratón, teclado y mando acierten igual; grupos (`fieldset`) sin marco, con el título en gris.
 - **Movimiento sobrio:** un único momento orquestado por pantalla (las fichas de perfil entran escalonadas), entradas de vista breves y respuestas a lo que hace el usuario: elevación al pasar o enfocar, leve hundimiento al pulsar y realce al arrastrar un archivo. Todo se apaga con `prefers-reduced-motion` (regla global en `theme.css`).
 
 ## Pantallas

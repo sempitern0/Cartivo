@@ -192,7 +192,7 @@ test("turning remembering off keeps new games out of the list", async ({
   await page.goto("/#ajustes/almacenamiento");
   const storage = page.getByRole("tabpanel", { name: "Almacenamiento" });
   await storage
-    .getByRole("checkbox", { name: /Recordar juegos nuevos/ })
+    .getByRole("switch", { name: /Recordar juegos nuevos/ })
     .uncheck();
   await expect(storage.getByRole("status")).toContainText("no se recordarán");
   await page.getByRole("link", { name: "Volver al inicio" }).click();
@@ -206,7 +206,7 @@ test("turning remembering off keeps new games out of the list", async ({
   await expect(library(page).getByRole("listitem")).toHaveCount(1);
   await page.goto("/#ajustes/almacenamiento");
   await expect(
-    page.getByRole("checkbox", { name: /Recordar juegos nuevos/ }),
+    page.getByRole("switch", { name: /Recordar juegos nuevos/ }),
   ).not.toBeChecked();
 });
 
