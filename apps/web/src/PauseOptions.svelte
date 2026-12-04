@@ -110,7 +110,6 @@
     <button aria-pressed={tapButtons} onclick={ontapbuttons}
       >Botones Select y Start en pantalla</button
     >
-    <a class="button" href="#controles">Controles</a>
     {#if !failed}
       <button disabled={busy} onclick={onreset}>Reiniciar consola</button>
     {/if}
@@ -187,16 +186,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .quick .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--text);
-    text-decoration: none;
   }
   [aria-pressed="true"] {
     border-color: var(--blue);

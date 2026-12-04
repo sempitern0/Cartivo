@@ -78,10 +78,11 @@ Seis pestañas estables (`Tabs` de Bits UI), con una línea de ayuda como mucho.
 
 ### Pausa
 
-La misma con ratón, teclado o mando: un menú a un lado del juego, que queda detrás difuminado y oscurecido con el halo de su consola. **Reanudar** · **Guardar partida** (ranura 1, como F5) · **Cargar partida** · **Opciones** · **Salir** (guarda y sale; si el guardado falla, la sesión sigue abierta y se dice por qué). Es un diálogo modal: el foco empieza en Reanudar, Esc o B reanudan, y una sección abierta se cierra con Esc o B devolviendo el foco a su entrada. Si el juego falla, la pausa explica el error y ofrece Opciones y Salir.
+La misma con ratón, teclado o mando: un menú a un lado del juego, que queda detrás difuminado y oscurecido con el halo de su consola. **Reanudar** · **Guardar partida** (ranura 1, como F5) · **Cargar partida** · **Controles** · **Opciones** · **Salir** (guarda y sale; si el guardado falla, la sesión sigue abierta y se dice por qué). Es un diálogo modal: el foco empieza en Reanudar, Esc o B reanudan, y una sección abierta se cierra con Esc o B devolviendo el foco a su entrada. Si el juego falla, la pausa explica el error y ofrece Opciones y Salir.
 
 - **Cargar partida:** el panel Partidas, al lado del menú. Tarjeta «Al salir» y tres ranuras con miniatura, fecha y núcleo: **Guardar aquí**, **Cargar** (pide confirmar), **Exportar** y **Borrar**; al pie, **Importar partida…**.
-- **Opciones:** silenciar, pantalla completa, **Botones Select y Start en pantalla** (para quien juega solo con ratón), Controles, Reiniciar consola, el disco en la bandeja (juegos de varios discos), **Pantalla** (las opciones de `DisplayOptions` y **Restablecer pantalla**), Copias de partida (batería), Acerca de esta prueba (núcleo y licencias) y Rendimiento de la sesión.
+- **Controles** (`PauseControls.svelte`): un vistazo y a seguir jugando. Una tabla solo con los botones de esa consola, con sus nombres propios (Cruz, C, Z…), la tecla de cada uno y, si hay mando, el botón como lo rotula ese mando (A/B de Xbox, ✕/○ de PlayStation, B/A de Nintendo; `pad-labels.ts`). Sin mando detectado, pide pulsar uno de sus botones. **Cambiar controles** abre la página completa.
+- **Opciones:** silenciar, pantalla completa, **Botones Select y Start en pantalla** (para quien juega solo con ratón), Reiniciar consola, el disco en la bandeja (juegos de varios discos), **Pantalla** (las opciones de `DisplayOptions` y **Restablecer pantalla**), Copias de partida (batería), Acerca de esta prueba (núcleo y licencias) y Rendimiento de la sesión.
 
 ## Comportamiento
 

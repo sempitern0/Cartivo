@@ -6,7 +6,7 @@
   // The one pause (ADR-024), the same with mouse, keyboard or pad: a menu at
   // the side of the game, which stays behind, blurred and dimmed, with a
   // faint halo of its console's accent. A modal dialog, so Tab and the pad
-  // stay in it. A section (Partidas, Opciones) opens beside the menu; B or
+  // stay in it. A section (Partidas, Controles, Opciones) opens beside the menu; B or
   // Escape closes it, and in the menu they resume the game.
   let {
     title,
@@ -24,6 +24,7 @@
     onsave,
     onsaves,
     onoptions,
+    oncontrols,
     onexit,
     onback,
     ondiscard,
@@ -37,7 +38,7 @@
     /** The game could not go on: only the way out (and Opciones). */
     failed?: boolean;
     savesAvailable: boolean;
-    view: "menu" | "saves" | "options";
+    view: "menu" | "saves" | "options" | "controls";
     /** The player's notice, shown here while the dialog covers the page. */
     problem: string;
     /** One line on how to play this game (its demo or its buttons). */
@@ -49,6 +50,8 @@
     onsave: () => void;
     onsaves: () => void;
     onoptions: () => void;
+    /** This console's buttons and where they are (PauseControls). */
+    oncontrols: () => void;
     onexit: () => void;
     /** From a section back to the menu. */
     onback: () => void;
@@ -105,9 +108,10 @@
     opener = "";
     menu.querySelector<HTMLButtonElement>(`[data-entry="${name}"]`)?.focus();
   });
-  function open(entry: "saves" | "options") {
+  function open(entry: "saves" | "options" | "controls") {
     opener = entry;
     if (entry === "saves") onsaves();
+    else if (entry === "controls") oncontrols();
     else onoptions();
   }
 </script>
@@ -150,6 +154,11 @@
           >
         {/if}
       {/if}
+      <button
+        data-entry="controls"
+        aria-pressed={view === "controls"}
+        onclick={() => open("controls")}>Controles</button
+      >
       <button
         data-entry="options"
         aria-pressed={view === "options"}
@@ -294,6 +303,9 @@
   @media (max-width: 860px) {
     .pause {
       flex-direction: column;
+    }
+    .section {
+      width: 100%;
     }
     .side {
       width: 100%;
