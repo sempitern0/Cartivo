@@ -1,5 +1,6 @@
 # Cartivo — Plan técnico
 
+> **Revisión 15 · 4 de diciembre de 2026.** Fase 1 de imagen en curso: resolución nativa por consola y escalado «Automático» hechos; quedan proporciones de píxel y mejoras de PS1. Después, la Nintendo DS (fase 2) y la estabilización hacia la versión estable.
 > **Revisión 14 · 30 de noviembre de 2026.** Diez consolas jugables (hasta PlayStation 2, con discos leídos bajo demanda), perfiles locales, interfaz «el juego primero» (ADR-024) y reconocimiento con carátulas (ADR-025); §3 es una cola de incrementos con criterio de terminado. PS2 (Play!) experimental y limitado por la CPU (rendimiento medido en la revisión 13); la siguiente iteración es `.cue`/`.bin`; PSP, GameCube y Dreamcast aplazados. Separa lo **hecho** (no reimplementar) de lo **pendiente** (la única lista de trabajo).
 > **Producto:** PWA _local-first_ para jugar consolas retro desde el navegador, sin BIOS propietarias, sin ROMs distribuidas y sin servidor de juego.
 > **Fuentes de verdad:** reglas en `AGENTS.md`; estado y evidencias en README y `docs/compatibility/`; decisiones en `docs/adr/`.
@@ -71,19 +72,28 @@ Cada punto es un incremento con rama y PR propias. «Terminado» significa su cr
 
 Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está terminada y qué queda fuera. Si una entrada necesita una decisión de producto que no está aquí, se pregunta antes de programar.
 
-1. **PS2 · `.cue`/`.bin`.** PS2 no abre `.cue`/`.bin` (la memory card ya se guarda, revisión 14).
+1. **Imagen · proporciones de píxel (fase 1).** NES y Master System se muestran a 4:3 sobre la imagen completa; revisar con fuentes primarias el aspecto de píxel de cada consola de píxel.
+   - _Empieza por:_ `packages/media/src/display-scaler.ts` (descriptores `*_VIDEO`, `displayAspect`) y `tests/display-scaler.test.ts`.
+   - _Terminado cuando:_ cada descriptor cita su fuente, «Corregido» usa ese aspecto y las pruebas lo fijan.
+2. **PS1 · mejoras activadas por defecto (fase 1).** Resolución interna ×2 en 3D si el equipo va sobrado, quitar el tramado (opcional), pantalla siempre encendida al jugar (todas las consolas), salto de fotogramas automático si no llega y prueba de resistencia del núcleo.
+   - _Empieza por:_ `cores/pcsx-rearmed/src/cartivo.c` (opciones libretro), `packages/adapters/src/pcsx-rearmed.ts`, `apps/web/src/Player.svelte` y ADR-026.
+   - _Terminado cuando:_ cada mejora se desactiva en Opciones, tiene prueba y la QA del titular confirma rendimiento con un juego real.
+3. **Nintendo DS (fase 2, decisión del titular).** melonDS (GPL-3.0) con FreeBIOS (BSD-2) para arrancar sin BIOS de Nintendo.
+   - _Empieza por:_ gate CORE-LEGAL-01 y prueba técnica: compilar el núcleo con Emscripten (renderizador por software), arrancar un `.nds` propio y medir en el equipo del titular.
+   - _Terminado cuando:_ dos pantallas en tres disposiciones (vertical, lado a lado y una grande con cambio), táctil con ratón o dedo (cursor con stick), guardado del cartucho como batería, Partidas y reconocimiento No-Intro, con fixture propia.
+4. **PS2 · `.cue`/`.bin`.** PS2 no abre `.cue`/`.bin` (la memory card ya se guarda, revisión 14).
    - _Empieza por:_ `packages/adapters/src/ps2.ts` (`discImageDevice`), `packages/runtime/src/systems.ts` (`gameForFiles`) y el lector de `.cue` de PS1 (`packages/adapters/src/disc.ts`).
    - _Terminado cuando:_ un `.cue`/`.bin` de PS2 arranca, con fixture propia.
-2. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
+5. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
    - _Registrado como límite:_
      - underruns de audio inherentes al modelo sin hilos (el Worker se retrasa → el AudioWorklet se vacía → silencio);
      - emsdk 6.0.12 (LLVM 24) se cuelga en el primer fotograma: el núcleo usa emsdk 4.0.10 (LLVM 21).
    - _Empieza por:_ `packages/adapters/src/n64.ts`, `cores/mupen64plus-next/src/frontend.c` y el relevo de [experiments/n64/README.md](../experiments/n64/README.md#estado-de-relevo).
    - _Terminado cuando:_ la QA del titular confirma batería, Partidas y salir/volver con un juego propio. Los dos puntos anteriores están registrados como límites en [H4-N64](compatibility/H4-N64.md).
-3. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
+6. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
    - _Empieza por:_ `apps/web/src/recognizer.worker.ts`, `packages/storage/src/recognize.ts` (`bootTrack`) y el `cartivo_vfs_*` de PCSX-ReARMed/Play!, que ya descomprimen CHD.
    - _Terminado cuando:_ un `.chd` propio se reconoce por serial y el jugador puede elegir una imagen para un juego no reconocido.
-4. **PSP, GameCube y Dreamcast** aplazados para iteraciones posteriores. PSP: gate `investigation` ([expediente PPSSPP](research/PPSSPP_CORE_GATE.md)), sin port WASM. Dreamcast: BIOS propietaria requerida (bloqueado por AGENTS.md). GameCube: requiere SharedArrayBuffer, sin audio, rendimiento insuficiente.
+7. **PSP, GameCube y Dreamcast** aplazados para iteraciones posteriores. PSP: gate `investigation` ([expediente PPSSPP](research/PPSSPP_CORE_GATE.md)), sin port WASM. Dreamcast: BIOS propietaria requerida (bloqueado por AGENTS.md). GameCube: requiere SharedArrayBuffer, sin audio, rendimiento insuficiente.
 
 ### 3.3 Deuda técnica conocida (cuando toque su área)
 
@@ -189,6 +199,7 @@ tools/               build y verificación de núcleos, pwa-plugin
 - README, `docs/compatibility/`, CHANGELOG y el ADR afectado actualizados.
 - Sin ROMs, BIOS ni arte sin derechos.
 - Lo no verificado queda marcado como pendiente.
+- El cambio entra con la prueba que fallaba antes, y el PR pasa la revisión final de calidad antes de fusionarse con el visto bueno del titular.
 
 ## 9. Riesgos abiertos
 
