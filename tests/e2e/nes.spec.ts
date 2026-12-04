@@ -485,9 +485,10 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
   await page
     .getByRole("button", { name: "Restablecer pantalla", exact: true })
     .click();
+  // Back to «Automático», the default.
   await expect(page.locator("canvas")).toHaveAttribute(
     "data-actual-scale",
-    "fit",
+    "auto",
   );
   await expect(page.locator("canvas")).not.toHaveClass(/smooth/);
   const fitted = await page.locator("canvas").boundingBox();

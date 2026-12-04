@@ -2,7 +2,12 @@
  * Presentation geometry. Never changes the emulator's framebuffer or timing.
  * Sizes are CSS pixels; HiDPI rendering is the browser's responsibility.
  */
-export type ScaleMode = "fit" | "integer" | "corrected-integer";
+/**
+ * «auto» (the default, ADR-026): laid out in physical pixels; whole lines
+ * when they fill nearly the whole height, else the whole height with a sharp
+ * image (see presentation()).
+ */
+export type ScaleMode = "auto" | "fit" | "integer" | "corrected-integer";
 export type AspectMode = "corrected" | "native";
 export type VideoDescriptor = {
   sourceWidth: number;
@@ -20,7 +25,7 @@ export type DisplayLayout = {
   height: number;
   offsetX: number;
   offsetY: number;
-  actualMode: "fit" | "integer" | "corrected-integer";
+  actualMode: ScaleMode;
   fallback: boolean;
 };
 
@@ -189,7 +194,99 @@ export function displayLayout(
     offsetX: Math.floor((W - width) / 2),
     offsetY: Math.floor((H - height) / 2),
     actualMode,
-    fallback: mode !== actualMode,
+    // «auto» lays out its own picture (presentation()); never a fallback.
+    fallback: mode !== "auto" && mode !== actualMode,
+  };
+}
+
+/** How the picture is drawn: its layout plus the canvas's drawing buffer. */
+export type Presentation = DisplayLayout & {
+  /** Size of the canvas's drawing buffer: the source, or a whole multiple. */
+  backingWidth: number;
+  backingHeight: number;
+  /**
+   * The buffer is larger than the picture on screen and the browser takes
+   * it down smoothly («sharp bilinear»): pixels stay even and crisp at any
+   * size. False when every source pixel is a whole number of screen pixels.
+   */
+  sharp: boolean;
+};
+
+/** Whole lines are kept when they fill at least this share of the height. */
+export const WHOLE_LINES_FILL = 0.92;
+/** Largest side of the drawing buffer, in pixels. */
+export const MAX_BACKING = 4096;
+
+/**
+ * The picture for a container of W × H CSS pixels on a screen with `dpr`
+ * physical pixels per CSS pixel. «auto» on pixel art:
+ * - lays the picture out in physical pixels, so a laptop at 125 % or 150 %
+ *   gets even pixels too;
+ * - keeps whole lines (a whole vertical factor) when they fill at least
+ *   WHOLE_LINES_FILL of the height: perfect pixels, slim borders;
+ * - otherwise fills the height, the immersive choice, and draws the source
+ *   at the next whole multiple with hard pixels for the browser to take
+ *   down smoothly: no uneven columns, no blur.
+ * Other modes, smooth pictures and polygon consoles keep the source canvas.
+ */
+export function presentation(
+  containerWidth: number,
+  containerHeight: number,
+  video: VideoDescriptor,
+  mode: ScaleMode = "auto",
+  aspect: AspectMode = "corrected",
+  { dpr = 1, smooth = false }: { dpr?: number; smooth?: boolean } = {},
+): Presentation {
+  const source = {
+    backingWidth: video.sourceWidth,
+    backingHeight: video.sourceHeight,
+    sharp: false,
+  };
+  const ratio = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  if (mode !== "auto" || smooth || !video.pixelArt)
+    return {
+      ...displayLayout(containerWidth, containerHeight, video, mode, aspect),
+      ...source,
+    };
+  // The fitted picture, in physical pixels.
+  const fit = displayLayout(
+    containerWidth * ratio,
+    containerHeight * ratio,
+    video,
+    "fit",
+    aspect,
+  );
+  if (!fit.width || !fit.height)
+    return { ...fit, actualMode: "auto", fallback: false, ...source };
+  const sw = video.sourceWidth;
+  const sh = video.sourceHeight;
+  const dar = fit.width / fit.height;
+  let width = fit.width;
+  let height = fit.height;
+  const lines = Math.floor(fit.height / sh);
+  if (lines >= 1 && (lines * sh) / fit.height >= WHOLE_LINES_FILL) {
+    height = lines * sh;
+    width = Math.min(fit.width, Math.round(height * dar));
+  }
+  const factor = (shown: number, size: number) =>
+    Math.max(
+      1,
+      Math.min(Math.ceil(shown / size), Math.floor(MAX_BACKING / size)),
+    );
+  const kx = factor(width, sw);
+  const ky = factor(height, sh);
+  const W = Math.floor(containerWidth * ratio);
+  const H = Math.floor(containerHeight * ratio);
+  return {
+    width: width / ratio,
+    height: height / ratio,
+    offsetX: Math.floor((W - width) / 2) / ratio,
+    offsetY: Math.floor((H - height) / 2) / ratio,
+    actualMode: "auto",
+    fallback: false,
+    backingWidth: sw * kx,
+    backingHeight: sh * ky,
+    sharp: sw * kx !== width || sh * ky !== height,
   };
 }
 

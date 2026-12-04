@@ -68,7 +68,7 @@ test("unavailable storage does not throw", () => {
 test("preferences saved before the resolution existed mean automatic", () => {
   assert.deepEqual(
     parseDisplay({ v: 1, scale: "fit", aspect: "corrected", smooth: false }),
-    defaultDisplay,
+    { ...defaultDisplay, scale: "fit" },
   );
   assert.equal(
     parseDisplay({ ...defaultDisplay, v: 1, resolution: 5 }),
@@ -110,4 +110,17 @@ test("on an integrated GPU, PS2 starts at its own resolution until the device pr
   assert.equal(readRenderCeiling("ps2", empty, 1), 1);
   const learned = { getItem: () => "2", setItem() {} };
   assert.equal(readRenderCeiling("ps2", learned, 1), 2);
+});
+
+test("«Automático» is the default scale and is remembered", () => {
+  assert.equal(defaultDisplay.scale, "auto");
+  assert.equal(
+    parseDisplay({ ...defaultDisplay, v: 1, scale: "auto" })?.scale,
+    "auto",
+  );
+  // A choice saved before it existed is kept as it was.
+  assert.equal(
+    parseDisplay({ ...defaultDisplay, v: 1, scale: "fit" })?.scale,
+    "fit",
+  );
 });

@@ -63,8 +63,8 @@ test("GBA demo runs mGBA: L/R recolour, battery save survives", async ({
   await startDemo(page, "Game Boy Advance");
   await playing(page, 30);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "240");
-  await expect(canvas).toHaveAttribute("height", "160");
+  await expect(canvas).toHaveAttribute("data-source-width", "240");
+  await expect(canvas).toHaveAttribute("data-source-height", "160");
   await expect(canvas).toHaveAttribute("aria-label", /Game Boy Advance/);
   // L (I) paints the square yellow, R (O) magenta: the new buttons work.
   await hold(page, "KeyI");

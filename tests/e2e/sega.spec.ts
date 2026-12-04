@@ -63,8 +63,8 @@ test("Mega Drive demo: six-button pad recolours, SRAM survives", async ({
   await startDemo(page, "Mega Drive");
   await playing(page, 30);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "320");
-  await expect(canvas).toHaveAttribute("height", "224");
+  await expect(canvas).toHaveAttribute("data-source-width", "320");
+  await expect(canvas).toHaveAttribute("data-source-height", "224");
   // A = J, X = I, Y = U, Z = O; B (K) turns the backdrop red.
   for (const [key, rgb] of [
     ["KeyJ", [239, 239, 0]],
@@ -103,8 +103,8 @@ test("Master System demo: button 1 recolours, cartridge RAM survives", async ({
   await startDemo(page, "Master System");
   await playing(page, 30);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "256");
-  await expect(canvas).toHaveAttribute("height", "192");
+  await expect(canvas).toHaveAttribute("data-source-width", "256");
+  await expect(canvas).toHaveAttribute("data-source-height", "192");
   await page.keyboard.down("KeyK"); // button 1
   await expect.poll(() => shows(page, [255, 255, 0])).toBe(true);
   await page.keyboard.up("KeyK");
@@ -202,18 +202,18 @@ test("Mega Drive H32 is drawn at 256 pixels in the same 4:3 picture", async ({
   await startDemo(page, "Mega Drive");
   await playing(page);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "320");
+  await expect(canvas).toHaveAttribute("data-source-width", "320");
   const shown = await canvas.evaluate((c) => c.getBoundingClientRect().width);
   // Holding Start switches the demo to H32: a narrower canvas, not a
   // stretched one, shown at the same size on screen.
   await page.keyboard.down("Enter");
-  await expect(canvas).toHaveAttribute("width", "256");
-  await expect(canvas).toHaveAttribute("height", "224");
+  await expect(canvas).toHaveAttribute("data-source-width", "256");
+  await expect(canvas).toHaveAttribute("data-source-height", "224");
   expect(
     Math.abs(
       (await canvas.evaluate((c) => c.getBoundingClientRect().width)) - shown,
     ),
   ).toBeLessThan(2);
   await page.keyboard.up("Enter");
-  await expect(canvas).toHaveAttribute("width", "320");
+  await expect(canvas).toHaveAttribute("data-source-width", "320");
 });

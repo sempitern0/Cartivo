@@ -63,8 +63,8 @@ for (const { name, color, format } of [
     await startDemo(page, name);
     await playing(page, 320); // past the boot ROM animation
     const canvas = page.locator("canvas");
-    await expect(canvas).toHaveAttribute("width", "160");
-    await expect(canvas).toHaveAttribute("height", "144");
+    await expect(canvas).toHaveAttribute("data-source-width", "160");
+    await expect(canvas).toHaveAttribute("data-source-height", "144");
     await expect(canvas).toHaveAttribute(
       "aria-label",
       new RegExp(`Pantalla del juego ${name}\\.`),
