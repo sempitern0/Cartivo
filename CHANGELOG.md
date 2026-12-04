@@ -521,3 +521,10 @@
 - Márgenes que respetan la muesca y las esquinas redondeadas del móvil (`env(safe-area-inset-*)`).
 - Ajustes se lee a un ancho cómodo, con el título alineado con sus pestañas. Las acciones de cada panel tienen aire respecto a los interruptores.
 
+### Inicio: zona de carga y cabecera mínima
+
+- Zona de carga en Inicio: grande con la biblioteca vacía y como franja bajo el último juego. Un clic abre el selector de archivos y la zona muestra si hay un mando listo. En pantallas táctiles dice «Toca para elegir tu juego».
+- Una ROM arrastrada sobre cualquier pantalla fuera de una partida cubre la ventana con «Suelta para jugar» y se juega al soltarla.
+- Cabecera con solo logotipo (va a Inicio), Juegos, Añadir juego con icono de cartucho, Ajustes con una rueda dentada clásica y el perfil. Fuera Inicio y Buscar; la búsqueda sigue en Juegos.
+- Fuera las tarjetas «Añadir» de cada fila de consola: la consola se detecta sola.
+

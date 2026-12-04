@@ -5,8 +5,13 @@ const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 
 export const icons = {
+  // A classic eight-tooth cog with its axle.
   gear: svg(
-    '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2"/><circle cx="12" cy="12" r="7"/>',
+    '<path d="M19.08 9.84L21.42 10.17V13.83L19.08 14.16L18.53 15.47L19.96 17.37L17.37 19.96L15.47 18.53L14.16 19.08L13.83 21.42H10.17L9.84 19.08L8.53 18.53L6.63 19.96L4.04 17.37L5.47 15.47L4.92 14.16L2.58 13.83V10.17L4.92 9.84L5.47 8.53L4.04 6.63L6.63 4.04L8.53 5.47L9.84 4.92L10.17 2.58H13.83L14.16 4.92L15.47 5.47L17.37 4.04L19.96 6.63L18.53 8.53Z"/><circle cx="12" cy="12" r="3"/>',
+  ),
+  // A game cartridge with a plus on its label: «put a game in».
+  cartridge: svg(
+    '<path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5V17l-2 2v2H7v-2l-2-2V4.5A1.5 1.5 0 0 1 6.5 3z"/><rect x="8" y="6" width="8" height="7.5" rx="1"/><path d="M12 7.8v3.9M10.05 9.75h3.9M9.5 21v-2M12 21v-2M14.5 21v-2"/>',
   ),
   sliders: svg(
     '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
