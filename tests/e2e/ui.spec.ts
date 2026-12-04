@@ -224,3 +224,33 @@ test("Ajustes uses the same switches and option groups as the pause", async ({
     page.getByRole("switch", { name: "Sonidos de la interfaz" }),
   ).toBeChecked();
 });
+
+test("on a phone the header keeps its tools on one row, under the logo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.keyboard.press("Enter"); // ¿Quién juega? → the last player
+  const header = page.locator("main > header");
+  const tops = await header
+    .locator("nav > a, nav > button")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+  expect(new Set(tops).size).toBe(1);
+  expect((await header.boundingBox())!.height).toBeLessThan(120);
+  // «Añadir juego» keeps its name for the pointer and screen readers.
+  await expect(
+    page.getByRole("button", { name: "Añadir juego" }),
+  ).toBeVisible();
+});
+
+test("Ajustes: the title lines up with its tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/#ajustes/pantalla");
+  const back = await page
+    .getByRole("link", { name: "Volver al inicio" })
+    .boundingBox();
+  const tabs = await page.getByRole("tab", { name: "Pantalla" }).boundingBox();
+  expect(Math.abs(back!.x - tabs!.x)).toBeLessThan(2);
+});

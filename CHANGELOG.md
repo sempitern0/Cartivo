@@ -515,3 +515,9 @@
 - Interruptores (`Switch.svelte`), tarjetas de elección (`.choice-card`) y grupos de opciones iguales en la pausa y en Ajustes. En Ajustes › Pantalla desaparecen los marcos nativos de los grupos y cada explicación va bajo su nombre.
 - Todos los ajustes de activar o desactivar son interruptores con su explicación dentro; el lector de pantalla lee el nombre y después la explicación.
 
+### Interfaz: móvil y Ajustes (ADR-027, PR E3)
+
+- En el móvil la cabecera ya no se desborda: el logotipo en su fila y debajo, en una sola fila, Inicio, Juegos, Buscar, Añadir juego (solo el icono; su nombre se mantiene para el lector de pantalla), Ajustes y el perfil. En los móviles más estrechos (340 px o menos) Inicio se oculta, porque el logotipo ya vuelve al inicio.
+- Márgenes que respetan la muesca y las esquinas redondeadas del móvil (`env(safe-area-inset-*)`).
+- Ajustes se lee a un ancho cómodo, con el título alineado con sus pestañas. Las acciones de cada panel tienen aire respecto a los interruptores.
+
