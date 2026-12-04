@@ -4,30 +4,100 @@ PWA para jugar consolas retro en el navegador: **elige consola, abre tu juego y 
 
 ## Estado
 
-| | |
-|---|---|
-| **Consolas** | NES · Game Boy · Game Boy Color · Game Boy Advance · SNES · Master System · Mega Drive · PlayStation · Nintendo 64 · PlayStation 2 (todas **experimentales**; cartuchos NTSC, y también PAL a 50 Hz en SNES y Mega Drive; discos de PlayStation y PlayStation 2 leídos bajo demanda; Nintendo 64 y PlayStation 2 dibujan con WebGL2) |
-| **Núcleos** | TetaNES 0.17.0 (NES; JSNES 2.1.0 como alternativa) · SameBoy 1.0.4 (GB/GBC) · mGBA 0.10.5 (GBA, BIOS HLE) · Snes9x 1.63 (SNES) · Genesis Plus GX (Master System y Mega Drive) · PCSX-ReARMed (PlayStation, BIOS HLE) · Mupen64Plus-Next con GLideN64 (Nintendo 64, WebGL2) · Play! (PlayStation 2, BIOS HLE, hilos y WebGL2). Todos en WebAssembly y sin BIOS propietarias |
-| **App** | PWA instalable con todos los núcleos; funciona sin conexión y cada actualización solo descarga lo que cambia |
-| **Controles** | Teclado y mando (Gamepad API) con remapeo, también para moverse por la interfaz; cada consola usa sus botones y nombres (mando de seis botones en Mega Drive; L2/R2 y sticks en PlayStation; stick analógico y botones C en Nintendo 64) |
-| **Partidas** | 3 ranuras + «Al salir» en cualquier juego, F5/F9, exportar e importar cada ranura; la memoria de batería del cartucho (o la tarjeta de memoria de PlayStation) se guarda sola sin frenar la imagen |
-| **Perfiles** | «¿Quién juega?» al abrir: cada perfil tiene sus partidas, sus juegos y sus controles en el mismo dispositivo, sin contraseña ([ADR-016](docs/adr/016-player-profiles.md)) |
+|                |                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Consolas**   | NES · Game Boy · Game Boy Color · Game Boy Advance · SNES · Master System · Mega Drive · PlayStation · Nintendo 64 · PlayStation 2 (todas **experimentales**; cartuchos NTSC, y también PAL a 50 Hz en SNES y Mega Drive; discos de PlayStation y PlayStation 2 leídos bajo demanda; Nintendo 64 y PlayStation 2 dibujan con WebGL2)                                                                                                            |
+| **Núcleos**    | TetaNES 0.17.0 (NES; JSNES 2.1.0 como alternativa) · SameBoy 1.0.4 (GB/GBC) · mGBA 0.10.5 (GBA, BIOS HLE) · Snes9x 1.63 (SNES) · Genesis Plus GX (Master System y Mega Drive) · PCSX-ReARMed (PlayStation, BIOS HLE) · Mupen64Plus-Next con GLideN64 (Nintendo 64, WebGL2) · Play! (PlayStation 2, BIOS HLE, hilos y WebGL2). Todos en WebAssembly y sin BIOS propietarias                                                                      |
+| **App**        | PWA instalable con todos los núcleos; funciona sin conexión y cada actualización solo descarga lo que cambia                                                                                                                                                                                                                                                                                                                                    |
+| **Controles**  | Teclado y mando (Gamepad API) con remapeo, también para moverse por la interfaz; cada consola usa sus botones y nombres (mando de seis botones en Mega Drive; L2/R2 y sticks en PlayStation; stick analógico y botones C en Nintendo 64)                                                                                                                                                                                                        |
+| **Partidas**   | 3 ranuras + «Al salir» en cualquier juego, F5/F9, exportar e importar cada ranura; la memoria de batería del cartucho (o la tarjeta de memoria de PlayStation) se guarda sola sin frenar la imagen                                                                                                                                                                                                                                              |
+| **Perfiles**   | «¿Quién juega?» al abrir: cada perfil tiene sus partidas, sus juegos y sus controles en el mismo dispositivo, sin contraseña ([ADR-016](docs/adr/016-player-profiles.md))                                                                                                                                                                                                                                                                       |
 | **Biblioteca** | Los juegos que abres se recuerdan en el navegador: el inicio destaca el último y los ordena en filas por consola, y «Juegos» los lista todos, con búsqueda y filtro por consola (los discos de PlayStation se copian mientras juegas, avisando si no caben). Cada juego se reconoce en el dispositivo (No-Intro/Redump) y se muestra con su nombre oficial y, con conexión, su carátula ([ADR-025](docs/adr/025-reconocimiento-y-caratulas.md)) |
-| **Calidad** | CI con pruebas unitarias, conformidad de núcleos y E2E en Chromium, Firefox y WebKit (dev y build de producción) |
-| **Pendiente** | QA física (mando real, móviles Android, audio), despliegue público (aplazado), QA de PlayStation con discos reales, de Nintendo 64 con más juegos y de PlayStation 2 con juegos comerciales (solo probada con la demo propia; sin memory card); Safari/iOS con prioridad baja |
+| **Calidad**    | CI con pruebas unitarias, conformidad de núcleos y E2E en Chromium, Firefox y WebKit (dev y build de producción)                                                                                                                                                                                                                                                                                                                                |
+| **Pendiente**  | QA física (mando real, móviles Android, audio), despliegue público (aplazado), QA de PlayStation con discos reales, de Nintendo 64 con más juegos y de PlayStation 2 con juegos comerciales (solo probada con la demo propia; sin memory card); Safari/iOS con prioridad baja                                                                                                                                                                   |
 
 Catálogo previsto: NES, SNES, GB, GBC, GBA, Master System, Mega Drive, N64, PS1 y PS2; PSP, GameCube y Dreamcast quedan aplazadas. Cada sistema entra solo cuando su núcleo supera el gate técnico y de licencia. Qué está hecho y qué falta, en orden: [plan técnico](docs/PLAN_TECNICO_CARTIVO.md).
 
 ## Empezar
 
-Requisitos: **Node.js 24.22.1** (ver `.node-version`) y **pnpm 12.16.1** (fijado en `packageManager`). No hace falta Rust ni Emscripten: los núcleos WASM ya vienen compilados en el repositorio.
+Requisitos: **Node.js 24.22.1** (fijado en `.node-version`) y **pnpm 12.16.1** (fijado en `packageManager` de `package.json`), además de Git. No hace falta Rust ni Emscripten: los núcleos WASM ya vienen compilados en el repositorio.
+
+Para instalar Node se usa [fnm](https://github.com/Schniz/fnm): lee `.node-version` y activa justo esa versión, aunque el sistema tenga otra. pnpm se activa con `corepack`, que viene con Node 24.
+
+### Windows (PowerShell)
+
+Sin permisos de administrador, con `winget` (incluido en Windows 10 y 11).
+
+1. Herramientas. Después, cierra y vuelve a abrir PowerShell:
+
+   ```powershell
+   winget install --id Git.Git -e
+   winget install --id GitHub.cli -e
+   winget install --id Schniz.fnm -e
+   ```
+
+2. fnm en cada terminal (una sola vez). Si PowerShell bloquea el perfil, ejecuta antes `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`:
+
+   ```powershell
+   if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
+   Add-Content $PROFILE 'fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression'
+   . $PROFILE
+   ```
+
+3. Saltos de línea, **antes de clonar**. Prettier (`pnpm lint`) exige LF, y Git para Windows convierte a CRLF por defecto:
+
+   ```powershell
+   git config --global core.autocrlf input
+   git config --global user.name "Tu nombre"
+   git config --global user.email "tu-correo@ejemplo.com"
+   ```
+
+4. Repositorio, Node y pnpm:
+
+   ```powershell
+   gh auth login
+   gh repo clone sempitern0/Cartivo
+   cd Cartivo
+   fnm install
+   fnm use
+   corepack enable
+   corepack prepare pnpm@12.16.1 --activate
+   node -v    # v24.22.1
+   pnpm -v    # 12.16.1
+   ```
+
+   Si `corepack enable` falla, usa `npm install -g pnpm@12.16.1`. Si `pnpm` no se reconoce, prueba `pnpm.cmd`.
+
+### Linux (bash o zsh)
+
+Con `curl`, `unzip` y `git` instalados (en Debian o Ubuntu: `sudo apt install curl unzip git`):
+
+```sh
+curl -fsSL https://fnm.vercel.app/install | bash   # fnm y su línea en ~/.bashrc o ~/.zshrc
+exec $SHELL                                        # recarga la shell
+git clone https://github.com/sempitern0/Cartivo.git
+cd Cartivo
+fnm install
+fnm use
+corepack enable
+corepack prepare pnpm@12.16.1 --activate
+node -v    # v24.22.1
+pnpm -v    # 12.16.1
+```
+
+En macOS sirve lo mismo, o `brew install fnm` en lugar del instalador.
+
+### Dependencias y arranque (todos los sistemas)
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm verify:core              # comprueba los núcleos WASM del repositorio
 pnpm dev                      # http://127.0.0.1:5173
 ```
 
-En Windows usa `pnpm.cmd`. Si aparece `Unsupported engine`, instala Node 24.22.1 y abre una terminal nueva (`where.exe node` localiza instalaciones antiguas).
+Para las pruebas E2E en tu equipo: `pnpm exec playwright install chromium` (en Linux, `--with-deps` instala además las librerías del sistema) y `pnpm test:e2e`.
+
+Si aparece `Unsupported engine`, la terminal usa otro Node: ejecuta `fnm use` dentro de la carpeta o abre una terminal nueva (`where.exe node` en Windows, `which -a node` en Linux, localizan instalaciones antiguas).
 
 Para probar **instalación y modo sin conexión** hay que usar la build de producción (el service worker no existe en `pnpm dev`):
 
@@ -54,17 +124,17 @@ Por defecto, sin `--base`, se publica y se prueba en la raíz. Si al abrir la ap
 
 ## Comandos
 
-| Comando | Qué hace |
-|---|---|
-| `pnpm dev` | Servidor de desarrollo |
-| `pnpm build` / `pnpm preview` | Build de producción con PWA / servirla en local |
-| `pnpm check` | Tipos (svelte-check) |
-| `pnpm lint` | Formato (Prettier) |
-| `pnpm test` | Tests unitarios, incluida la conformidad de todos los núcleos WASM |
-| `pnpm test:e2e` / `pnpm test:e2e:preview` | E2E Playwright en Chromium, en dev / en la build de producción |
-| `pnpm test:e2e:firefox` / `pnpm test:e2e:preview:firefox` | La misma suite en Firefox |
-| `pnpm test:e2e:webkit` / `pnpm test:e2e:preview:webkit` | La misma suite en WebKit (en Linux, con `xvfb-run` y `--headed`, como en la CI). En la CI, las seis tandas navegador × servidor corren en paralelo |
-| `pnpm verify:core` | Integridad de todos los núcleos contra sus manifiestos, sin recompilar |
+| Comando                                                   | Qué hace                                                                                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                                | Servidor de desarrollo                                                                                                                             |
+| `pnpm build` / `pnpm preview`                             | Build de producción con PWA / servirla en local                                                                                                    |
+| `pnpm check`                                              | Tipos (svelte-check)                                                                                                                               |
+| `pnpm lint`                                               | Formato (Prettier)                                                                                                                                 |
+| `pnpm test`                                               | Tests unitarios, incluida la conformidad de todos los núcleos WASM                                                                                 |
+| `pnpm test:e2e` / `pnpm test:e2e:preview`                 | E2E Playwright en Chromium, en dev / en la build de producción                                                                                     |
+| `pnpm test:e2e:firefox` / `pnpm test:e2e:preview:firefox` | La misma suite en Firefox                                                                                                                          |
+| `pnpm test:e2e:webkit` / `pnpm test:e2e:preview:webkit`   | La misma suite en WebKit (en Linux, con `xvfb-run` y `--headed`, como en la CI). En la CI, las seis tandas navegador × servidor corren en paralelo |
+| `pnpm verify:core`                                        | Integridad de todos los núcleos contra sus manifiestos, sin recompilar                                                                             |
 
 Los WASM de TetaNES, SameBoy, mGBA, Snes9x, Genesis Plus GX y PCSX-ReARMed están versionados en `cores/*/dist`: la CI normal no compila Rust ni C, solo comprueba hashes y licencias con `verify:core`. Se regeneran **una vez por cambio deliberado** del núcleo con `.github/workflows/core-tetanes.yml`, `core-sameboy.yml`, `core-mgba.yml`, `core-snes9x.yml`, `core-genesis-plus-gx.yml` o `core-pcsx-rearmed.yml` (manuales; ver [ADR-008](docs/adr/008-nes-tetanes-wasm.md), [ADR-010](docs/adr/010-gb-sameboy.md), [ADR-011](docs/adr/011-gba-mgba.md), [ADR-013](docs/adr/013-snes-snes9x.md), [ADR-014](docs/adr/014-sms-md-genesis-plus-gx.md) y [ADR-015](docs/adr/015-ps1-pcsx-rearmed-discs.md)). La CI omite los cambios que solo tocan documentación.
 
