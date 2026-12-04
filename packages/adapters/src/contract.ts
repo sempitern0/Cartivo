@@ -6,6 +6,14 @@ import type { InputState } from "../../input/src/nes-input.ts";
 import type { Analog } from "../../input/src/analog.ts";
 import type { DiscImage } from "./disc.ts";
 
+/** Picture options of a core that has them (EmulatorCore.configure). */
+export type PictureOptions = {
+  /** The console's own dithering (on: as the original). */
+  dithering: boolean;
+  /** Internal resolution: 1 as the original, 2 for sharper 3D. */
+  internalScale: 1 | 2;
+};
+
 export type Frame = {
   /**
    * RGBA, width × height × 4 bytes, owned by the caller (transferable).
@@ -64,6 +72,11 @@ export interface EmulatorCore {
   snapshot(): Uint8Array;
   /** Restores a snapshot; throws a user-readable error if it does not fit. */
   restore(bytes: Uint8Array): void;
+  /**
+   * Picture options the core can change while it runs (PS1: dithering and
+   * ×2 internal resolution, ADR-026); applied from the next frame.
+   */
+  configure?(options: PictureOptions): void;
   /**
    * Size of the picture the console shows now, for cores whose video mode
    * changes it (Mega Drive H32/H40, SNES hi-res, PAL lines, PS1 modes):

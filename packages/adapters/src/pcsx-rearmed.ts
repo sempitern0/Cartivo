@@ -2,7 +2,7 @@
 // the EmulatorCore contract, with its own HLE BIOS. The disc is read on
 // demand through the host's VFS (disc.ts). cores/pcsx-rearmed/dist is built
 // and committed by CI on explicit request.
-import type { DiscTray } from "./contract.ts";
+import type { DiscTray, PictureOptions } from "./contract.ts";
 import type { DiscImage } from "./disc.ts";
 import {
   BridgeCore,
@@ -18,6 +18,8 @@ type PcsxBridge = Bridge & {
   cartivo_disc_index(core: number): number;
   /** 0 when the disc is in. */
   cartivo_disc_insert(core: number, index: number): number;
+  /** Option `index` (0: dithering, 1: ×2 enhancement) on or off; 0 = done. */
+  cartivo_set_option?(core: number, index: number, on: number): number;
 };
 
 const loader = wasmLoader(
@@ -35,10 +37,11 @@ export const providePcsxBinary = (bytes: Uint8Array) => loader.provide(bytes);
 export const preparePcsx = () => loader.prepare();
 
 /**
- * The largest PlayStation picture (640 wide, PAL interlaced 512 lines); the
- * bridge sends each display mode at its own size (cartivo_width/height).
+ * The largest PlayStation picture (1024 wide with the ×2 enhancement of a
+ * 512-wide mode, 512 lines); the bridge sends each display mode at its own
+ * size (cartivo_width/height).
  */
-export const PS1_FRAME = { width: 640, height: 512 } as const;
+export const PS1_FRAME = { width: 1024, height: 512 } as const;
 
 export class PcsxRearmedAdapter extends BridgeCore<PcsxBridge> {
   /** The other discs of an .m3u, added after the first one boots. */
@@ -94,5 +97,21 @@ export class PcsxRearmedAdapter extends BridgeCore<PcsxBridge> {
           throw Error(`No se ha podido poner el disco ${index + 1}.`);
       },
     };
+  }
+
+  /** Dithering and ×2 internal resolution, from the next frame (ADR-026). */
+  configure(options: PictureOptions) {
+    const set = (index: number, on: boolean) => {
+      const status = this.call((wasm, core) => {
+        if (!wasm.cartivo_set_option)
+          throw Error(
+            "Este núcleo de PlayStation no admite opciones de imagen.",
+          );
+        return wasm.cartivo_set_option(core, index, on ? 1 : 0);
+      });
+      if (status !== 0) throw Error("Opción de imagen no válida.");
+    };
+    set(0, options.dithering);
+    set(1, options.internalScale === 2);
   }
 }
