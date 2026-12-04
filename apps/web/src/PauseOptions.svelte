@@ -194,7 +194,7 @@
     min-height: 44px;
     padding: 0 18px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     color: var(--text);
     text-decoration: none;
   }

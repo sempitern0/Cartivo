@@ -37,7 +37,7 @@
   .device-icon {
     display: inline-flex;
     padding: 6px 8px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: #232737;
     color: var(--text);
   }
@@ -82,7 +82,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 6px 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--border);
     background: var(--surface-2);
     font-size: 14px;
@@ -95,7 +95,7 @@
     font: inherit;
     font-weight: 650;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid #3f4457;
     background: #2a2e3d;
     color: var(--teal);

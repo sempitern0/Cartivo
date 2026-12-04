@@ -2,7 +2,7 @@
 
 ## Identidad
 
-Paleta propia evocadora de la época PSX. Tokens en `apps/web/src/theme.css`.
+Paleta propia evocadora de la época PSX. Tokens (color, forma, movimiento y capas) en `apps/web/src/theme.css`; el CSS se escribe sin prefijos y Lightning CSS los añade para los navegadores de [ADR-027](adr/027-css-navegadores-y-tokens.md).
 
 | Token              | Color                 | Uso                                            |
 | ------------------ | --------------------- | ---------------------------------------------- |

@@ -643,7 +643,7 @@
   }
   header {
     position: relative;
-    z-index: 2;
+    z-index: var(--z-raised);
     display: flex;
     align-items: center;
     gap: 36px;
@@ -670,7 +670,7 @@
   }
   nav > .icon-button:hover,
   nav > .icon-button[aria-current="page"] {
-    background: #ffffff10;
+    background: var(--wash);
     color: var(--text);
   }
   nav > .icon-button :global(svg) {
@@ -684,9 +684,9 @@
     min-height: 42px;
     padding: 0 18px 0 14px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 650;
   }
   .add-game:hover {
@@ -698,7 +698,7 @@
   }
   .notices {
     position: fixed;
-    z-index: 40;
+    z-index: var(--z-notice);
     left: 24px;
     bottom: 24px;
     display: grid;
@@ -711,9 +711,9 @@
     gap: 12px;
     margin: 0;
     padding: 10px 8px 10px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: #1f222dee;
-    box-shadow: 0 18px 40px #0009, inset 0 0 0 1px #ffffff12;
+    box-shadow: var(--shadow-float);
     backdrop-filter: blur(8px);
     font-size: 15px;
   }
@@ -755,7 +755,7 @@
   .brand {
     color: var(--text);
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     font-size: 30px;
     font-weight: 760;
     letter-spacing: -1px;
@@ -822,7 +822,7 @@
     background:
       radial-gradient(120% 120% at 20% 10%, #ffffff40, transparent 55%),
       var(--color);
-    color: #111218;
+    color: var(--on-accent);
     font-size: 15px;
     font-weight: 750;
     transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);

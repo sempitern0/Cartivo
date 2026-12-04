@@ -201,7 +201,7 @@
       );
   }
   .pause::backdrop {
-    background: #0008;
+    background: var(--veil);
     backdrop-filter: blur(6px);
   }
   .side {
@@ -234,7 +234,7 @@
     min-height: 56px;
     padding: 0 22px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: transparent;
     text-align: left;
     font-size: 19px;
@@ -243,11 +243,11 @@
   nav button:hover,
   nav button:focus-visible,
   nav button[aria-pressed="true"] {
-    background: #ffffff14;
+    background: var(--wash-strong);
   }
   nav button.primary {
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 700;
   }
   nav button :global(svg) {

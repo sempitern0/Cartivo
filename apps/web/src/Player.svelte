@@ -969,7 +969,7 @@
   }
   .notice {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 20px;
     left: 50%;
     transform: translateX(-50%);
@@ -984,13 +984,13 @@
   }
   .game-hint {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 24px;
     left: 50%;
     transform: translateX(-50%);
     margin: 0;
     padding: 10px 20px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #111218c7;
     color: #d6d7de;
     font-size: 15px;
@@ -1003,7 +1003,7 @@
   }
   .corner {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     margin: 0;
     padding: 8px 14px;
     border-radius: 10px;
@@ -1020,7 +1020,7 @@
      and leaves two seconds later (keyboard: Esc; pad: Select + Start). */
   .pause-button {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 20px;
     right: 20px;
     width: 52px;
@@ -1039,7 +1039,7 @@
   .pause-button :global(svg) { width: 22px; height: 22px; }
   .taps {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     right: 24px;
     bottom: 72px;
     display: flex;

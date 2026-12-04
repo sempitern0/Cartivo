@@ -103,13 +103,13 @@
   :global(.add-overlay) {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-modal);
     background: #0009;
     backdrop-filter: blur(3px);
   }
   :global(.add-dialog) {
     position: fixed;
-    z-index: 51;
+    z-index: var(--z-modal-top);
     top: 50%;
     left: 50%;
     translate: -50% -50%;
@@ -117,7 +117,7 @@
     padding: 28px;
     border-radius: 20px;
     background: var(--surface);
-    box-shadow: 0 30px 80px #0008;
+    box-shadow: 0 30px 80px var(--veil);
   }
   :global(.add-title) {
     margin: 0 0 6px;
@@ -138,7 +138,7 @@
   }
   .choice {
     min-height: 112px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     border: 0;
     background: #262936;
     font-size: 18px;

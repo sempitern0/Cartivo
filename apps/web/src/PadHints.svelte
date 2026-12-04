@@ -45,7 +45,7 @@
     min-width: 26px;
     height: 26px;
     padding: 0 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--border);
     color: var(--text);
     font-size: 13px;
