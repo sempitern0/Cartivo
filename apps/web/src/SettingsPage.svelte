@@ -31,6 +31,10 @@
   import { megabytes } from "./format.ts";
   import { setUiSound, uiSoundEnabled } from "./ui-sound.ts";
   import {
+    readKeepAwake,
+    writeKeepAwake,
+  } from "../../../packages/media/src/screen-wake.ts";
+  import {
     rememberGames,
     writeRemember,
   } from "../../../packages/storage/src/library.ts";
@@ -103,6 +107,16 @@
       })
       .catch(() => {});
   });
+
+  // «Mantener la pantalla encendida» (ADR-026): on by default, every console.
+  let keepAwake = $state(readKeepAwake());
+  let keepAwakeNote = $state("");
+  function toggleKeepAwake(event: Event) {
+    keepAwake = (event.target as HTMLInputElement).checked;
+    keepAwakeNote = writeKeepAwake(keepAwake)
+      ? ""
+      : "El navegador no permite guardar esta preferencia.";
+  }
 
   // «Sonidos de la interfaz» (ADR-024): never while a game runs.
   let uiSound = $state(uiSoundEnabled());
@@ -202,6 +216,11 @@
         display.resolution === defaultDisplay.resolution}>Restablecer</button
     >
   </div>
+  <label class="check"
+    ><input type="checkbox" checked={keepAwake} onchange={toggleKeepAwake} />
+    Mantener la pantalla encendida mientras juegas</label
+  >
+  <p class="hint" aria-live="polite">{keepAwakeNote}</p>
 </Tabs.Content>
 
 <Tabs.Content class="settings-panel" id="sonido" value="sonido">

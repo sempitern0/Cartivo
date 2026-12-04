@@ -540,6 +540,45 @@ test("«Automático» draws a sharp whole multiple and keeps the picture when th
     .toBe(true);
 });
 
+test("the screen stays on while the game runs, and not when turned off", async ({
+  page,
+}) => {
+  // A Screen Wake Lock that records what the page asks for.
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { wakeLog: string[] }).wakeLog = log;
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        async request() {
+          log.push("request");
+          const sentinel = {
+            released: false,
+            async release() {
+              sentinel.released = true;
+              log.push("release");
+            },
+          };
+          return sentinel;
+        },
+      },
+    });
+  });
+  const wakeLog = () =>
+    page.evaluate(() => (window as unknown as { wakeLog: string[] }).wakeLog);
+  await start(page);
+  await expect.poll(wakeLog).toEqual(["request"]);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await expect.poll(wakeLog).toEqual(["request", "release"]);
+  // Turned off in Ajustes: playing again asks for nothing.
+  await page.evaluate(() =>
+    localStorage.setItem("cartivo:keep-awake:v1", "false"),
+  );
+  await page.getByRole("button", { name: "Reanudar juego" }).click();
+  await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
+  await page.waitForTimeout(300);
+  expect(await wakeLog()).toEqual(["request", "release"]);
+});
+
 test("visible NES Start/Select buttons and safe reset preserve the session", async ({
   page,
 }) => {

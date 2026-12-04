@@ -462,6 +462,10 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### Pantalla encendida mientras juegas (ADR-026)
+
+- Mientras un juego corre, la pantalla no se oscurece ni se bloquea (Screen Wake Lock), en cualquier consola; en pausa o al salir se suelta. Se desactiva en Ajustes › Pantalla.
+
 ### Proporción de píxel original
 
 - NES, SNES, Master System y Mega Drive se ven con píxeles de 8:7, como en un televisor NTSC, en lugar de estirar la imagen a 4:3: una línea mide 256 × 8/7 píxeles cuadrados en todos sus modos (8:7 a 5,37 MHz; Mega Drive H40, 32:35 a 6,71 MHz). Fuentes: [nesdev «Overscan»](https://nesdev.org/wiki/Overscan) y [libretro «Correct geometry»](https://forums.libretro.com/t/correct-geometry-aspect-ratio-for-different-systems/1502). Los juegos PAL se muestran con el ancho NTSC.
