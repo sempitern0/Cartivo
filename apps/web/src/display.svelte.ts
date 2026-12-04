@@ -1,6 +1,8 @@
-// Display preferences of the running system (scale, aspect, smoothing),
-// remembered per system on this device.
+// Display preferences of the running system (scale, aspect, smoothing and,
+// for a core that has them, its picture options), remembered per system on
+// this device.
 import {
+  defaultDisplay,
   readDisplay,
   writeDisplay,
   type DisplayPreferences,
@@ -12,36 +14,42 @@ import type {
 import type { RenderChoice } from "../../../packages/runtime/src/render-scale.ts";
 import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
 
-export class DisplaySettings {
-  scale = $state<ScaleMode>("auto");
-  aspect = $state<AspectMode>("corrected");
-  smooth = $state(false);
-  resolution = $state<RenderChoice>("auto");
+export class DisplaySettings implements DisplayPreferences {
+  scale = $state<ScaleMode>(defaultDisplay.scale);
+  aspect = $state<AspectMode>(defaultDisplay.aspect);
+  smooth = $state(defaultDisplay.smooth);
+  resolution = $state<RenderChoice>(defaultDisplay.resolution);
+  dithering = $state(defaultDisplay.dithering);
+  internalScale = $state<1 | 2>(defaultDisplay.internalScale);
   /** Says whether the last change will be remembered. */
   note = $state("");
   #system: SystemInfo;
 
   constructor(system: SystemInfo) {
     this.#system = system;
-    const saved = readDisplay(system.id);
-    this.scale = saved.scale;
-    this.aspect = saved.aspect;
-    this.smooth = saved.smooth;
-    this.resolution = saved.resolution;
+    this.#assign(readDisplay(system.id));
+  }
+
+  #assign(prefs: DisplayPreferences) {
+    this.scale = prefs.scale;
+    this.aspect = prefs.aspect;
+    this.smooth = prefs.smooth;
+    this.resolution = prefs.resolution;
+    this.dithering = prefs.dithering;
+    this.internalScale = prefs.internalScale;
   }
 
   set(patch: Partial<DisplayPreferences>) {
-    const next = {
+    const next: DisplayPreferences = {
       scale: this.scale,
       aspect: this.aspect,
       smooth: this.smooth,
       resolution: this.resolution,
+      dithering: this.dithering,
+      internalScale: this.internalScale,
       ...patch,
     };
-    this.scale = next.scale;
-    this.aspect = next.aspect;
-    this.smooth = next.smooth;
-    this.resolution = next.resolution;
+    this.#assign(next);
     this.note = writeDisplay(this.#system.id, next)
       ? `Se recordará para ${this.#system.name} en este dispositivo.`
       : "Aplicado solo en esta sesión: el navegador no permite guardarlo.";

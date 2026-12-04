@@ -499,3 +499,9 @@
 - **AGENTS.md:** nueva sección «Ciclo de CI» (PR en borrador temprana, `cancel-in-progress`, log del job fallido, Prettier del repo).
 - **docs/ai/CONTEXT.md:** recetas de `detectGame`, `game-name.ts`, reconocimiento y logotipos; trampas nuevas (OPFS en WebKit de Playwright, red de Workers en E2E, `style` tras `{...props}` en Bits UI, `svelte-ignore`, assets incrustados frente a la CSP, `node_modules` traídos de un equipo enlazado).
 - **Plan técnico (revisión 12):** cola reordenada con «PS2 · rendimiento en equipos modestos» primero; tareas hechas fuera de la cola; deuda actualizada.
+
+### PS1: opciones de imagen y prueba de resistencia (ADR-026)
+
+- «Resolución interna ×2» (gpu_neon dibuja el 3D al doble) y «Tramado original» en Opciones y Ajustes › Pantalla; se aplican desde el siguiente fotograma, se recuerdan por consola y sobreviven a un reinicio. Por defecto, la imagen original.
+- `pnpm test:soak`: 10 minutos de la demo de PS1 en el núcleo WASM con memoria estable y audio al ritmo del juego (opcional por su duración; `CARTIVO_SOAK_MINUTES` la acorta o alarga).
+

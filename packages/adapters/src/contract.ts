@@ -2,6 +2,7 @@
 // A core module is registered in registry.ts and checked by
 // tests/core-conformance.test.ts.
 import type { CoreTiming } from "../../media/src/frame-metrics.ts";
+import type { PictureOptions } from "../../media/src/display-preferences.ts";
 import type { InputState } from "../../input/src/nes-input.ts";
 import type { Analog } from "../../input/src/analog.ts";
 import type { DiscImage } from "./disc.ts";
@@ -64,6 +65,11 @@ export interface EmulatorCore {
   snapshot(): Uint8Array;
   /** Restores a snapshot; throws a user-readable error if it does not fit. */
   restore(bytes: Uint8Array): void;
+  /**
+   * Picture options the core can change while it runs (PS1: dithering and
+   * ×2 internal resolution, ADR-026); applied from the next frame.
+   */
+  configure?(options: PictureOptions): void;
   /**
    * Size of the picture the console shows now, for cores whose video mode
    * changes it (Mega Drive H32/H40, SNES hi-res, PAL lines, PS1 modes):

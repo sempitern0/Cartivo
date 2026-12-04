@@ -16,7 +16,33 @@ export type DisplayPreferences = {
   smooth: boolean;
   /** Rendering resolution of a console drawn by the GPU (ADR-023). */
   resolution: RenderChoice;
+} & PictureOptions;
+
+/**
+ * What a core that has them (PS1) draws: its own dithering and its internal
+ * resolution. Optional improvements: the original look by default (ADR-026).
+ */
+export type PictureOptions = {
+  /** The console's own dithering (on: as the original). */
+  dithering: boolean;
+  /** Internal resolution: 1 as the original, 2 for sharper 3D. */
+  internalScale: 1 | 2;
 };
+
+export function isPictureOptions(value: unknown): value is PictureOptions {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.dithering === "boolean" &&
+    (v.internalScale === 1 || v.internalScale === 2)
+  );
+}
+
+/** The picture options of a set of preferences, as a core takes them. */
+export const pictureOptions = ({
+  dithering,
+  internalScale,
+}: PictureOptions): PictureOptions => ({ dithering, internalScale });
 
 export const defaultDisplay: DisplayPreferences = {
   // Physical pixels, whole lines or a sharp full-height picture (ADR-026).
@@ -24,6 +50,8 @@ export const defaultDisplay: DisplayPreferences = {
   aspect: "corrected",
   smooth: false,
   resolution: "auto",
+  dithering: true,
+  internalScale: 1,
 };
 
 const scales: readonly ScaleMode[] = [
@@ -44,7 +72,14 @@ export function parseDisplay(value: unknown): DisplayPreferences | undefined {
   // Added later: preferences saved before it mean «auto».
   const resolution = v.resolution ?? "auto";
   if (!renderChoices.includes(resolution as RenderChoice)) return;
+  // Added later too: the original picture.
+  const picture = {
+    dithering: v.dithering ?? defaultDisplay.dithering,
+    internalScale: v.internalScale ?? defaultDisplay.internalScale,
+  };
+  if (!isPictureOptions(picture)) return;
   return {
+    ...picture,
     scale: v.scale as ScaleMode,
     aspect: v.aspect as AspectMode,
     smooth: v.smooth,

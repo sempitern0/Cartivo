@@ -38,6 +38,7 @@
     "cartivo_set_analog",
     "cartivo_width",
     "cartivo_height",
+    "cartivo_set_option",
     "cartivo_disc_add",
     "cartivo_disc_count",
     "cartivo_disc_index",
@@ -61,7 +62,7 @@
   "files": [
     {
       "path": "dist/pcsx-rearmed.wasm",
-      "sha256": "e8db0051fb116830340221ed92041975d1e31182cb2436a557a7be32528886aa"
+      "sha256": "8e94887fc8882202eb31db2157125a3cade161b956a66e61c2ba3561ac00b28f"
     }
   ]
 }

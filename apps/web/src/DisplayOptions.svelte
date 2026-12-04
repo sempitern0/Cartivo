@@ -2,7 +2,10 @@
   // The display options of one console (scale, aspect, smoothing): in the
   // pause's Opciones and in Ajustes › Pantalla. Values and
   // persistence belong to the caller; this only shows them and reports.
-  import type { DisplayPreferences } from "../../../packages/media/src/display-preferences.ts";
+  import type {
+    DisplayPreferences,
+    PictureOptions,
+  } from "../../../packages/media/src/display-preferences.ts";
   import type {
     AspectMode,
     ScaleMode,
@@ -25,6 +28,7 @@
     name = "display",
     resolution,
     autoScale = 1,
+    picture,
     onchange,
   }: {
     video: VideoDescriptor;
@@ -37,6 +41,8 @@
     resolution?: RenderChoice;
     /** What «Automática» means on this device. */
     autoScale?: number;
+    /** Only for a core whose picture can change (PS1): its options. */
+    picture?: PictureOptions;
     onchange: (patch: Partial<DisplayPreferences>) => void;
   } = $props();
   // A TV console's pixels (8:7) name its look better than its picture's
@@ -142,6 +148,39 @@
         equipo no mantiene la velocidad. Se aplica la próxima vez que abras
         el juego.</span
       >
+    </label>{/if}
+  {#if picture}<label class="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={picture.internalScale === 2}
+        onchange={(e) =>
+          onchange({ internalScale: e.currentTarget.checked ? 2 : 1 })}
+      />
+      <span class="track" aria-hidden="true"></span>
+      <span>
+        <span class="name">Resolución interna ×2</span>
+        <span class="hint"
+          >Dibuja el 3D al doble de resolución: polígonos y texturas más
+          nítidos. Pide más al equipo; desactivado es la imagen original.</span
+        >
+      </span>
+    </label>
+    <label class="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={picture.dithering}
+        onchange={(e) => onchange({ dithering: e.currentTarget.checked })}
+      />
+      <span class="track" aria-hidden="true"></span>
+      <span>
+        <span class="name">Tramado original</span>
+        <span class="hint"
+          >La trama de puntos con la que la consola mezclaba colores.
+          Desactivado da degradados limpios.</span
+        >
+      </span>
     </label>{/if}
   <!-- Polygons are always scaled smoothly: the switch is for pixel art. -->
   {#if video.pixelArt}<label class="switch">

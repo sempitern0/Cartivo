@@ -241,3 +241,29 @@ test("a .chd disc image boots", async ({ page }) => {
   await playing(page, 30);
   await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
 });
+
+test("×2 internal resolution: on from the pause, remembered for the next game", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await playDemo(page, "PlayStation", 30);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-source-width", "320");
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await openOptions(page);
+  const sharp = page.getByRole("switch", { name: /Resolución interna ×2/ });
+  await expect(sharp).not.toBeChecked();
+  await expect(
+    page.getByRole("switch", { name: /Tramado original/ }),
+  ).toBeChecked();
+  await sharp.check();
+  await page.keyboard.press("Escape"); // Opciones → menu
+  await page.getByRole("button", { name: "Reanudar juego" }).click();
+  await expect(canvas).toHaveAttribute("data-source-width", "640");
+  await expect(canvas).toHaveAttribute("data-source-height", "480");
+  await expect.poll(() => shows(page, [255, 255, 255])).toBe(true);
+  // The next game opens with it from its first frame.
+  await page.goto("/");
+  await playDemo(page, "PlayStation", 30);
+  await expect(canvas).toHaveAttribute("data-source-width", "640");
+});

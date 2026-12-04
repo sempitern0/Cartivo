@@ -36,8 +36,10 @@
   import { screenLines, surfaceFor, threadsProblem } from "./surface.ts";
   import {
     firstRenderCeiling,
+    pictureOptions,
     readRenderCeiling,
     writeRenderCeiling,
+    type DisplayPreferences,
   } from "../../../packages/media/src/display-preferences.ts";
   import { renderScale } from "../../../packages/runtime/src/render-scale.ts";
   import { claimPadWhile } from "./pad-navigation.svelte.ts";
@@ -354,6 +356,7 @@
           core: coreChoice,
           canvas,
           scale: canvas ? drawnScale : undefined,
+          picture: system.picture ? pictureOptions(display) : undefined,
         },
         canvas ? [canvas] : [],
       );
@@ -570,6 +573,19 @@
   function tapControl(action: "start" | "select") {
     if (phase !== "running") return;
     controls.tap(action);
+  }
+  /** A display choice; picture options also reach the core (next frame). */
+  async function changeDisplay(patch: Partial<DisplayPreferences>) {
+    display.set(patch);
+    if (!client || !system.picture) return;
+    if (patch.dithering === undefined && patch.internalScale === undefined)
+      return;
+    try {
+      await client.request("picture", { picture: pictureOptions(display) });
+    } catch (error) {
+      problem =
+        error instanceof Error ? error.message : "No se pudo cambiar la imagen";
+    }
   }
   /** Swaps the disc as a player would: the lid opens and closes again. */
   async function changeDisc(index: number) {
@@ -870,6 +886,7 @@
             aspectMode={display.aspect}
             smooth={display.smooth}
             resolution={system.surface ? display.resolution : undefined}
+            picture={system.picture ? pictureOptions(display) : undefined}
             autoScale={renderScale(
               "auto",
               screenLines(),
@@ -886,7 +903,7 @@
             {tapButtons}
             {discs}
             failed={phase === "error"}
-            ondisplay={(patch) => display.set(patch)}
+            ondisplay={changeDisplay}
             onmute={() => sound.toggleMute()}
             onsound={enableSound}
             onfullscreen={toggleFullscreen}

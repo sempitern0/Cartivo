@@ -173,6 +173,7 @@ const exports = [
   "cartivo_set_analog",
   "cartivo_width",
   "cartivo_height",
+  "cartivo_set_option",
   "cartivo_disc_add",
   "cartivo_disc_count",
   "cartivo_disc_index",

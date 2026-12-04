@@ -54,6 +54,11 @@ export type SystemInfo = {
   /** A portable console (the home card's accent says so). */
   handheld?: true;
   /**
+   * The core's picture can change while it plays: dithering and ×2
+   * internal resolution (EmulatorCore.configure, ADR-026).
+   */
+  picture?: true;
+  /**
    * The core draws with WebGL2 on the game canvas, which the page hands to
    * the Worker at load (ADR-017); absent: the core returns RGBA frames.
    */
@@ -262,6 +267,7 @@ export const systems: readonly SystemInfo[] = [
     disc: true,
     maxDiscBytes: MAX_CD_BYTES,
     video: PS1_VIDEO,
+    picture: true,
     // NTSC nominal; the core reports each game's rate (PAL 50 Hz).
     frameRate: 60,
     // Digital pad by position: Cross/Circle on B/A, Square/Triangle on Y/X.
