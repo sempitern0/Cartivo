@@ -246,8 +246,9 @@ test("synthetic gamepad changes real emulated SRAM and disconnect pauses", async
     });
   });
   await start(page);
+  // A is the right face button, by position (ADR-006).
   await page.evaluate(() => {
-    (window as any).nesPad.buttons[0].pressed = true;
+    (window as any).nesPad.buttons[1].pressed = true;
   });
   await page.waitForTimeout(150);
   await page.evaluate(() => {

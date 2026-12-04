@@ -51,7 +51,7 @@ test("the first standard pad is chosen and its loss pauses the game", () => {
   const p = pad(1);
   state.pads = [null, p];
   capture.read();
-  p.buttons[0].pressed = true;
+  p.buttons[1].pressed = true; // east: A (by position)
   let r = capture.read();
   assert.equal(r.connected, true);
   assert.equal(r.status, "Mando conectado");

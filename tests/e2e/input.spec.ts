@@ -87,14 +87,15 @@ test("standard pad, disconnect and reused slot require reactivation", async ({
   await expect(page.getByTestId("input-status")).toContainText(
     "Prueba activa. Usa",
   );
+  // Button 0 is the bottom face button: B, by position.
   await page.evaluate(() => {
     (window as any).testPad.buttons[0].pressed = true;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("APulsado");
+  await expect(page.locator("[data-action=b]")).toHaveText("BPulsado");
   await page.evaluate(() => {
     (window as any).testPad.connected = false;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("ALibre");
+  await expect(page.locator("[data-action=b]")).toHaveText("BLibre");
   await page.evaluate(() => {
     (window as any).testPad.connected = true;
     (window as any).testPad.id = "Replacement";
@@ -110,7 +111,7 @@ test("standard pad, disconnect and reused slot require reactivation", async ({
   await page.evaluate(() => {
     (window as any).testPad.buttons[0].pressed = true;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("APulsado");
+  await expect(page.locator("[data-action=b]")).toHaveText("BPulsado");
 });
 test("manual profile persists and requires explicit restore", async ({
   page,

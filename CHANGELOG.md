@@ -532,4 +532,6 @@
 
 - Nueva entrada «Controles» en la pausa: los botones de esa consola con su tecla y su botón en el mando conectado, rotulado como ese mando (Xbox, PlayStation o Nintendo). «Cambiar controles» abre la página completa; el enlace sale de Opciones.
 - En el móvil, el panel abierto en la pausa ocupa todo el ancho y ya no se corta.
+- El mando estándar va por posición (ADR-006): el botón inferior es B (Cruz en PlayStation, A en N64) y el derecho A (Círculo). Antes, con un mando de PlayStation, ✕ daba Círculo. La interfaz sigue confirmando con el botón inferior.
+- En N64, el panel muestra el stick como stick (teclas de dirección o stick izquierdo) y la cruceta solo en el mando. «Controles» no aparece si el juego no pudo arrancar, y se rotula el mando que juega de verdad, no el primero conectado.
 

@@ -9,6 +9,7 @@
   } from "../../../packages/input/src/preferences.ts";
   import { profiles } from "./profile.svelte.ts";
   import {
+    actionLabels,
     actions,
     defaultKeyboard,
     parseKeyboard,
@@ -36,22 +37,7 @@
   import {
     controlButtons,
   } from "../../../packages/runtime/src/systems.ts";
-  const labels: Record<Action, string> = {
-    up: "Arriba",
-    down: "Abajo",
-    left: "Izquierda",
-    right: "Derecha",
-    a: "A",
-    b: "B",
-    select: "Select",
-    start: "Start",
-    l: "L",
-    r: "R",
-    l2: "L2",
-    r2: "R2",
-    x: "X",
-    y: "Y",
-  };
+  const labels = actionLabels;
   let pads = $state<Pad[]>([]);
   let selected = $state(-1);
   let active = $state(false);

@@ -4,7 +4,8 @@
   // away (Ajustes › Controles). B or Escape go back to the menu.
   import { onMount } from "svelte";
   import { icons } from "./icons.ts";
-  import { pads } from "./pads.svelte.ts";
+  import { padInUse } from "./pads.svelte.ts";
+  import { padName } from "../../../packages/input/src/pad-name.ts";
   import { profiles } from "./profile.svelte.ts";
   import {
     getPadPreference,
@@ -12,6 +13,7 @@
     readKeyboard,
   } from "../../../packages/input/src/preferences.ts";
   import {
+    actionLabels,
     keyLabel,
     standard,
     type Action,
@@ -25,27 +27,19 @@
   let { system, onclose }: { system: SystemInfo; onclose: () => void } =
     $props();
 
-  const names: Partial<Record<Action, string>> = {
-    a: "A",
-    b: "B",
-    x: "X",
-    y: "Y",
-    l: "L",
-    r: "R",
-    l2: "L2",
-    r2: "R2",
-    select: "Select",
-    start: "Start",
-  };
   const keyboard = readKeyboard(profiles.key(KEYBOARD_KEY));
   const preference = getPadPreference();
   /** The pad plays unless Controles set the keyboard alone. */
   const padOn = preference.mode !== "keyboard";
   const profile =
     preference.mode === "pad" ? (preference.profile ?? standard) : standard;
-  const family = $derived(padFamily(pads.id));
+  /** The pad the game reads, not just the first one connected. */
+  const using = $derived(padInUse(preference));
+  const family = $derived(padFamily(using?.id ?? ""));
   const pad = (action: Action) => padButtonLabel(profile[action], family);
   const dpad: Action[] = ["up", "left", "down", "right"];
+  /** N64's stick is its own; elsewhere the left stick doubles as D-pad. */
+  const ownStick = $derived(!!system.analogStick);
 
   let panel = $state.raw<HTMLElement>();
   onMount(() => {
@@ -78,9 +72,9 @@
     >
   </header>
 
-  <p class="device" class:ready={padOn && pads.name}>
+  <p class="device" class:ready={!!using}>
     {@html icons.gamepad}{#if !padOn}Mando desactivado: juegas con el teclado.
-    {:else if pads.name}{pads.name}
+    {:else if using}{padName(using.id)}
     {:else}Pulsa un botón del mando para ver dónde está cada botón en él.{/if}
   </p>
 
@@ -89,29 +83,47 @@
       <tr>
         <th scope="col">Botón</th>
         <th scope="col">Teclado</th>
-        {#if padOn && pads.name}<th scope="col">Mando</th>{/if}
+        {#if using}<th scope="col">Mando</th>{/if}
       </tr>
     </thead>
     <tbody>
+      <!-- N64's stick is its own: the keyboard's direction keys tilt it
+           and only the pad's D-pad is the D-pad (capture.ts). Elsewhere the
+           keys and the left stick both work the D-pad. -->
+      {#if ownStick}
+        <tr>
+          <th scope="row">Stick</th>
+          <td
+            >{#each dpad as action (action)}<kbd
+                >{keyLabel(keyboard[action])}</kbd
+              >{/each}</td
+          >
+          {#if using}<td><kbd>Stick izq.</kbd></td>{/if}
+        </tr>
+      {/if}
       <tr>
         <th scope="row">Cruceta</th>
         <td
-          >{#each dpad as action (action)}<kbd>{keyLabel(keyboard[action])}</kbd
-            >{/each}</td
+          >{#if ownStick}<span class="none">Solo en el mando</span
+            >{:else}{#each dpad as action (action)}<kbd
+                >{keyLabel(keyboard[action])}</kbd
+              >{/each}{/if}</td
         >
-        {#if padOn && pads.name}<td
+        {#if using}<td
             ><kbd
-              >{profile === standard
-                ? "Cruceta o stick izq."
-                : dpad.map(pad).join(" ")}</kbd
+              >{profile !== standard
+                ? dpad.map(pad).join(" ")
+                : ownStick
+                  ? "Cruceta"
+                  : "Cruceta o stick izq."}</kbd
             ></td
           >{/if}
       </tr>
       {#each system.buttons as action (action)}
         <tr>
-          <th scope="row">{system.labels?.[action] ?? names[action]}</th>
+          <th scope="row">{system.labels?.[action] ?? actionLabels[action]}</th>
           <td><kbd>{keyLabel(keyboard[action])}</kbd></td>
-          {#if padOn && pads.name}<td><kbd>{pad(action)}</kbd></td>{/if}
+          {#if using}<td><kbd>{pad(action)}</kbd></td>{/if}
         </tr>
       {/each}
     </tbody>
@@ -170,6 +182,10 @@
     font-size: 14px;
     font-weight: 650;
     text-align: center;
+  }
+  .none {
+    color: var(--muted);
+    font-size: 14px;
   }
   footer {
     margin-top: 18px;

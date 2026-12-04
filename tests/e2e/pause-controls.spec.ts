@@ -58,6 +58,9 @@ test("with a pad, each button shows where it is on that pad", async ({
     .click();
   const panel = controls(page);
   await expect(panel).toContainText("DualSense Wireless Controller");
+  // By position: Cruz is the bottom button, ✕ on this pad.
+  await expect(panel.getByRole("row", { name: /Cruz/ })).toContainText("✕");
+  await expect(panel.getByRole("row", { name: /Círculo/ })).toContainText("○");
   // Positions as the pad prints them: Triangle is the top button, △.
   await expect(panel.getByRole("row", { name: /Triángulo/ })).toContainText(
     "△",
@@ -118,4 +121,70 @@ test("with the pad: Controles from the menu, B back to it, B to the game", async
   await expect(entry).toBeFocused();
   await press(1);
   await playing(page);
+});
+
+test("N64: the stick is its own, not the D-pad", async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = {
+      index: 0,
+      id: "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)",
+      mapping: "standard",
+      connected: true,
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      axes: [0, 0, 0, 0],
+    };
+    Object.defineProperty(navigator, "getGamepads", { value: () => [pad] });
+  });
+  await page.goto("/");
+  await playDemo(page, "N64");
+  await pauseGame(page);
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  const panel = controls(page);
+  await expect(panel.getByRole("row", { name: /^Cruceta/ })).not.toContainText(
+    "stick",
+  );
+  await expect(panel.getByRole("row", { name: /^Stick/ })).toContainText(
+    "Stick izq.",
+  );
+  // N64 A is the bottom button: A on this pad.
+  await expect(panel.getByRole("row", { name: /^A\b/ })).toContainText("A");
+});
+
+test("the pad shown is the one that plays: the first standard pad", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const make = (index: number, id: string, mapping: string) => ({
+      index,
+      id,
+      mapping,
+      connected: true,
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      axes: [0, 0, 0, 0],
+    });
+    const pads = [
+      make(0, "Generic USB Joystick", ""),
+      make(
+        1,
+        "DualSense Wireless Controller (Vendor: 054c Product: 0ce6)",
+        "standard",
+      ),
+    ];
+    Object.defineProperty(navigator, "getGamepads", { value: () => pads });
+  });
+  await page.goto("/");
+  await playDemo(page, "PlayStation");
+  await pauseGame(page);
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  const panel = controls(page);
+  await expect(panel).toContainText("DualSense Wireless Controller");
+  await expect(panel.getByRole("row", { name: /Triángulo/ })).toContainText(
+    "△",
+  );
 });

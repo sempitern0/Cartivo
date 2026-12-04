@@ -19,7 +19,7 @@ const pad = (): Pad => ({
 });
 test("standard input merges keyboard, deadzone and neutralizes opposite directions", () => {
   const p = pad();
-  p.buttons[0].pressed = true;
+  p.buttons[1].pressed = true; // east: A
   p.axes = [0.24, -0.8];
   const state = sample(p, standard, new Set(["KeyK", "ArrowDown"]));
   assert.equal(state.a, true);
@@ -216,4 +216,22 @@ test("profiles saved before L/R existed keep every binding", () => {
     Object.keys(manual).map((k, i) => [k, { kind: "button", index: i }]),
   );
   assert.equal(parseProfile(eight, tiny), undefined);
+});
+
+test("the standard pad goes by position: the bottom face button is the console's bottom one", () => {
+  // As every console's labels assume (systems.ts): Cruz, SNES B, N64 A and
+  // Mega Drive B at the bottom; Círculo / SNES A on the right; Cuadrado / Y on
+  // the left; Triángulo / X on top.
+  const p = pad();
+  const press = (index: number) => {
+    const q = pad();
+    q.buttons[index].pressed = true;
+    return sample(q, standard, new Set());
+  };
+  assert.equal(press(0).b, true);
+  assert.equal(press(0).a, false);
+  assert.equal(press(1).a, true);
+  assert.equal(press(2).y, true);
+  assert.equal(press(3).x, true);
+  assert.equal(sample(p, standard, new Set()).b, false);
 });

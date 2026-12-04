@@ -6,8 +6,8 @@
   // The one pause (ADR-024), the same with mouse, keyboard or pad: a menu at
   // the side of the game, which stays behind, blurred and dimmed, with a
   // faint halo of its console's accent. A modal dialog, so Tab and the pad
-  // stay in it. A section (Partidas, Controles, Opciones) opens beside the menu; B or
-  // Escape closes it, and in the menu they resume the game.
+  // stay in it. A section (Partidas, Controles, Opciones) opens beside the
+  // menu; B or Escape closes it, and in the menu they resume the game.
   let {
     title,
     systemName,
@@ -110,9 +110,7 @@
   });
   function open(entry: "saves" | "options" | "controls") {
     opener = entry;
-    if (entry === "saves") onsaves();
-    else if (entry === "controls") oncontrols();
-    else onoptions();
+    ({ saves: onsaves, controls: oncontrols, options: onoptions })[entry]();
   }
 </script>
 
@@ -153,12 +151,12 @@
             onclick={() => open("saves")}>Cargar partida</button
           >
         {/if}
+        <button
+          data-entry="controls"
+          aria-pressed={view === "controls"}
+          onclick={() => open("controls")}>Controles</button
+        >
       {/if}
-      <button
-        data-entry="controls"
-        aria-pressed={view === "controls"}
-        onclick={() => open("controls")}>Controles</button
-      >
       <button
         data-entry="options"
         aria-pressed={view === "options"}
