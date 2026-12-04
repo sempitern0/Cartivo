@@ -7,7 +7,9 @@
  * - C counts in SRAM; its parity picks the backdrop, blue (even) or green
  *   (odd), so a reopened game shows the stored value;
  * - holding B turns the backdrop red;
- * - A, X, Y and Z paint the sprite yellow, cyan, magenta and orange.
+ * - A, X, Y and Z paint the sprite yellow, cyan, magenta and orange;
+ * - holding Start switches the VDP to H32 (256 pixels wide, else H40, 320);
+ * - the PAL variant uses V30 (240 lines, else 224).
  */
 export function mdControlDemo({ pal = false } = {}): Uint8Array {
   const rom = new Uint8Array(0x10000);
@@ -67,8 +69,19 @@ export function mdControlDemo({ pal = false } = {}): Uint8Array {
   w(0x46fc, 0x2700); // MOVE #$2700,SR: interrupts off
   // VDP: mode 5, H40, display off, planes at $C000/$E000, sprites at $F800.
   for (const reg of [
-    0x8004, 0x8104, 0x8230, 0x8407, 0x857c, 0x8700, 0x8b00, 0x8c81, 0x8d3f,
-    0x8f02, 0x9001, 0x9100, 0x9200,
+    0x8004,
+    pal ? 0x810c : 0x8104,
+    0x8230,
+    0x8407,
+    0x857c,
+    0x8700,
+    0x8b00,
+    0x8c81,
+    0x8d3f,
+    0x8f02,
+    0x9001,
+    0x9100,
+    0x9200,
   ])
     moveW(reg, VDP_CTRL);
   // Clear the 64 KiB of VRAM: tile 0 blank, empty planes.
@@ -87,7 +100,7 @@ export function mdControlDemo({ pal = false } = {}): Uint8Array {
   w(0x41f9);
   l(0xa10003); // LEA $A10003,A0 (pad 1 data)
   w(0x117c, 0x0040, 0x0006); // MOVE.B #$40,6(A0): TH as output
-  moveW(0x8144, VDP_CTRL); // display on
+  moveW(pal ? 0x814c : 0x8144, VDP_CTRL); // display on (V30 for PAL)
 
   label("main");
   label("leaveVblank");
@@ -137,6 +150,15 @@ export function mdControlDemo({ pal = false } = {}): Uint8Array {
   w(0x5239);
   l(SRAM); // ADDQ.B #1,SRAM
   label("same");
+
+  // Width: H32 while Start is held (D2 bit 5), else H40.
+  ifPressed(2, 5, "noStart", () => {
+    moveW(0x8c00, VDP_CTRL);
+    branchWord(0x6000, "widthDone");
+  });
+  label("noStart");
+  moveW(0x8c81, VDP_CTRL);
+  label("widthDone");
 
   // Backdrop (CRAM 0): red while B is held, else the counter's parity.
   ifPressed(1, 4, "notB", () => {

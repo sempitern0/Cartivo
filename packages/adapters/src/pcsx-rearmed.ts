@@ -34,8 +34,11 @@ export const providePcsxBinary = (bytes: Uint8Array) => loader.provide(bytes);
 /** Compiles the wasm once per Worker (lazy: only when a PS1 game starts). */
 export const preparePcsx = () => loader.prepare();
 
-/** Every PlayStation mode is scaled by the bridge to this 4:3 frame. */
-export const PS1_FRAME = { width: 640, height: 480 } as const;
+/**
+ * The largest PlayStation picture (640 wide, PAL interlaced 512 lines); the
+ * bridge sends each display mode at its own size (cartivo_width/height).
+ */
+export const PS1_FRAME = { width: 640, height: 512 } as const;
 
 export class PcsxRearmedAdapter extends BridgeCore<PcsxBridge> {
   /** The other discs of an .m3u, added after the first one boots. */

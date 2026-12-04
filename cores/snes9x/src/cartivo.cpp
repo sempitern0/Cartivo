@@ -13,14 +13,17 @@
 #include <string.h>
 #include "libretro.h"
 
-#define WIDTH 256
-#define HEIGHT 224
+/* The largest picture: hi-res (512 wide) and interlaced PAL (478 lines). */
+#define MAX_WIDTH 512
+#define MAX_HEIGHT 478
 #define IN_RATE 32040
 #define OUT_RATE 48000
 #define MAX_SAMPLES OUT_RATE
 
 struct cartivo_t {
-    uint32_t pixels[WIDTH * HEIGHT];
+    uint32_t pixels[MAX_WIDTH * MAX_HEIGHT];
+    /* The picture as the console shows it now (cartivo_width/height). */
+    unsigned width, height;
     float audio[MAX_SAMPLES];
     unsigned samples;
     /* Linear resampler 32040 → 48000 Hz (mono). */
@@ -49,8 +52,18 @@ static bool environment(unsigned cmd, void *data)
         /* Snes9x calls the logger without checking it: always provide one. */
         ((struct retro_log_callback *)data)->log = quiet;
         return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE: {
+        /* Overscan "auto": 239 lines when the game asks for them (PAL and
+         * NTSC overscan), 224 otherwise. The core's default crops to 224. */
+        struct retro_variable *var = (struct retro_variable *)data;
+        if (var->key && !strcmp(var->key, "snes9x_overscan")) {
+            var->value = "auto";
+            return true;
+        }
+        return false;
+    }
     default:
-        /* No variables, directories, messages or rumble: defaults apply. */
+        /* No other variables, directories, messages or rumble: defaults. */
         return false;
     }
 }
@@ -64,28 +77,20 @@ static unsigned to_rgba(uint16_t p)
     return 0xFF000000u | (b << 16) | (g << 8) | r; /* RGBA in memory order */
 }
 
-/* Normalises every SNES mode to 256×224: hi-res columns are averaged in
- * pairs, interlaced fields keep every other line. */
+/* Every SNES mode at its own size, pixel for pixel: 256 or 512 (hi-res)
+ * wide, 224 or 239 (PAL overscan) lines, doubled when interlaced. The host
+ * shows each one in 4:3, as a TV did. */
 static void video(const void *data, unsigned width, unsigned height, size_t pitch)
 {
-    if (!data || !current) return; /* frame skipped */
-    const unsigned xs = width >= 512 ? 2 : 1, ys = height >= 448 ? 2 : 1;
-    const unsigned rows = height / ys < HEIGHT ? height / ys : HEIGHT;
-    for (unsigned y = 0; y < HEIGHT; y++) {
-        uint32_t *out = current->pixels + y * WIDTH;
-        if (y >= rows) {
-            for (unsigned x = 0; x < WIDTH; x++) out[x] = 0xFF000000u;
-            continue;
-        }
-        const uint16_t *in = (const uint16_t *)((const uint8_t *)data + y * ys * pitch);
-        for (unsigned x = 0; x < WIDTH; x++) {
-            if (xs == 1) {
-                out[x] = to_rgba(in[x]);
-                continue;
-            }
-            unsigned a = to_rgba(in[x * 2]), b = to_rgba(in[x * 2 + 1]);
-            out[x] = 0xFF000000u | ((((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1)) & 0xFFFFFF);
-        }
+    if (!data || !current || !width || !height) return; /* frame skipped */
+    const unsigned w = width < MAX_WIDTH ? width : MAX_WIDTH;
+    const unsigned h = height < MAX_HEIGHT ? height : MAX_HEIGHT;
+    current->width = w;
+    current->height = h;
+    for (unsigned y = 0; y < h; y++) {
+        uint32_t *out = current->pixels + y * w;
+        const uint16_t *in = (const uint16_t *)((const uint8_t *)data + y * pitch);
+        for (unsigned x = 0; x < w; x++) out[x] = to_rgba(in[x]);
     }
 }
 
@@ -130,6 +135,8 @@ cartivo_t *cartivo_create(const uint8_t *rom, size_t rom_len)
     if (current) return NULL; /* one game per instance */
     cartivo_t *c = (cartivo_t *)calloc(1, sizeof(cartivo_t));
     if (!c) return NULL;
+    c->width = 256; /* until the first frame tells the mode */
+    c->height = 224;
     c->rom = (uint8_t *)malloc(rom_len);
     if (!c->rom) {
         free(c);
@@ -200,6 +207,9 @@ unsigned cartivo_frames(cartivo_t *c, unsigned count)
 }
 
 uint32_t *cartivo_pixels(cartivo_t *c) { return c->pixels; }
+/* The current picture's size: cartivo_pixels holds width × height. */
+unsigned cartivo_width(cartivo_t *c) { return c->width; }
+unsigned cartivo_height(cartivo_t *c) { return c->height; }
 float *cartivo_audio(cartivo_t *c) { return c->audio; }
 
 size_t cartivo_state_size(cartivo_t *c)

@@ -97,12 +97,16 @@ for (const module of framebufferModules) {
     );
     await module.prepare();
     const core = bootDemo(module);
-    const { width, height } = module.video;
+    // The picture's size now; a core whose mode changes it stays within
+    // the module's (EmulatorCore.video).
+    const size = () => core.video ?? module.video;
 
     // Boots (Game Boy Color's boot ROM takes about 4 s) and presents
     // frames of the declared size.
     let frame = core.advance(3);
     for (let i = 0; i < 99; i++) frame = core.advance(3);
+    const { width, height } = size();
+    assert.ok(width <= module.video.width && height <= module.video.height);
     assert.equal(frame.pixels!.length, width * height * 4);
     assert.ok(new Set(new Uint32Array(frame.pixels!.buffer)).size >= 2);
     assert.equal(frame.frames, core.frames);
@@ -117,7 +121,7 @@ for (const module of framebufferModules) {
       for (const v of frame.audio) assert.ok(Number.isFinite(v));
     }
     assert.notEqual(hash(frame.pixels!), before);
-    assert.equal(core.lastFrame().length, width * height * 4);
+    assert.equal(core.lastFrame().length, size().width * size().height * 4);
 
     // Battery RAM has the size the core reports for this cartridge.
     assert.ok(Number.isInteger(core.saveBytes) && core.saveBytes >= 0);

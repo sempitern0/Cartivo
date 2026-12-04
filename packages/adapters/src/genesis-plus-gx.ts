@@ -29,8 +29,10 @@ export const provideGenesisBinary = (bytes: Uint8Array) =>
 export const prepareGenesis = () => loader.prepare();
 
 const systems = {
-  md: { id: 0, width: 320, height: 224, validate: validateMdRom },
-  sms: { id: 1, width: 256, height: 192, validate: validateSmsRom },
+  // The largest picture of each (PAL V30, extended SMS modes); the bridge
+  // reports the current one (cartivo_width/height).
+  md: { id: 0, width: 320, height: 240, validate: validateMdRom },
+  sms: { id: 1, width: 256, height: 240, validate: validateSmsRom },
 } as const;
 
 export class GenesisPlusGxAdapter extends BridgeCore<GenesisBridge> {

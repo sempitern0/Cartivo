@@ -39,8 +39,15 @@ test("every core the UI offers exists in the worker registry", () => {
       );
       assert.ok(module, `${s.id}/${core.id} registered`);
       assert.equal(module!.version, core.version, `${s.id}/${core.id} version`);
-      assert.equal(module!.video.width, s.video.sourceWidth);
-      assert.equal(module!.video.height, s.video.sourceHeight);
+      // A console whose mode changes the picture starts at its usual size,
+      // within the largest one the core can send (EmulatorCore.video).
+      if (s.video.dynamicResolution) {
+        assert.ok(module!.video.width >= s.video.sourceWidth, s.id);
+        assert.ok(module!.video.height >= s.video.sourceHeight, s.id);
+      } else {
+        assert.equal(module!.video.width, s.video.sourceWidth);
+        assert.equal(module!.video.height, s.video.sourceHeight);
+      }
       if (s.demo) assert.ok(module!.demo, `${s.id}/${core.id} demo`);
     }
   }

@@ -16,8 +16,9 @@
 
 #define OUT_RATE 48000
 #define MAX_SAMPLES OUT_RATE
+/* The largest picture: Mega Drive H40 (320) and PAL V30 (240 lines). */
 #define MAX_WIDTH 320
-#define MAX_HEIGHT 224
+#define MAX_HEIGHT 240
 /* Fixed battery buffer: Genesis Plus GX maps cartridge RAM inside it. */
 #define SAVE_BYTES 0x10000
 
@@ -27,6 +28,7 @@ typedef struct {
     uint32_t pixels[MAX_WIDTH * MAX_HEIGHT];
     float audio[MAX_SAMPLES];
     unsigned samples;
+    /* The picture as the console shows it now (cartivo_width/height). */
     unsigned width, height;
     /* Linear resampler from the core's rate to 48000 Hz (mono). */
     double step, position;
@@ -64,22 +66,23 @@ static unsigned to_rgba(uint16_t p)
     return 0xFF000000u | (b << 16) | (g << 8) | r; /* RGBA in memory order */
 }
 
-/* Normalises every video mode to the system's fixed size: Mega Drive H32
- * (256 px) is stretched to 320, extra lines (PAL, extended SMS modes) are
- * cropped around the centre. */
+/* Every video mode at its own size, pixel for pixel: Mega Drive H32 (256)
+ * or H40 (320) wide, 224 or 240 (PAL V30) lines; Master System 192, 224 or
+ * 240 lines. The host shows each one in 4:3, as a TV did. A picture larger
+ * than the buffer (never with the core's default, no overscan) keeps its
+ * centre. */
 static void video(const void *data, unsigned width, unsigned height, size_t pitch)
 {
     if (!data || !current || !width || !height) return; /* frame skipped */
-    const unsigned w = current->width, h = current->height;
-    const unsigned top = height > h ? (height - h) / 2 : 0;
+    const unsigned w = width < MAX_WIDTH ? width : MAX_WIDTH;
+    const unsigned h = height < MAX_HEIGHT ? height : MAX_HEIGHT;
+    const unsigned left = (width - w) / 2, top = (height - h) / 2;
+    current->width = w;
+    current->height = h;
     for (unsigned y = 0; y < h; y++) {
         uint32_t *out = current->pixels + y * w;
-        if (y + top >= height) {
-            for (unsigned x = 0; x < w; x++) out[x] = 0xFF000000u;
-            continue;
-        }
-        const uint16_t *in = (const uint16_t *)((const uint8_t *)data + (y + top) * pitch);
-        for (unsigned x = 0; x < w; x++) out[x] = to_rgba(in[x * width / w]);
+        const uint16_t *in = (const uint16_t *)((const uint8_t *)data + (y + top) * pitch) + left;
+        for (unsigned x = 0; x < w; x++) out[x] = to_rgba(in[x]);
     }
 }
 
@@ -201,6 +204,9 @@ unsigned cartivo_frames(cartivo_t *c, unsigned count)
 }
 
 uint32_t *cartivo_pixels(cartivo_t *c) { return c->pixels; }
+/* The current picture's size: cartivo_pixels holds width × height. */
+unsigned cartivo_width(cartivo_t *c) { return c->width; }
+unsigned cartivo_height(cartivo_t *c) { return c->height; }
 float *cartivo_audio(cartivo_t *c) { return c->audio; }
 
 size_t cartivo_state_size(cartivo_t *c)

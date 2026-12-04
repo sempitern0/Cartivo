@@ -6,7 +6,9 @@
  * - A increments battery RAM ($70:0000); its parity picks the backdrop,
  *   blue (even) or green (odd), so a reopened game shows the stored value;
  * - holding B turns the backdrop red;
- * - X, Y, L and R paint the sprite yellow, cyan, magenta and orange.
+ * - X, Y, L and R paint the sprite yellow, cyan, magenta and orange;
+ * - holding Start selects BG mode 5, hi-res (512 pixels wide, else 256);
+ * - the PAL variant turns on overscan (239 lines, else 224).
  */
 export function snesControlDemo({ pal = false } = {}): Uint8Array {
   const rom = new Uint8Array(0x8000);
@@ -109,6 +111,10 @@ export function snesControlDemo({ pal = false } = {}): Uint8Array {
   sta(0x4200); // automatic joypad read
   lda(0x0f);
   sta(0x2100); // screen on, full brightness
+  if (pal) {
+    lda(0x04);
+    sta(0x2133); // SETINI: overscan, 239 lines
+  }
 
   label("main");
   label("leaveVblank");
@@ -148,6 +154,16 @@ export function snesControlDemo({ pal = false } = {}): Uint8Array {
   label("noPress");
   ldaDp(0x05);
   staDp(0x02);
+
+  // Width: BG mode 5 (hi-res) while Start is held, else mode 0.
+  ifButton(0x03, 0x10, "noStart", () => {
+    lda(0x05);
+    sta(0x2105);
+    branch(0x80, "widthDone");
+  });
+  label("noStart");
+  stz(0x2105);
+  label("widthDone");
 
   // Backdrop (CGRAM 0): red while B is held, else the counter's parity.
   stz(0x2121);

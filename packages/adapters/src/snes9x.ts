@@ -32,8 +32,10 @@ export class Snes9xAdapter extends BridgeCore<Snes9xBridge> {
       loader.module(),
       {
         name: "Snes9x",
-        width: 256,
-        height: 224,
+        // The largest picture (hi-res, interlaced PAL); the bridge reports
+        // the current one (cartivo_width/height).
+        width: 512,
+        height: 478,
         bits: libretroInputBits,
         create: (wasm, pointer, length) => wasm.cartivo_create(pointer, length),
         // Snes9x sizes battery RAM from the header; 0 means none.

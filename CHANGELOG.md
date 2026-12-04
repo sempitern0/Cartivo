@@ -462,6 +462,11 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### Resolución nativa por consola
+
+- Mega Drive, Master System, SNES y PS1 envían cada modo de vídeo a su tamaño real, en lugar de estirarlo o recortarlo: H32 a 256 de ancho, PAL V30 y overscan PAL completos, alta resolución de SNES a 512 y los modos de PS1 sin estirar a 640×480. Se siguen viendo a 4:3.
+- Los fotogramas llevan su tamaño (`EmulatorCore.video`, `cartivo_width`/`cartivo_height`); el lienzo y las miniaturas lo siguen.
+
 ### PS2: memory card (ADR-022)
 
 - Lo que un juego guarda en su memory card ya no se pierde al salir: se guarda como la batería de las demás consolas, una tarjeta por juego.

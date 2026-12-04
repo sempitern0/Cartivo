@@ -19,7 +19,7 @@ provideSnes9xBinary(
 );
 
 const FIXTURE_SHA256 =
-  "f173f52b44b65eeccc5880c41376ee6eb90534aed8456bd4b6a74a20022709d1";
+  "0749154ffb6cfd7699dd573588f278dd16cbf158e5ee72cbe3a7755827afcda7";
 
 /** Header byte at LoROM offset $7FC0 + `at`, with a valid checksum pair. */
 function patched(changes: Record<number, number>) {
@@ -147,4 +147,26 @@ test("Snes9x runs the fixture: D-pad, A with battery RAM, B, X/Y/L/R", async () 
   const ms = (performance.now() - t) / 300;
   console.log(`Snes9x WASM en Node: ${ms.toFixed(2)} ms/frame`);
   again.dispose();
+});
+
+test("SNES modes come at their own size: hi-res 512 and PAL overscan", async () => {
+  await prepareSnes9x();
+  const core = new Snes9xAdapter(snesControlDemo());
+  for (let i = 0; i < 20; i++) core.advance(3);
+  assert.deepEqual(core.video, { width: 256, height: 224 });
+  // Holding Start selects mode 5: every column kept, none averaged away.
+  core.input({ ...neutral(), start: true });
+  let frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 512, height: 224 }, "hi-res");
+  assert.equal(frame.pixels.length, 512 * 224 * 4);
+  core.input(neutral());
+  core.advance(3);
+  assert.deepEqual(core.video, { width: 256, height: 224 }, "back to 256");
+  core.dispose();
+  // PAL with overscan: 239 lines, the bottom 15 no longer cropped.
+  const pal = new Snes9xAdapter(snesControlDemo({ pal: true }));
+  for (let i = 0; i < 20; i++) frame = pal.advance(3);
+  assert.deepEqual(pal.video, { width: 256, height: 239 }, "PAL overscan");
+  assert.equal(frame.pixels.length, 256 * 239 * 4);
+  pal.dispose();
 });

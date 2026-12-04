@@ -64,6 +64,13 @@ export interface EmulatorCore {
   snapshot(): Uint8Array;
   /** Restores a snapshot; throws a user-readable error if it does not fit. */
   restore(bytes: Uint8Array): void;
+  /**
+   * Size of the picture the console shows now, for cores whose video mode
+   * changes it (Mega Drive H32/H40, SNES hi-res, PAL lines, PS1 modes):
+   * within the module's `video`, which is then the largest. Frames and
+   * lastFrame() have this size. Cores of a fixed size leave it out.
+   */
+  readonly video?: { width: number; height: number };
   /** Copy of the last presented frame (empty before any frame); a core
    * that draws on its own surface reads it back on demand. */
   lastFrame(): Uint8ClampedArray;
@@ -91,6 +98,7 @@ type ModuleInfo = {
   id: string;
   /** Exact version: snapshots of another version are not loaded. */
   version: string;
+  /** The picture's size; for a core with `EmulatorCore.video`, the largest. */
   video: { width: number; height: number };
   /** One-time async setup (e.g. instantiate wasm). */
   prepare(): Promise<void>;

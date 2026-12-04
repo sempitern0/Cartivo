@@ -23,8 +23,9 @@
 #define MAX_SAMPLES OUT_RATE
 /* Every PlayStation mode (256–640 × 240/480, PAL 256/512 lines) is shown at
  * 4:3, so frames are scaled to one fixed size that keeps hi-res detail. */
-#define WIDTH 640
-#define HEIGHT 480
+/* The largest picture: 640 wide, 512 lines (PAL interlaced). */
+#define MAX_WIDTH 640
+#define MAX_HEIGHT 512
 
 /* Host imports (packages/adapters/src/disc.ts). Offsets and sizes travel as
  * doubles so discs past 2 GiB never wrap. */
@@ -35,7 +36,9 @@ HOST(cartivo_vfs_read) double cartivo_vfs_read(int handle, double offset, void *
 HOST(cartivo_vfs_close) int cartivo_vfs_close(int handle);
 
 typedef struct {
-    uint32_t pixels[WIDTH * HEIGHT];
+    uint32_t pixels[MAX_WIDTH * MAX_HEIGHT];
+    /* The picture as the console shows it now (cartivo_width/height). */
+    unsigned width, height;
     float audio[MAX_SAMPLES];
     unsigned samples;
     /* Linear resampler from the core's rate to 48000 Hz (mono). */
@@ -215,15 +218,21 @@ static bool environment(unsigned cmd, void *data)
     }
 }
 
-/* XRGB8888 scaled (nearest) to the fixed 640 × 480, as RGBA in memory. */
+/* Every display mode at its own size, pixel for pixel (256, 320, 368, 512
+ * or 640 wide; 240 or 480 lines, PAL 256 or 512), XRGB8888 as RGBA in
+ * memory. The host shows each one in 4:3, as a TV did. */
 static void video(const void *data, unsigned width, unsigned height, size_t pitch)
 {
     if (!data || !current || !width || !height) return; /* frame duplicated */
-    for (unsigned y = 0; y < HEIGHT; y++) {
-        const uint32_t *in = (const uint32_t *)((const uint8_t *)data + (y * height / HEIGHT) * pitch);
-        uint32_t *out = current->pixels + y * WIDTH;
-        for (unsigned x = 0; x < WIDTH; x++) {
-            const uint32_t p = in[x * width / WIDTH];
+    const unsigned w = width < MAX_WIDTH ? width : MAX_WIDTH;
+    const unsigned h = height < MAX_HEIGHT ? height : MAX_HEIGHT;
+    current->width = w;
+    current->height = h;
+    for (unsigned y = 0; y < h; y++) {
+        const uint32_t *in = (const uint32_t *)((const uint8_t *)data + y * pitch);
+        uint32_t *out = current->pixels + y * w;
+        for (unsigned x = 0; x < w; x++) {
+            const uint32_t p = in[x];
             out[x] = 0xFF000000u | ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF);
         }
     }
@@ -286,6 +295,8 @@ cartivo_t *cartivo_create(const char *path, size_t length)
     }
     memcpy(name, path, length);
     name[length] = 0;
+    c->width = 320; /* until the first frame tells the mode */
+    c->height = 240;
     current = c;
     retro_set_environment(environment);
     retro_set_video_refresh(video);
@@ -404,6 +415,9 @@ unsigned cartivo_frames(cartivo_t *c, unsigned count)
 }
 
 uint32_t *cartivo_pixels(cartivo_t *c) { return c->pixels; }
+/* The current picture's size: cartivo_pixels holds width × height. */
+unsigned cartivo_width(cartivo_t *c) { return c->width; }
+unsigned cartivo_height(cartivo_t *c) { return c->height; }
 float *cartivo_audio(cartivo_t *c) { return c->audio; }
 
 size_t cartivo_state_size(cartivo_t *c)

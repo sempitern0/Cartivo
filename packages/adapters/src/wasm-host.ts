@@ -35,6 +35,12 @@ export type Bridge = {
   cartivo_load_state(core: Pointer, data: Pointer, length: number): number;
   /** Libretro bridges: the game's own rate (PAL or NTSC, from its header). */
   cartivo_frame_rate?(core: Pointer): number;
+  /**
+   * Bridges whose video mode changes the picture: its current size, within
+   * BridgeOptions' width × height (cartivo_pixels holds that many rows).
+   */
+  cartivo_width?(core: Pointer): number;
+  cartivo_height?(core: Pointer): number;
 };
 
 const MAX_AUDIO = 48000;
@@ -243,6 +249,7 @@ function hostImports(
 
 export type BridgeOptions<T extends Bridge> = {
   name: string;
+  /** The picture's size; the largest one for a bridge with cartivo_width. */
   width: number;
   height: number;
   /** Packs Cartivo's buttons in the order the bridge expects. */
@@ -390,9 +397,31 @@ export class BridgeCore<T extends Bridge> implements EmulatorCore {
     );
   }
 
-  /** Copy of the last presented frame (RGBA). */
+  /** The picture's current size, for a bridge that reports it. */
+  get video(): { width: number; height: number } | undefined {
+    const { cartivo_width, cartivo_height } = this.#wasm;
+    if (!cartivo_width || !cartivo_height) return undefined;
+    const core = this.#live();
+    const width = cartivo_width(core);
+    const height = cartivo_height(core);
+    // A bridge reporting more than its buffer holds is a bug: never read past it.
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width < 1 ||
+      height < 1 ||
+      width > this.#options.width ||
+      height > this.#options.height
+    )
+      throw Error(
+        `El núcleo ${this.#options.name} informa un tamaño de imagen imposible.`,
+      );
+    return { width, height };
+  }
+
+  /** Copy of the last presented frame (RGBA), at its current size. */
   lastFrame(): Uint8ClampedArray {
-    const { width, height } = this.#options;
+    const { width, height } = this.video ?? this.#options;
     return new Uint8ClampedArray(
       this.#wasm.memory.buffer,
       this.#wasm.cartivo_pixels(this.#live()),

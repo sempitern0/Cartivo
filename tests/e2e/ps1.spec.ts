@@ -23,8 +23,9 @@ const shows = (page: Page, rgb: readonly number[]) =>
   }, rgb);
 
 async function demoExe() {
-  const { ps1ControlDemo } =
-    await import("../../packages/fixtures/src/ps1-control-demo.ts");
+  const { ps1ControlDemo } = await import(
+    "../../packages/fixtures/src/ps1-control-demo.ts"
+  );
   return Buffer.from(ps1ControlDemo());
 }
 
@@ -36,8 +37,9 @@ test("PlayStation demo: the HLE BIOS boots it and the pad recolours it", async (
   await page.goto("/");
   await playDemo(page, "PlayStation", 30);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "640");
-  await expect(canvas).toHaveAttribute("height", "480");
+  // The demo's own mode, 320 × 240, not stretched to a fixed frame.
+  await expect(canvas).toHaveAttribute("width", "320");
+  await expect(canvas).toHaveAttribute("height", "240");
   await expect.poll(() => shows(page, [255, 255, 255])).toBe(true);
   // Cross = K (B position), Circle = L (A position), Start = Enter.
   for (const [key, rgb] of [
@@ -104,8 +106,9 @@ test("files opened together: the program boots with an unrelated file", async ({
 test("a .cue opened alone asks for its tracks, then the disc boots", async ({
   page,
 }) => {
-  const { ps1DiscDemo } =
-    await import("../../packages/fixtures/src/ps1-disc-demo.ts");
+  const { ps1DiscDemo } = await import(
+    "../../packages/fixtures/src/ps1-disc-demo.ts"
+  );
   const { cue, bin } = ps1DiscDemo();
   await page.goto("/");
   let chooser = page.waitForEvent("filechooser");
@@ -162,8 +165,9 @@ test("Controles names the PlayStation buttons", async ({ page }) => {
 test("an .m3u game: disc 1 boots, the tray swaps to disc 2 and a reset boots it", async ({
   page,
 }) => {
-  const { ps1TwoDiscDemo } =
-    await import("../../packages/fixtures/src/ps1-disc-demo.ts");
+  const { ps1TwoDiscDemo } = await import(
+    "../../packages/fixtures/src/ps1-disc-demo.ts"
+  );
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Añadir juego" }).click();
@@ -216,8 +220,9 @@ test("an .m3u game: disc 1 boots, the tray swaps to disc 2 and a reset boots it"
 });
 
 test("a .chd disc image boots", async ({ page }) => {
-  const { ps1DiscChd } =
-    await import("../../packages/fixtures/src/ps1-disc-demo.ts");
+  const { ps1DiscChd } = await import(
+    "../../packages/fixtures/src/ps1-disc-demo.ts"
+  );
   await page.goto("/");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Añadir juego" }).click();

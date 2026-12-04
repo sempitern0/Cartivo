@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
-  PS1_FRAME,
   PcsxRearmedAdapter,
   preparePcsx,
   providePcsxBinary,
@@ -35,18 +34,15 @@ const demoDisc = () =>
 test("the fixture is a stable PS-EXE", () => {
   assert.equal(
     createHash("sha256").update(exe).digest("hex"),
-    "2ec37a8d0e7b68d644b5efc4e131bd7f3c413cdb1ca85640893be1aa89a617b3",
+    "ea036d97a786dbbaab466462f4ca515fb5ca2fa2b8db417201a3a0318404d60b",
   );
   assert.equal(new TextDecoder().decode(exe.subarray(0, 8)), "PS-X EXE");
   assert.equal(exe.length % 2048, 0);
 });
 
-/** Colour at (x, y) of the 320×240 picture, as 0xRRGGBB. */
-function pixel(frame: Uint8ClampedArray, x: number, y: number) {
-  const { width, height } = PS1_FRAME;
-  const at =
-    (Math.floor((y * height) / 240) * width + Math.floor((x * width) / 320)) *
-    4;
+/** Colour at (x, y) of a picture `width` pixels wide, as 0xRRGGBB. */
+function pixel(frame: Uint8ClampedArray, x: number, y: number, width = 320) {
+  const at = (y * width + x) * 4;
   return (frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2];
 }
 
@@ -89,7 +85,7 @@ test("a CD image boots from its .cue with the track, or from the .bin alone", as
   // 24 raw MODE2/2352 sectors: ISO 9660 volume, SYSTEM.CNF and PSX.EXE.
   assert.equal(
     createHash("sha256").update(bin).digest("hex"),
-    "70b0fe391f54d20a418368dbc2c59c10844af7a90d0e0b008a6042f19ae13ebc",
+    "8a02c389d29b20e90eb6ea6065fefceee2e1a553290ea5e29acc6e7a314f6b1e",
   );
   const sheet = new File([cue], "Cartivo Demo.cue");
   const track = new File([bin as BlobPart], "Cartivo Demo (Track 1).bin");
@@ -168,5 +164,22 @@ test("a CHD image boots like its .cue", async () => {
     new DiscImage([part], part, (_, start, end) => chd.slice(start, end)),
   );
   assert.equal(idleColour(core), 0x212163);
+  core.dispose();
+});
+
+test("display modes come at their own size: 320 and 256 wide, not stretched", async () => {
+  await preparePcsx();
+  const core = new PcsxRearmedAdapter(demoDisc());
+  let frame = core.advance(3);
+  for (let i = 0; i < 9; i++) frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 320, height: 240 });
+  assert.equal(frame.pixels.length, 320 * 240 * 4);
+  // Holding Triangle sets the 256-pixel mode; the square keeps its 32 pixels.
+  core.input({ ...neutral(), x: true });
+  for (let i = 0; i < 10; i++) frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 256, height: 240 });
+  assert.equal(frame.pixels.length, 256 * 240 * 4);
+  assert.equal(pixel(frame.pixels, 30, 30, 256), 0xffffff);
+  assert.equal(pixel(frame.pixels, 50, 30, 256), 0x212163);
   core.dispose();
 });
