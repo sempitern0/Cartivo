@@ -734,31 +734,3 @@ test(
     expect(errors).toEqual([]);
   },
 );
-
-test("a console's «Añadir» still detects the console: a Game Boy game lands in its own row", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await open(page);
-  await running(page);
-  await exit(page);
-  const { gbControlDemo } = await import(
-    "../../packages/fixtures/src/gb-control-demo.ts"
-  );
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Añadir un juego de NES" }).click();
-  await (
-    await chooser
-  ).setFiles({
-    name: "Aventura.gb",
-    mimeType: "application/octet-stream",
-    buffer: Buffer.from(gbControlDemo()),
-  });
-  await running(page);
-  await exit(page);
-  await expect(
-    page
-      .getByRole("region", { name: "Game Boy", exact: true })
-      .getByRole("button", { name: /Aventura\.gb/ }),
-  ).toBeVisible();
-});

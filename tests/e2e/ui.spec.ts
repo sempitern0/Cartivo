@@ -46,7 +46,7 @@ test("the start is the library and Ajustes opens controls", async ({
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeAttached();
   // No consoles to choose first (ADR-024): an empty library asks for a game.
   await expect(
-    page.getByRole("button", { name: "Añade tu primer juego" }),
+    page.getByRole("button", { name: /Arrastra tu juego aquí/ }),
   ).toBeVisible();
   await expect(page.getByRole("list", { name: "Consolas" })).toHaveCount(0);
   await page.screenshot({
@@ -93,7 +93,7 @@ test("a file dropped on the start opens with its console", async ({ page }) => {
     return data;
   }, bytes);
   await start.dispatchEvent("dragover", { dataTransfer: transfer });
-  await expect(start).toHaveClass(/\bdragging\b/);
+  await expect(page.getByText("Suelta para jugar")).toBeVisible();
   await start.dispatchEvent("drop", { dataTransfer: transfer });
   await playing(page);
   await expect(

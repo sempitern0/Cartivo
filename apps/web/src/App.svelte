@@ -258,14 +258,21 @@
   function dragOver(e: DragEvent) {
     if (!hasFiles(e)) return;
     e.preventDefault();
-    dragging = !game && page === "inicio";
+    // Who plays is chosen first: a ROM dropped on «¿Quién juega?» waits.
+    dragging = !game && !!profiles.active;
   }
   function drop(e: DragEvent) {
     dragging = false;
     if (!hasFiles(e) || e.defaultPrevented) return;
     e.preventDefault();
     const files = Array.from(e.dataTransfer?.files ?? []);
-    if (files.length && page === "inicio") void openFiles(files);
+    if (!files.length || game || !profiles.active) return;
+    // Its errors are said on Inicio, where the game would have started.
+    if (page !== "inicio") {
+      history.pushState(null, "", home);
+      void showPage();
+    }
+    void openFiles(files);
   }
   /**
    * `#demo/<console>` starts that console's original demo ROM. The demos left
@@ -280,13 +287,6 @@
     return true;
   }
   let pageHeading = $state.raw<HTMLHeadingElement>();
-  /** «Buscar» opens Juegos with its search field focused. */
-  let searchNext = false;
-  function search() {
-    searchNext = true;
-    if (location.hash === "#juegos") void showPage();
-    else location.hash = "#juegos";
-  }
   async function showPage() {
     if (startDemoFromHash()) {
       page = "inicio";
@@ -295,12 +295,7 @@
     page = pageFromHash(location.hash);
     settingsTab = tabFromHash(location.hash);
     await tick();
-    const field =
-      searchNext && page === "juegos"
-        ? document.querySelector<HTMLInputElement>('.library input[type="search"]')
-        : null;
-    searchNext = false;
-    (field ?? pageHeading)?.focus({ preventScroll: true });
+    pageHeading?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   /** The app's root: "/" or the sub-path it is deployed under. */
@@ -432,12 +427,6 @@
       {#if profiles.active && !game}
         <a
           class="nav-link"
-          href={home}
-          onclick={goHome}
-          aria-current={page === "inicio" ? "page" : undefined}>Inicio</a
-        >
-        <a
-          class="nav-link"
           href="#juegos"
           aria-current={page === "juegos" ? "page" : undefined}>Juegos</a
         >
@@ -449,14 +438,8 @@
         >
       {/if}
       {#if profiles.active && !game && ui.current !== "pad"}
-        <button
-          class="icon-button"
-          aria-label="Buscar"
-          title="Buscar"
-          onclick={search}>{@html icons.search}</button
-        >
         <button class="add-game" onclick={() => pick()}
-          >{@html icons.plus}<span>Añadir juego</span></button
+          >{@html icons.cartridge}<span>Añadir juego</span></button
         >
       {/if}
       {#if profiles.active || game}<a
@@ -559,7 +542,7 @@
       />
     </section>
   {:else if !game}
-    <section class="welcome" class:dragging>
+    <section class="welcome">
       <h1 id="inicio" class="visually-hidden" bind:this={pageHeading} tabindex="-1">
         Inicio
       </h1>
@@ -587,7 +570,6 @@
         oninfo={(entry) => (infoHash = entry.hash)}
         onadd={pick}
       />
-      {#if dragging}<p class="drop-hint" aria-hidden="true">Suelta para jugar</p>{/if}
     </section>
   {/if}
   {#if !game}<input
@@ -633,6 +615,12 @@
   {#if ui.current === "pad"}<PadHints
       home={!game && !!profiles.active && page === "inicio"}
     />{/if}
+  {#if dragging}<div class="drop-overlay" aria-hidden="true">
+      <div class="drop-frame">
+        {@html icons.cartridge}
+        <p>Suelta para jugar</p>
+      </div>
+    </div>{/if}
 </main>
 
 <style>
@@ -684,8 +672,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 0 18px 0 14px;
+    min-height: 44px;
+    padding: 0 20px 0 14px;
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--text);
@@ -696,8 +684,9 @@
     background: #fff;
   }
   .add-game :global(svg) {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
   }
   .notices {
     position: fixed;
@@ -907,19 +896,43 @@
     animation: view-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   /* Dropping a file anywhere on the start screen opens it. */
-  .welcome.dragging {
-    outline: 2px dashed var(--blue);
-    outline-offset: 8px;
-    border-radius: 16px;
-  }
-  .drop-hint {
+  /* A ROM dragged over the window: the whole screen is the target. */
+  .drop-overlay {
     position: fixed;
-    inset: auto 0 40px;
-    margin: 0;
-    text-align: center;
-    font-size: 20px;
-    font-weight: 600;
+    z-index: var(--z-modal);
+    inset: 0;
+    display: grid;
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(6px);
     pointer-events: none;
+    animation: appear var(--dur) var(--ease-out) both;
+  }
+  .drop-frame {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    border: 3px dashed var(--blue);
+    border-radius: var(--card-radius);
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
+    color: var(--blue);
+  }
+  .drop-frame :global(svg) {
+    width: 88px;
+    height: 88px;
+    stroke-width: 1.5;
+  }
+  .drop-frame p {
+    margin: 0;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 700;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
   .open-error {
     animation: nudge 360ms ease both;
@@ -978,9 +991,7 @@
     .nav-link {
       padding: 0 6px;
     }
-    .nav-link:first-child {
-      margin-left: -6px;
-    }
+
     nav > .icon-button,
     .add-game {
       flex: none;
@@ -999,12 +1010,6 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
-    }
-  }
-  /* The narrowest phones: the logo already goes home, so «Inicio» steps out. */
-  @media (max-width: 340px) {
-    .nav-link:first-child {
-      display: none;
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }

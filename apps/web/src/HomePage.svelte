@@ -1,5 +1,6 @@
 <script lang="ts">
   import GameTile from "./GameTile.svelte";
+  import LoadZone from "./LoadZone.svelte";
   import SnapshotThumb from "./SnapshotThumb.svelte";
   import { accentOf } from "./accent.ts";
   import { icons } from "./icons.ts";
@@ -98,15 +99,7 @@
 {/if}
 
 {#if empty}
-  <section class="empty" aria-label="Biblioteca vacía">
-    {#if padMode}
-      <p class="first">Añade tu primer juego con el teclado o el ratón</p>
-    {:else}
-      <button class="first-add primary" onclick={() => onadd()}
-        >{@html icons.plus}Añade tu primer juego</button
-      >
-    {/if}
-  </section>
+  <LoadZone {padMode} {onadd} />
 {/if}
 
 {#each rows as row (row.id)}
@@ -146,18 +139,6 @@
           />
         </li>
       {/each}
-      {#if row.id !== "recent" && !padMode}
-        {@const system = row.items[0].system}
-        <li>
-          <button
-            class="add"
-            style={`--accent: ${accentOf(system)}`}
-            aria-label={`Añadir un juego de ${system.name}`}
-            onclick={() => onadd(system)}
-            >{@html icons.plus}<span>Añadir</span></button
-          >
-        </li>
-      {/if}
     </ul>
   </section>
 {/each}
@@ -303,46 +284,6 @@
   }
   .items > li {
     flex: none;
-  }
-  .add {
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 8px;
-    width: 180px;
-    aspect-ratio: 3 / 4;
-    border: 1px solid var(--wash-strong);
-    border-radius: var(--radius-s);
-    background: #ffffff06;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .add:hover,
-  .add:focus-visible {
-    border-color: var(--accent);
-    color: var(--text);
-  }
-  .add :global(svg),
-  .first-add :global(svg) {
-    width: 28px;
-    height: 28px;
-  }
-  .empty {
-    display: grid;
-    place-items: center;
-    min-height: 50vh;
-  }
-  .first {
-    color: var(--muted);
-    font-size: 20px;
-  }
-  .first-add {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 60px;
-    padding: 0 32px;
-    font-size: 20px;
   }
   @media (max-width: 760px) {
     .featured {
