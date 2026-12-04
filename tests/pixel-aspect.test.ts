@@ -76,3 +76,17 @@ test("«Entero corregido» is the nearest whole-number grid for each pixel", () 
     [160 * 7, 144 * 7, "corrected-integer"],
   );
 });
+
+test("«Entero corregido» keeps the pixel's shape whatever the aspect choice", () => {
+  const native = displayLayout(
+    1920,
+    1080,
+    NES_VIDEO,
+    "corrected-integer",
+    "native",
+  );
+  assert.deepEqual(
+    [native.width, native.height, native.actualMode],
+    [1280, 960, "corrected-integer"],
+  );
+});

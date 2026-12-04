@@ -12,7 +12,11 @@ export type AspectMode = "corrected" | "native";
 export type VideoDescriptor = {
   sourceWidth: number;
   sourceHeight: number;
-  /** The picture's aspect on its screen, for systems without `lineWidth`. */
+  /**
+   * The picture's aspect on its screen. With `lineWidth` it is the usual
+   * mode's only: read the aspect with pictureAspect(), which follows the
+   * mode.
+   */
   displayAspect: number;
   /**
    * Consoles drawn for a TV whose pixels are not square: how wide one line
@@ -196,9 +200,9 @@ export function displayLayout(
     }
   } else if (mode === "corrected-integer") {
     // Whole lines, and for each pixel the whole number of columns nearest
-    // to its aspect (NES at ×4: 5 columns, 8:7 rounded): every pixel the
-    // same size, the picture close to its aspect.
-    const pixel = (dar * sh) / sw;
+    // to its shape on its screen (NES at ×4: 5 columns, 8:7 rounded): every
+    // pixel the same size. The mode is that shape, whatever `aspect` says.
+    const pixel = (pictureAspect(video) * sh) / sw;
     for (let lines = Math.floor(H / sh); lines >= 1; lines--) {
       const columns = Math.max(1, Math.round(lines * pixel));
       if (sw * columns <= W) {
