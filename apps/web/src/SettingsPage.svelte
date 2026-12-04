@@ -298,7 +298,7 @@
       <legend>Núcleo de {system.name}</legend>
       {#if system.coreAdvice}<p class="hint">{system.coreAdvice}</p>{/if}
       <div class="core-options">
-        {#each system.cores as core (core.id)}<div class="choice core">
+        {#each system.cores as core (core.id)}<div class="choice-card core">
             <!-- The radio covers the card; the trade-offs are read after it. -->
             <label
               ><input

@@ -512,6 +512,6 @@
 
 ### Estilos: piezas comunes (ADR-027, PR E2)
 
-- Interruptores (`Switch.svelte`), tarjetas de elección (`.choice`) y grupos de opciones iguales en la pausa y en Ajustes. En Ajustes › Pantalla desaparecen los marcos nativos de los grupos y cada explicación va bajo su nombre.
+- Interruptores (`Switch.svelte`), tarjetas de elección (`.choice-card`) y grupos de opciones iguales en la pausa y en Ajustes. En Ajustes › Pantalla desaparecen los marcos nativos de los grupos y cada explicación va bajo su nombre.
 - Todos los ajustes de activar o desactivar son interruptores con su explicación dentro; el lector de pantalla lee el nombre y después la explicación.
 

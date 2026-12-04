@@ -211,7 +211,7 @@ legend {
 }
 /* A card chosen as a whole: its radio or checkbox covers it, invisible, so
  * the mouse, the keyboard and the pad all hit the same target. */
-.choice,
+.choice-card,
 .switch {
   position: relative;
   padding: 14px;
@@ -223,15 +223,15 @@ legend {
     border-color var(--dur) ease,
     box-shadow var(--dur) ease;
 }
-.choice {
+.choice-card {
   display: grid;
   gap: 4px;
 }
-.choice:has(input:checked) {
+.choice-card:has(input:checked) {
   border-color: var(--blue);
   box-shadow: var(--glow);
 }
-.choice input:is([type="radio"], [type="checkbox"]),
+.choice-card input:is([type="radio"], [type="checkbox"]),
 .switch > input {
   position: absolute;
   z-index: 1;
@@ -242,23 +242,23 @@ legend {
   opacity: 0;
   cursor: pointer;
 }
-.choice:has(input:focus-visible),
+.choice-card:has(input:focus-visible),
 .switch:has(input:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  .choice:hover,
+  .choice-card:hover,
   .switch:hover {
     border-color: var(--border-strong);
   }
 }
-.choice .name,
+.choice-card .name,
 .switch .name {
   display: block;
   font-weight: 650;
 }
-.choice .hint,
+.choice-card .hint,
 .switch .hint {
   display: block;
   margin-top: 2px;

@@ -82,7 +82,7 @@
     <legend>Escalado</legend>
     <div class="options" class:two={scaleOptions.length === 2}>
       {#each scaleOptions as option}<label
-          class="choice option"
+          class="choice-card option"
           class:checked={scaleMode === option.value}
         >
           <input
@@ -108,7 +108,7 @@
     <legend>Proporción</legend>
     <div class="options two">
       {#each aspectOptions as option}<label
-          class="choice option"
+          class="choice-card option"
           class:checked={aspectMode === option.value}
         >
           <input
