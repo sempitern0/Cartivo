@@ -50,6 +50,7 @@
   import {
     defaultDisplay,
     firstRenderCeiling,
+    pictureOptions,
     readRenderCeiling,
   } from "../../../packages/media/src/display-preferences.ts";
   import { autoRenderScale } from "../../../packages/runtime/src/render-scale.ts";
@@ -180,6 +181,7 @@
     aspectMode={display.aspect}
     smooth={display.smooth}
     resolution={screenSystem.surface ? display.resolution : undefined}
+    picture={screenSystem.picture ? pictureOptions(display) : undefined}
     autoScale={autoRenderScale(
       screenLines(),
       screenSystem.video.sourceHeight,
@@ -199,7 +201,10 @@
       disabled={display.scale === defaultDisplay.scale &&
         display.aspect === defaultDisplay.aspect &&
         display.smooth === defaultDisplay.smooth &&
-        display.resolution === defaultDisplay.resolution}>Restablecer</button
+        display.resolution === defaultDisplay.resolution &&
+        display.dithering === defaultDisplay.dithering &&
+        display.internalScale === defaultDisplay.internalScale}
+      >Restablecer</button
     >
   </div>
 </Tabs.Content>

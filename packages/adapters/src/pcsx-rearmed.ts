@@ -2,7 +2,8 @@
 // the EmulatorCore contract, with its own HLE BIOS. The disc is read on
 // demand through the host's VFS (disc.ts). cores/pcsx-rearmed/dist is built
 // and committed by CI on explicit request.
-import type { DiscTray, PictureOptions } from "./contract.ts";
+import type { DiscTray } from "./contract.ts";
+import type { PictureOptions } from "../../media/src/display-preferences.ts";
 import type { DiscImage } from "./disc.ts";
 import {
   BridgeCore,

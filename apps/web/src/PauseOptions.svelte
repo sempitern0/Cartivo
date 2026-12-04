@@ -6,6 +6,7 @@
   import {
     defaultDisplay,
     type DisplayPreferences,
+    type PictureOptions,
   } from "../../../packages/media/src/display-preferences.ts";
   import type {
     AspectMode,
@@ -24,6 +25,7 @@
     smooth,
     resolution,
     autoScale,
+    picture,
     fallback,
     note,
     busy,
@@ -50,6 +52,7 @@
     smooth: boolean;
     resolution?: RenderChoice;
     autoScale?: number;
+    picture?: PictureOptions;
     fallback: boolean;
     note: string;
     busy: boolean;
@@ -135,6 +138,7 @@
     {smooth}
     {resolution}
     {autoScale}
+    {picture}
     name="graphics"
     onchange={ondisplay}
   />
@@ -148,7 +152,11 @@
     disabled={scaleMode === defaultDisplay.scale &&
       aspectMode === defaultDisplay.aspect &&
       smooth === defaultDisplay.smooth &&
-      resolution === defaultDisplay.resolution}>Restablecer pantalla</button
+      resolution === defaultDisplay.resolution &&
+      (!picture ||
+        (picture.dithering === defaultDisplay.dithering &&
+          picture.internalScale === defaultDisplay.internalScale))}
+    >Restablecer pantalla</button
   >
 
   {@render children?.()}

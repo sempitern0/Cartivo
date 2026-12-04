@@ -248,3 +248,36 @@ test("an .m3u game boots its first disc and can boot another after a reset", asy
   assert.equal(second.first, 1);
   assert.throws(() => disc.withFirst(2), /disco 3/);
 });
+
+test("picture options go with a PS1 load and change while it runs", () => {
+  const options = { dithering: false, internalScale: 2 } as const;
+  const load = { v: 1, session: "s", id: 1, command: "load", demo: true };
+  assert.deepEqual(
+    parseRequest({ ...load, system: "ps1", picture: options }).picture,
+    options,
+  );
+  // A console without them refuses them.
+  assert.throws(
+    () => parseRequest({ ...load, system: "nes", picture: options }),
+    /Opciones de imagen/,
+  );
+  const change = { v: 1, session: "s", id: 2, command: "picture" } as const;
+  assert.deepEqual(
+    parseRequest({ ...change, picture: options }).picture,
+    options,
+  );
+  for (const picture of [
+    undefined,
+    { dithering: true },
+    { dithering: true, internalScale: 4 },
+    { dithering: 1, internalScale: 1 },
+  ])
+    assert.throws(
+      () => parseRequest({ ...change, picture }),
+      /Opciones de imagen/,
+    );
+  assert.throws(
+    () => parseRequest({ ...change, command: "reset", picture: options }),
+    /Opciones de imagen/,
+  );
+});

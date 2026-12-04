@@ -21,8 +21,8 @@
 
 #define OUT_RATE 48000
 #define MAX_SAMPLES OUT_RATE
-/* Every PlayStation mode (256–640 × 240/480, PAL 256/512 lines) is shown at
- * 4:3, so frames are scaled to one fixed size that keeps hi-res detail. */
+/* Every PlayStation mode (256–640 × 240/480, PAL 256/512 lines) comes at
+ * its own size (cartivo_width/height); the host shows each one at 4:3. */
 /* The largest picture: 1024 wide, 512 lines (gpu_neon's ×2 enhancement of
  * a 512-wide mode, or PAL interlaced). */
 #define MAX_WIDTH 1024

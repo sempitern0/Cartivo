@@ -27,6 +27,8 @@ test("display preferences round-trip per system", () => {
     aspect: "native",
     smooth: true,
     resolution: 2,
+    dithering: true,
+    internalScale: 1,
   } as const;
   assert.equal(writeDisplay("nes", prefs, store), true);
   assert.deepEqual(readDisplay("nes", store), prefs);
@@ -123,4 +125,25 @@ test("«Automático» is the default scale and is remembered", () => {
     parseDisplay({ ...defaultDisplay, v: 1, scale: "fit" })?.scale,
     "fit",
   );
+});
+
+test("PS1 picture options: original dithering on, ×2 off, and saved ones kept", () => {
+  assert.equal(defaultDisplay.dithering, true);
+  assert.equal(defaultDisplay.internalScale, 1);
+  const store = new Memory();
+  // Saved before the options existed: the original look.
+  store.setItem(
+    displayKey("ps1"),
+    JSON.stringify({ v: 1, scale: "auto", aspect: "corrected", smooth: false }),
+  );
+  assert.deepEqual(readDisplay("ps1", store), defaultDisplay);
+  const sharp = {
+    ...defaultDisplay,
+    dithering: false,
+    internalScale: 2,
+  } as const;
+  writeDisplay("ps1", sharp, store);
+  assert.deepEqual(readDisplay("ps1", store), sharp);
+  for (const bad of [{ dithering: "no" }, { internalScale: 3 }])
+    assert.equal(parseDisplay({ v: 1, ...defaultDisplay, ...bad }), undefined);
 });

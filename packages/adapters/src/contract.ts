@@ -2,17 +2,10 @@
 // A core module is registered in registry.ts and checked by
 // tests/core-conformance.test.ts.
 import type { CoreTiming } from "../../media/src/frame-metrics.ts";
+import type { PictureOptions } from "../../media/src/display-preferences.ts";
 import type { InputState } from "../../input/src/nes-input.ts";
 import type { Analog } from "../../input/src/analog.ts";
 import type { DiscImage } from "./disc.ts";
-
-/** Picture options of a core that has them (EmulatorCore.configure). */
-export type PictureOptions = {
-  /** The console's own dithering (on: as the original). */
-  dithering: boolean;
-  /** Internal resolution: 1 as the original, 2 for sharper 3D. */
-  internalScale: 1 | 2;
-};
 
 export type Frame = {
   /**
