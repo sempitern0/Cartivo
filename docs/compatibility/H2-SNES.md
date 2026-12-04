@@ -14,7 +14,7 @@ Estado: **experimental.** SNES funciona de extremo a extremo con Snes9x 1.63 en 
 
 ## Fixture original
 
-`packages/fixtures/src/snes-control-demo.ts`: emisor 65816 y programa propios de Cartivo; LoROM de 32 KB con 2 KB de SRAM con batería. SHA-256 `f173f52b44b65eeccc5880c41376ee6eb90534aed8456bd4b6a74a20022709d1`.
+`packages/fixtures/src/snes-control-demo.ts`: emisor 65816 y programa propios de Cartivo; LoROM de 32 KB con 2 KB de SRAM con batería. SHA-256 `0749154ffb6cfd7699dd573588f278dd16cbf158e5ee72cbe3a7755827afcda7`.
 
 **Oráculo:**
 - La cruceta mueve un sprite blanco.

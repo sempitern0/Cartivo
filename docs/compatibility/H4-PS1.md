@@ -24,7 +24,7 @@ Estado: **experimental.** PlayStation funciona de extremo a extremo con PCSX-ReA
 
 ## Fixtures originales
 
-**`ps1-control-demo.ts`** (emisor MIPS R3000 propio; PS-EXE de 4 KiB sin texto de licencia de Sony). SHA-256 `2ec37a8d0e7b68d644b5efc4e131bd7f3c413cdb1ca85640893be1aa89a617b3`.
+**`ps1-control-demo.ts`** (emisor MIPS R3000 propio; PS-EXE de 4 KiB sin texto de licencia de Sony). SHA-256 `ea036d97a786dbbaab466462f4ca515fb5ca2fa2b8db417201a3a0318404d60b`.
 - Inicializa la GPU (320×240, 15 bits) y el mando con `InitPad`/`StartPad` de la BIOS HLE.
 - **`ps1-disc-demo.ts`:** el mismo programa dentro de una imagen de CD propia: ISO 9660 con SYSTEM.CNF y PSX.EXE, 24 sectores MODE2/2352 y su `.cue`. SHA-256 del `.bin`: `70b0fe39…13ebc`. El núcleo la arranca desde el `.cue` con su pista, desde el `.bin` solo y como `.iso`.
 - **`ps1TwoDiscDemo`:** un `.m3u` con dos discos (Disc 1 azul, Disc 2 verde), para probar el cambio de disco.

@@ -6,7 +6,8 @@
  * (16, 16), redrawn about twice per frame (a delay loop keeps the GPU idle):
  * - no button: dark blue (0x21, 0x21, 0x63 once widened from 15 bits), or
  *   the `idle` colour given (the second disc of the multi-disc fixture);
- * - Cross: red; Circle: green; Start: yellow (checked in that order).
+ * - Cross: red; Circle: green; Start: yellow (checked in that order);
+ * - holding Triangle sets a 256-pixel-wide display mode (else 320).
  */
 
 import { mipsEmitter } from "./mips.ts";
@@ -57,6 +58,13 @@ export function ps1ControlDemo(idle = 0x602020): Uint8Array {
   li(12, PAD); // t4
   lbu(13, 12, 2); // t5: Select L3 R3 Start Up Right Down Left
   lbu(14, 12, 3); // t6: L2 R2 L1 R1 Triangle Circle Cross Square
+  // Display width: 256 while Triangle is held, else 320 (GP1 08h).
+  li(11, 0x08000001);
+  andi(15, 14, 0x10); // Triangle (active low)
+  bne(15, 0, "width");
+  li(11, 0x08000000);
+  label("width");
+  sw(11, 10, GP1 & 0xffff);
   li(11, (0x02000000 | idle) >>> 0); // fill rectangle (GP0 colour is BGR)
   andi(15, 14, 0x40); // Cross (active low)
   beq(15, 0, "red");

@@ -16,7 +16,7 @@ Estado: **experimental.** Master System y Mega Drive funcionan de extremo a extr
 
 Las dos son programas propios de Cartivo, de 64 KB y con RAM de batería.
 
-**`md-control-demo.ts`** (emisor 68000; SRAM en `$200001`). SHA-256 `f100be25d067e91aff81f4f2e0ecc406c372bfc1175aede409b4880c40c9e2ff`.
+**`md-control-demo.ts`** (emisor 68000; SRAM en `$200001`). SHA-256 `75ec14cc462057075c8352afee2806b201c15ea86049d7cad9c3564a17c7ef2b`.
 - La cruceta mueve un sprite.
 - C incrementa la SRAM; su paridad decide el fondo, azul (par) o verde (impar).
 - B pone el fondo rojo.

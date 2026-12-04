@@ -9,6 +9,10 @@ export type VideoDescriptor = {
   sourceHeight: number;
   displayAspect: number;
   pixelArt: boolean;
+  /**
+   * The video mode changes the picture's size (frames carry it): the source
+   * size is the usual one, the core module's `video` the largest.
+   */
   dynamicResolution: boolean;
 };
 export type DisplayLayout = {
@@ -38,41 +42,43 @@ export const GB_VIDEO: VideoDescriptor = {
 };
 
 /** Game Boy Advance: square pixels, 3:2. */
-/** Master System: 256×192, shown at 4:3. */
+/** Master System: 256×192 (224 or 240 lines in extended modes), at 4:3. */
 export const SMS_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
   sourceHeight: 192,
   displayAspect: 4 / 3,
   pixelArt: true,
-  dynamicResolution: false,
+  dynamicResolution: true,
 };
 
-/** Mega Drive: 320×224 (H32 modes stretched to 320), shown at 4:3. */
+/** Mega Drive: 320×224 (H40); H32 is 256 wide and PAL V30 240 lines. Every
+ * mode is shown at 4:3, as a TV did; frames carry their size. */
 export const MD_VIDEO: VideoDescriptor = {
   sourceWidth: 320,
   sourceHeight: 224,
   displayAspect: 4 / 3,
   pixelArt: true,
-  dynamicResolution: false,
+  dynamicResolution: true,
 };
 
-/** SNES: 256×224 (overscan cropped), shown at 4:3 like the NES. */
+/** SNES: 256×224; hi-res is 512 wide, PAL overscan 239 lines, interlace
+ * doubles them. Every mode is shown at 4:3; frames carry their size. */
 export const SNES_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
   sourceHeight: 224,
   displayAspect: 4 / 3,
   pixelArt: true,
-  dynamicResolution: false,
+  dynamicResolution: true,
 };
 
-/** PlayStation: every mode (256–640 wide, 240 or 480 lines) is 4:3; the
- * core's bridge scales them all to one 640 × 480 frame. */
+/** PlayStation: every mode (256–640 wide, 240 or 480 lines, more in PAL) is
+ * shown at 4:3; frames carry their size, starting with the usual 320 × 240. */
 export const PS1_VIDEO: VideoDescriptor = {
-  sourceWidth: 640,
-  sourceHeight: 480,
+  sourceWidth: 320,
+  sourceHeight: 240,
   displayAspect: 4 / 3,
   pixelArt: true,
-  dynamicResolution: false,
+  dynamicResolution: true,
 };
 
 /** Nintendo 64: the core renders every game at 640 × 480 (4:3) with WebGL2;

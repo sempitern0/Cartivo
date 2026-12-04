@@ -137,8 +137,9 @@ test("Mega Drive quick-saves with F5 and loads with F9", async ({ page }) => {
 test("a dropped .gen file opens Mega Drive; a damaged one is refused", async ({
   page,
 }) => {
-  const { mdControlDemo } =
-    await import("../../packages/fixtures/src/md-control-demo.ts");
+  const { mdControlDemo } = await import(
+    "../../packages/fixtures/src/md-control-demo.ts"
+  );
   await page.goto("/");
   const transfer = await page.evaluateHandle((bytes) => {
     const dt = new DataTransfer();
@@ -192,4 +193,27 @@ test("Controles explains where each console finds its buttons", async ({
     "2 en A",
     "Pause en Start",
   ]);
+});
+
+test("Mega Drive H32 is drawn at 256 pixels in the same 4:3 picture", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await startDemo(page, "Mega Drive");
+  await playing(page);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("width", "320");
+  const shown = await canvas.evaluate((c) => c.getBoundingClientRect().width);
+  // Holding Start switches the demo to H32: a narrower canvas, not a
+  // stretched one, shown at the same size on screen.
+  await page.keyboard.down("Enter");
+  await expect(canvas).toHaveAttribute("width", "256");
+  await expect(canvas).toHaveAttribute("height", "224");
+  expect(
+    Math.abs(
+      (await canvas.evaluate((c) => c.getBoundingClientRect().width)) - shown,
+    ),
+  ).toBeLessThan(2);
+  await page.keyboard.up("Enter");
+  await expect(canvas).toHaveAttribute("width", "320");
 });

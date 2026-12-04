@@ -32,7 +32,7 @@ const sha = (rom: Uint8Array) => createHash("sha256").update(rom).digest("hex");
 test("the fixtures are stable and their headers validate", () => {
   assert.equal(
     sha(mdControlDemo()),
-    "f100be25d067e91aff81f4f2e0ecc406c372bfc1175aede409b4880c40c9e2ff",
+    "75ec14cc462057075c8352afee2806b201c15ea86049d7cad9c3564a17c7ef2b",
   );
   assert.equal(
     sha(smsControlDemo()),
@@ -172,4 +172,26 @@ test("Master System: button 1 recolours, cartridge RAM survives", async () => {
   assert.deepEqual(white, [255, 255, 255]);
   assert.deepEqual(yellow, [255, 255, 0]);
   core.dispose();
+});
+
+test("Mega Drive modes come at their own size: H32, H40 and PAL V30", async () => {
+  await prepareGenesis();
+  const core = new GenesisPlusGxAdapter("md", mdControlDemo());
+  for (let i = 0; i < 20; i++) core.advance(3);
+  assert.deepEqual(core.video, { width: 320, height: 224 }, "H40, V28");
+  // Holding Start switches the demo to H32: 256 pixels, not stretched.
+  core.input({ ...neutral(), start: true });
+  let frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 256, height: 224 }, "H32");
+  assert.equal(frame.pixels.length, 256 * 224 * 4);
+  core.input(neutral());
+  frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 320, height: 224 }, "back to H40");
+  core.dispose();
+  // PAL V30: the 16 extra lines are shown, not cropped.
+  const pal = new GenesisPlusGxAdapter("md", mdControlDemo({ pal: true }));
+  for (let i = 0; i < 20; i++) frame = pal.advance(3);
+  assert.deepEqual(pal.video, { width: 320, height: 240 }, "V30");
+  assert.equal(frame.pixels.length, 320 * 240 * 4);
+  pal.dispose();
 });

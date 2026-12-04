@@ -215,6 +215,21 @@
   const display = new DisplaySettings(system);
   let scaleFallback = $state(false);
   let screen = $state.raw<HTMLCanvasElement>();
+  /**
+   * The picture's size now: a console whose video mode changes it (Mega
+   * Drive H32/H40, SNES hi-res, PAL, PS1 modes) sends it with each frame.
+   * The display aspect stays the system's: a TV showed every mode in 4:3.
+   */
+  let picture = $state<{ width: number; height: number }>();
+  const video = $derived(
+    picture
+      ? {
+          ...system.video,
+          sourceWidth: picture.width,
+          sourceHeight: picture.height,
+        }
+      : system.video,
+  );
   let frameElement = $state.raw<HTMLDivElement>();
   // Reactive: BackupPanel receives it as a prop.
   let client = $state.raw<EmulatorClient>();
@@ -304,6 +319,7 @@
     try {
       // A core that draws itself gets the game canvas (ADR-017); after the
       // transfer the page never touches its pixels again.
+      picture = undefined; // the new game's first frame tells its size
       const isolation = system.threads && threadsProblem();
       if (isolation) throw Error(isolation);
       const canvas = system.surface ? surfaceFor(screen) : undefined;
@@ -495,14 +511,18 @@
       }
       if (!active) return;
       if (r.pixels && screen) {
+        const width = r.width ?? system.video.sourceWidth;
+        const height = r.height ?? system.video.sourceHeight;
+        // A new mode: the canvas takes its size before it is drawn on.
+        if (screen.width !== width || screen.height !== height) {
+          picture = { width, height };
+          screen.width = width;
+          screen.height = height;
+        }
         const ctx = screen.getContext("2d");
         if (!ctx) throw Error("Canvas 2D no disponible");
         ctx.putImageData(
-          new ImageData(
-            new Uint8ClampedArray(r.pixels),
-            r.width ?? system.video.sourceWidth,
-            r.height ?? system.video.sourceHeight,
-          ),
+          new ImageData(new Uint8ClampedArray(r.pixels), width, height),
           0,
           0,
         );
@@ -741,7 +761,7 @@
     {/if}
     <div class="game-stage-wrapper">
       <GameStage
-        video={system.video}
+        {video}
         label={system.name}
         bind:screen
         bind:fallback={scaleFallback}
@@ -833,7 +853,7 @@
           />
         {:else if pauseView === "options"}
           <PauseOptions
-            video={system.video}
+            {video}
             scaleMode={display.scale}
             aspectMode={display.aspect}
             smooth={display.smooth}

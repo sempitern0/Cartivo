@@ -334,8 +334,7 @@ async function run(r: EmuRequest): Promise<EmuResult> {
     return {
       ...library,
       ...core.advance(r.count!),
-      width: module.video.width,
-      height: module.video.height,
+      ...(core.video ?? module.video),
       ...saves.tick(core.frames),
     };
   }
@@ -372,7 +371,7 @@ async function run(r: EmuRequest): Promise<EmuResult> {
     // is reported on its own: the snapshot is kept even if it fails.
     const flushed = await tryFlush();
     const frame = core.lastFrame();
-    const { width, height } = module.video;
+    const { width, height } = core.video ?? module.video;
     const preview =
       frame.length === width * height * 4
         ? makePreview(frame, width, height)
