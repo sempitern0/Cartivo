@@ -317,8 +317,9 @@ test("cancel loading destroys the session without late navigation", async ({
 test("local MMC1 cartridge larger than old NROM cap loads in real worker", async ({
   page,
 }) => {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   const demo = controlDemo();
   const rom = new Uint8Array(16 + 65536 + 8192);
   rom.set(demo.subarray(0, 16));
@@ -485,9 +486,10 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
   await page
     .getByRole("button", { name: "Restablecer pantalla", exact: true })
     .click();
+  // Back to «Automático», the default.
   await expect(page.locator("canvas")).toHaveAttribute(
     "data-actual-scale",
-    "fit",
+    "auto",
   );
   await expect(page.locator("canvas")).not.toHaveClass(/smooth/);
   const fitted = await page.locator("canvas").boundingBox();
@@ -498,6 +500,41 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
     page.getByRole("region", { name: "Opciones", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Opciones" })).toBeFocused();
+});
+
+test("«Automático» draws a sharp whole multiple and keeps the picture when the window changes in pause", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await start(page);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-actual-scale", "auto");
+  // Less than whole lines would fill: the whole height, from a buffer at a
+  // whole multiple of 256 × 240 that the browser takes down smoothly.
+  await expect(canvas).toHaveAttribute("data-sharp", "true");
+  const width = Number(await canvas.getAttribute("width"));
+  expect(width % 256).toBe(0);
+  expect(width).toBeGreaterThan(256);
+  expect(Number(await canvas.getAttribute("height")) % 240).toBe(0);
+  // A new buffer clears the canvas: paused, the frame is drawn again.
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await expect(page.getByTestId("player-phase")).toHaveText("En pausa");
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("width")))
+    .not.toBe(width);
+  await expect
+    .poll(() =>
+      canvas.evaluate((c: HTMLCanvasElement) => {
+        const { data } = c
+          .getContext("2d")!
+          .getImageData(0, 0, c.width, c.height);
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i] || data[i + 1] || data[i + 2]) return true;
+        return false;
+      }),
+    )
+    .toBe(true);
 });
 
 test("visible NES Start/Select buttons and safe reset preserve the session", async ({

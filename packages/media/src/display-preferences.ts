@@ -19,13 +19,19 @@ export type DisplayPreferences = {
 };
 
 export const defaultDisplay: DisplayPreferences = {
-  scale: "fit",
+  // Physical pixels, whole lines or a sharp full-height picture (ADR-026).
+  scale: "auto",
   aspect: "corrected",
   smooth: false,
   resolution: "auto",
 };
 
-const scales: readonly ScaleMode[] = ["fit", "integer", "corrected-integer"];
+const scales: readonly ScaleMode[] = [
+  "auto",
+  "fit",
+  "integer",
+  "corrected-integer",
+];
 const aspects: readonly AspectMode[] = ["corrected", "native"];
 
 export function parseDisplay(value: unknown): DisplayPreferences | undefined {

@@ -42,6 +42,7 @@
     Math.abs(video.displayAspect - video.sourceWidth / video.sourceHeight) < 1e-6,
   );
   const scaleOptions = $derived<{ value: ScaleMode; label: string; hint: string }[]>([
+    { value: "auto", label: "Automático", hint: "Píxeles iguales y nítidos; llena la pantalla" },
     { value: "fit", label: "Ajustar", hint: "Ocupa todo el espacio disponible" },
     { value: "integer", label: "Píxel entero", hint: "Píxeles idénticos; puede dejar bordes" },
     ...(squarePixels
@@ -79,7 +80,8 @@
           />
           <svg class="diagram" viewBox="0 0 80 50" aria-hidden="true">
             <rect class="screen" x="1" y="1" width="78" height="48" rx="5" />
-            {#if option.value === "fit"}<rect class="image" x="13" y="4" width="54" height="42" rx="2" />
+            {#if option.value === "auto"}<rect class="image" x="13" y="4" width="54" height="42" rx="2" /><path class="px" d="M13 18h54M13 32h54M31 4v42M49 4v42" />
+            {:else if option.value === "fit"}<rect class="image" x="13" y="4" width="54" height="42" rx="2" />
             {:else if option.value === "integer"}<rect class="image" x="22" y="9" width="36" height="32" rx="2" /><path class="px" d="M22 17h36M22 25h36M22 33h36M31 9v32M40 9v32M49 9v32" />
             {:else}<rect class="image" x="19" y="9" width="42" height="32" rx="2" /><path class="px" d="M19 17h42M19 25h42M19 33h42M29.5 9v32M40 9v32M50.5 9v32" />{/if}
           </svg>

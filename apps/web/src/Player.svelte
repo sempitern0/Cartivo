@@ -221,6 +221,8 @@
    * The display aspect stays the system's: a TV showed every mode in 4:3.
    */
   let picture = $state<{ width: number; height: number }>();
+  /** The last frame of a core that sends pixels; the stage draws it. */
+  let frame = $state.raw<ImageData>();
   const video = $derived(
     picture
       ? {
@@ -320,6 +322,7 @@
       // A core that draws itself gets the game canvas (ADR-017); after the
       // transfer the page never touches its pixels again.
       picture = undefined; // the new game's first frame tells its size
+      frame = undefined;
       const isolation = system.threads && threadsProblem();
       if (isolation) throw Error(isolation);
       const canvas = system.surface ? surfaceFor(screen) : undefined;
@@ -513,19 +516,10 @@
       if (r.pixels && screen) {
         const width = r.width ?? system.video.sourceWidth;
         const height = r.height ?? system.video.sourceHeight;
-        // A new mode: the canvas takes its size before it is drawn on.
-        if (screen.width !== width || screen.height !== height) {
+        // A new mode: the stage lays the canvas out for its size.
+        if (picture?.width !== width || picture?.height !== height)
           picture = { width, height };
-          screen.width = width;
-          screen.height = height;
-        }
-        const ctx = screen.getContext("2d");
-        if (!ctx) throw Error("Canvas 2D no disponible");
-        ctx.putImageData(
-          new ImageData(new Uint8ClampedArray(r.pixels), width, height),
-          0,
-          0,
-        );
+        frame = new ImageData(new Uint8ClampedArray(r.pixels), width, height);
       }
       frames = r.frames ?? frames;
       if (r.remembered) notify("Disco guardado en «Juegos».");
@@ -762,6 +756,7 @@
     <div class="game-stage-wrapper">
       <GameStage
         {video}
+        {frame}
         label={system.name}
         bind:screen
         bind:fallback={scaleFallback}

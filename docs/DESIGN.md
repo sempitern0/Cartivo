@@ -4,15 +4,15 @@
 
 Paleta propia evocadora de la época PSX. Tokens en `apps/web/src/theme.css`.
 
-| Token | Color | Uso |
-|---|---|---|
-| Coral | `#ED5871` | Acento; error siempre acompañado de texto |
-| Azul | `#619DE5` | Acción principal, enlaces, brillo de selección |
-| Turquesa | `#40C2AE` | Acento secundario, estados activos |
-| Dorado | `#E9C45E` | Acento (capturas de tecla, paleta) |
-| Fondo | `#111218` | Base, con degradado azul tenue arriba |
-| Superficie | `#1B1D26` | Tarjetas y paneles |
-| Texto / Secundario | `#F3F1ED` / `#B3B5C2` | Lectura / explicaciones |
+| Token              | Color                 | Uso                                            |
+| ------------------ | --------------------- | ---------------------------------------------- |
+| Coral              | `#ED5871`             | Acento; error siempre acompañado de texto      |
+| Azul               | `#619DE5`             | Acción principal, enlaces, brillo de selección |
+| Turquesa           | `#40C2AE`             | Acento secundario, estados activos             |
+| Dorado             | `#E9C45E`             | Acento (capturas de tecla, paleta)             |
+| Fondo              | `#111218`             | Base, con degradado azul tenue arriba          |
+| Superficie         | `#1B1D26`             | Tarjetas y paneles                             |
+| Texto / Secundario | `#F3F1ED` / `#B3B5C2` | Lectura / explicaciones                        |
 
 **Arte de terceros permitido para uso privado** (ADR-005, revisión 2026-11-08): logotipos de consolas, originales o alterados, y otro arte se pueden usar mientras Cartivo no se distribuya, anotando su procedencia en `LICENSES.md`. Cada consola se identifica con su logotipo dentro del marco de Cartivo (borde turquesa a coral y sello «C»; `apps/web/src/assets/consoles/`, cargados por `console-art.ts`). Una consola sin logotipo conserva la insignia dibujada (`ConsoleIcon.svelte`): el mismo marco alrededor de una silueta genérica de hardware (cartucho, portátil, mando o disco). Iconos propios en `apps/web/src/icons.ts`, decorativos (`aria-hidden`); el nombre accesible lo lleva el control.
 
@@ -28,11 +28,13 @@ Paleta propia evocadora de la época PSX. Tokens en `apps/web/src/theme.css`.
 ## Pantallas
 
 ### ¿Quién juega? (perfiles, ADR-016)
+
 Aparece en cada visita, antes del inicio, y empieza enfocado en quien jugó por última vez: Enter o A juegan al momento. Solo el título, sin texto de apoyo. Avatares de iniciales de 168 px sobre un color de la paleta, con el nombre debajo; al enfocar o pasar el ratón, el avatar se eleva y lo rodea un anillo blanco. La última ficha es **Añadir**; debajo, **Gestionar perfiles** (pastilla). Crear, editar y borrar ocurren dentro de la propia ficha; Escape o B los cierran. Sin contraseña.
 
 **Foco al jugar:** mientras hay un juego abierto, el mando solo recorre la pausa. Al salir, el foco vuelve al control que lo inició (el juego en el inicio), y no al principio de la página.
 
 ### Inicio
+
 Cabecera: logo (vuelve al inicio), **Inicio**, **Juegos**, **Buscar** (abre Juegos con la búsqueda enfocada), **Añadir juego** (el selector de archivos del sistema), **Ajustes** y el avatar del perfil, que vuelve a «¿Quién juega?» (B con mando). **Instalar app** aparece solo cuando el navegador lo ofrece; «Actualizar ahora», solo aquí.
 
 - **Destacado:** el último juego jugado a lo ancho: su captura de «Al salir» fundida con el fondo, el brillo de su consola, «consola · región · disco · serial · fecha», el título grande y tres botones: **Continuar** (o **Jugar** / **Cargar partida**, según `playLabel`), **Partidas**, que abre el juego en pausa con Partidas abierto, e **Información**.
@@ -45,7 +47,9 @@ Cabecera: logo (vuelve al inicio), **Inicio**, **Juegos**, **Buscar** (abre Jueg
 - Las demos originales solo se abren con la entrada oculta `#demo/<consola>`, para pruebas y diagnóstico. Si el navegador guarda menos, una línea en dorado lo explica; nunca un modal que impida jugar.
 
 ### Juegos (`#juegos`)
+
 Página propia con volver al inicio y sin texto de apoyo. Búsqueda por nombre, chips de consola (si hay más de una) y orden **Recientes** o **Nombre**. Tarjetas con la carátula o la miniatura (o el tinte de su consola), nombre oficial, consola, fecha y tamaño; al pie, el botón principal (**Jugar**, **Continuar** o **Cargar partida**, ADR-018) y «⋯» (**Opciones de {juego}**), un menú flotante (Bits UI, ADR-019) con **Información** y tres alcances:
+
 - **Ocultar para mí:** solo lo quita de la lista de este perfil, sin confirmación. Se recupera desde **Ocultos para ti** o al abrir otra vez el archivo.
 - **Borrar mi progreso:** las Partidas y la batería de este perfil. Pide confirmación.
 - **Eliminar del dispositivo:** para todos los perfiles, liberando su copia. Pide confirmación, en rojo; las partidas se conservan.
@@ -53,8 +57,10 @@ Página propia con volver al inicio y sin texto de apoyo. Búsqueda por nombre, 
 Las acciones irreversibles se confirman en un diálogo de alerta con el foco en la acción en rojo; Cancelar o Escape lo cierran y devuelven el foco a «⋯». Al pie, el espacio que ocupan las copias.
 
 ### Ajustes (`#ajustes`)
+
 Seis pestañas estables (`Tabs` de Bits UI), con una línea de ayuda como mucho. La dirección nombra la pestaña (`#ajustes/sonido`); `#controles` sigue abriendo Controles.
-- **Pantalla:** se elige una consola y se ven las mismas opciones que en la pausa (`DisplayOptions.svelte`).
+
+- **Pantalla:** se elige una consola y se ven las mismas opciones que en la pausa (`DisplayOptions.svelte`). Por defecto, **Automático**: píxeles iguales y nítidos en píxeles físicos, todo el alto o líneas enteras si casi lo llenan (ADR-026).
 - **Sonido:** volumen y silencio de los juegos, y **Sonidos de la interfaz** (activados por defecto).
 - **Controles:** dibujos de teclado y mando que se iluminan en la prueba, reasignación, **Botones de cada consola** y, en el mando, selector, asignación manual y zona muerta.
 - **Interfaz:** modo automático, teclado y ratón, o mando; animaciones.
@@ -62,6 +68,7 @@ Seis pestañas estables (`Tabs` de Bits UI), con una línea de ayuda como mucho.
 - **Avanzado:** el núcleo de cada consola que tiene más de uno, con «Recomendado», a favor y en contra.
 
 ### Jugando
+
 - **Solo el juego**, a toda la ventana, sobre negro y sin marco; la cabecera de la página se oculta. Al empezar, un aviso breve: «Esc para pausar» o, con mando, «Select + Start para pausar».
 - Avisos discretos en las esquinas: «Partida guardada», «Velocidad N %» (PS2 a cámara lenta), la falta de almacenamiento y **Activar sonido** si el navegador lo bloquea. Los errores, en un aviso destacado arriba.
 - El único control sobre el juego es **Pausar juego**, que aparece al mover el ratón y se va a los 2 s. **F** alterna la pantalla completa; F5 guarda en la ranura 1 y F9 la carga.
@@ -69,7 +76,9 @@ Seis pestañas estables (`Tabs` de Bits UI), con una línea de ayuda como mucho.
 - Al reabrir un juego con partida «Al salir» desde un archivo, el aviso **Continuar** / **Empezar de nuevo** / **Partidas** / **Salir**.
 
 ### Pausa
+
 La misma con ratón, teclado o mando: un menú a un lado del juego, que queda detrás difuminado y oscurecido con el halo de su consola. **Reanudar** · **Guardar partida** (ranura 1, como F5) · **Cargar partida** · **Opciones** · **Salir** (guarda y sale; si el guardado falla, la sesión sigue abierta y se dice por qué). Es un diálogo modal: el foco empieza en Reanudar, Esc o B reanudan, y una sección abierta se cierra con Esc o B devolviendo el foco a su entrada. Si el juego falla, la pausa explica el error y ofrece Opciones y Salir.
+
 - **Cargar partida:** el panel Partidas, al lado del menú. Tarjeta «Al salir» y tres ranuras con miniatura, fecha y núcleo: **Guardar aquí**, **Cargar** (pide confirmar), **Exportar** y **Borrar**; al pie, **Importar partida…**.
 - **Opciones:** silenciar, pantalla completa, **Botones Select y Start en pantalla** (para quien juega solo con ratón), Controles, Reiniciar consola, el disco en la bandeja (juegos de varios discos), **Pantalla** (las opciones de `DisplayOptions` y **Restablecer pantalla**), Copias de partida (batería), Acerca de esta prueba (núcleo y licencias) y Rendimiento de la sesión.
 

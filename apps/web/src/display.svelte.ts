@@ -13,7 +13,7 @@ import type { RenderChoice } from "../../../packages/runtime/src/render-scale.ts
 import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
 
 export class DisplaySettings {
-  scale = $state<ScaleMode>("fit");
+  scale = $state<ScaleMode>("auto");
   aspect = $state<AspectMode>("corrected");
   smooth = $state(false);
   resolution = $state<RenderChoice>("auto");

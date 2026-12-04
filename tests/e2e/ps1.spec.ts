@@ -38,8 +38,8 @@ test("PlayStation demo: the HLE BIOS boots it and the pad recolours it", async (
   await playDemo(page, "PlayStation", 30);
   const canvas = page.locator("canvas");
   // The demo's own mode, 320 × 240, not stretched to a fixed frame.
-  await expect(canvas).toHaveAttribute("width", "320");
-  await expect(canvas).toHaveAttribute("height", "240");
+  await expect(canvas).toHaveAttribute("data-source-width", "320");
+  await expect(canvas).toHaveAttribute("data-source-height", "240");
   await expect.poll(() => shows(page, [255, 255, 255])).toBe(true);
   // Cross = K (B position), Circle = L (A position), Start = Enter.
   for (const [key, rgb] of [

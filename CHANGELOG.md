@@ -462,6 +462,11 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### Escalado «Automático» (ADR-026)
+
+- Nuevo modo por defecto en Pantalla: calcula en píxeles físicos (también con Windows al 125 % o 150 %), conserva líneas enteras si casi llenan el alto y, si no, llena el alto con una imagen nítida sin columnas desiguales. Se adapta solo al entrar en pantalla completa o cambiar la ventana.
+- El lienzo vuelve a dibujarse al cambiar de tamaño, también en pausa. «Ajustar», «Píxel entero» y el entero corregido siguen disponibles.
+
 ### Resolución nativa por consola
 
 - Mega Drive, Master System, SNES y PS1 envían cada modo de vídeo a su tamaño real, en lugar de estirarlo o recortarlo: H32 a 256 de ancho, PAL V30 y overscan PAL completos, alta resolución de SNES a 512 y los modos de PS1 sin estirar a 640×480. Se siguen viendo a 4:3.

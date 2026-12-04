@@ -62,8 +62,8 @@ test("SNES demo runs Snes9x: X/Y/L/R recolour, battery save survives", async ({
   await startDemo(page, "SNES");
   await playing(page, 30);
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("width", "256");
-  await expect(canvas).toHaveAttribute("height", "224");
+  await expect(canvas).toHaveAttribute("data-source-width", "256");
+  await expect(canvas).toHaveAttribute("data-source-height", "224");
   await expect(canvas).toHaveAttribute("aria-label", /SNES/);
   // Default keys: X = U, Y = J, L = I, R = O.
   for (const [key, rgb] of [

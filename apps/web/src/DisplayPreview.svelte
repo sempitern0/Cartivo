@@ -1,10 +1,10 @@
 <script lang="ts">
   // What the display options do, drawn as two small vector diagrams: where
-  // the picture sits in this window (laid out by displayLayout, so borders
+  // the picture sits in this window (laid out by presentation(), so borders
   // and fallbacks are real) and a magnifier of a few source pixels, each as
   // wide as the browser will draw it. Uneven pixels and smoothing show there.
   import {
-    displayLayout,
+    presentation,
     pixelSpans,
     type AspectMode,
     type ScaleMode,
@@ -26,6 +26,7 @@
   let windowWidth = $state(1280);
   let windowHeight = $state(720);
   const modeLabel = {
+    auto: "Automático",
     fit: "Ajustar",
     integer: "Píxel entero",
     "corrected-integer": "Entero corregido",
@@ -34,13 +35,22 @@
   const COLUMNS = 8;
   const ROWS = 5;
 
+  let dpr = $state(globalThis.devicePixelRatio || 1);
   const layout = $derived(
-    displayLayout(windowWidth, windowHeight, video, scaleMode, aspectMode),
+    presentation(windowWidth, windowHeight, video, scaleMode, aspectMode, {
+      dpr,
+      smooth,
+    }),
   );
   const factorX = $derived(layout.width / video.sourceWidth);
   const factorY = $derived(layout.height / video.sourceHeight);
-  const columns = $derived(pixelSpans(factorX, COLUMNS));
-  const rows = $derived(pixelSpans(factorY, ROWS));
+  // A sharp picture keeps every pixel the same width (presentation()).
+  const spans = (factor: number, count: number) =>
+    layout.sharp
+      ? Array<number>(count).fill(Math.max(1, Math.round(factor)))
+      : pixelSpans(factor, count);
+  const columns = $derived(spans(factorX, COLUMNS));
+  const rows = $derived(spans(factorY, ROWS));
   const even = $derived(
     new Set(columns).size === 1 && new Set(rows).size === 1,
   );
@@ -68,12 +78,17 @@
     `${modeLabel[layout.actualMode]} ${times(factorX)}` +
       (Math.abs(factorX - factorY) > 1e-6
         ? ` · ${times(factorY)} en vertical`
-        : ""),
+        : "") +
+      (layout.sharp ? " · nítido" : ""),
   );
   const pixelArt = $derived(video.pixelArt);
 </script>
 
-<svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
+<svelte:window
+  bind:innerWidth={windowWidth}
+  bind:innerHeight={windowHeight}
+  bind:devicePixelRatio={dpr}
+/>
 
 <figure class="preview" data-testid="display-preview">
   <svg
