@@ -161,13 +161,13 @@
   :global(.info-overlay) {
     position: fixed;
     inset: 0;
-    z-index: 50;
-    background: #000a;
+    z-index: var(--z-modal);
+    background: var(--veil-strong);
     backdrop-filter: blur(4px);
   }
   :global(.info-dialog) {
     position: fixed;
-    z-index: 51;
+    z-index: var(--z-modal-top);
     top: 50%;
     left: 50%;
     translate: -50% -50%;
@@ -186,7 +186,7 @@
         transparent 72%
       ),
       var(--surface);
-    box-shadow: 0 30px 80px #0008;
+    box-shadow: 0 30px 80px var(--veil);
   }
   :global(.info-cover) {
     display: grid;
@@ -194,7 +194,7 @@
     justify-items: center;
     gap: 14px;
     aspect-ratio: 3 / 4;
-    border-radius: 12px;
+    border-radius: var(--radius);
     overflow: hidden;
     background: linear-gradient(
       160deg,
@@ -236,12 +236,12 @@
     padding: 0 22px;
     border: 0;
     border-radius: 10px;
-    background: #ffffff14;
+    background: var(--wash-strong);
     font-weight: 600;
   }
   :global(.info-actions button.primary) {
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
   }
   :global(.info-actions button :is(svg)) {
     width: 18px;
@@ -281,7 +281,7 @@
   }
   :global(.info-shots img) {
     width: calc(50% - 5px);
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     image-rendering: pixelated;
   }
   :global(.info-source),
@@ -297,7 +297,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #ffffff10;
+    background: var(--wash);
     position: absolute;
     top: 16px;
     right: 16px;

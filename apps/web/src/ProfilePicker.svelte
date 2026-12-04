@@ -324,7 +324,7 @@
     background:
       radial-gradient(120% 120% at 20% 10%, #ffffff40, transparent 55%),
       var(--color);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 750;
     letter-spacing: 0.02em;
     transition:
@@ -412,7 +412,7 @@
   .field input {
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--surface-2);
     color: var(--text);
@@ -481,7 +481,7 @@
   .manage {
     background: transparent;
     color: var(--muted);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     padding-inline: 28px;
   }
   .manage[aria-pressed="true"] {

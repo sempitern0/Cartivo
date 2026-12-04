@@ -210,7 +210,7 @@
   .meta-logo {
     width: 30px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
   }
   h2 {
     margin: 0;
@@ -242,7 +242,7 @@
   }
   .play {
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
   }
   .play :global(svg) {
     width: 20px;
@@ -278,7 +278,7 @@
   }
   .experimental {
     padding: 3px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--gold) 14%, transparent);
     font-size: 12.5px;
     font-weight: 600;
@@ -311,8 +311,8 @@
     gap: 8px;
     width: 180px;
     aspect-ratio: 3 / 4;
-    border: 1px solid #ffffff14;
-    border-radius: 8px;
+    border: 1px solid var(--wash-strong);
+    border-radius: var(--radius-s);
     background: #ffffff06;
     color: var(--muted);
     font-size: 15px;

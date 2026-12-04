@@ -28,8 +28,8 @@
     position: relative;
     width: 100%;
     height: 6px;
-    border-radius: 999px;
-    background: #ffffff14;
+    border-radius: var(--radius-pill);
+    background: var(--wash-strong);
     overflow: hidden;
   }
   .fill {

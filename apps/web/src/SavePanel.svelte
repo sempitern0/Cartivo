@@ -191,7 +191,7 @@
     display: grid;
     gap: 10px;
     padding: 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     border: 1px solid var(--border);
     background: var(--surface-2);
   }

@@ -203,8 +203,8 @@
 <style>
   .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 66%; }
-  .option { position: relative; display: grid; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-  .option:hover { border-color: #565c72; }
+  .option { position: relative; display: grid; gap: 4px; padding: 14px; border-radius: var(--radius-m); border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+  .option:hover { border-color: var(--border-strong); }
   .option.checked { border-color: var(--blue); box-shadow: var(--glow); }
   /* The invisible input covers the whole card so pointer and keyboard both hit it. */
   .option input, .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
@@ -214,13 +214,13 @@
   .diagram .image { fill: #24324b; stroke: var(--blue); stroke-width: 1.5; }
   .option.checked .diagram .image { fill: #2b4f7d; }
   .diagram .px { stroke: #619de566; stroke-width: 0.8; }
-  .resolution { display: grid; gap: 6px; margin-top: 20px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); }
+  .resolution { display: grid; gap: 6px; margin-top: 20px; padding: 14px; border-radius: var(--radius-m); border: 1px solid var(--border); background: var(--surface-2); }
   .resolution select { max-width: 320px; }
-  .switch { position: relative; display: flex; align-items: flex-start; gap: 14px; margin-top: 20px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
-  .track { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; background: #2a2e3d; border: 1px solid var(--border); margin-top: 2px; }
+  .switch { position: relative; display: flex; align-items: flex-start; gap: 14px; margin-top: 20px; padding: 14px; border-radius: var(--radius-m); border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+  .track { flex: none; position: relative; width: 44px; height: 26px; border-radius: var(--radius-pill); background: #2a2e3d; border: 1px solid var(--border); margin-top: 2px; }
   .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); }
   .switch:has(input:checked) .track { background: var(--blue); border-color: var(--blue); }
-  .switch:has(input:checked) .track::after { left: 21px; background: #111218; }
+  .switch:has(input:checked) .track::after { left: 21px; background: var(--bg); }
   .track::after { transition: left 120ms ease-out; }
   @media (max-width: 640px) {
     .options, .options.two { grid-template-columns: minmax(0, 1fr); max-width: none; }

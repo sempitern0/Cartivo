@@ -397,7 +397,7 @@
   :global(.settings-panel:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 6px;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
   }
   h2 {
     margin: 0 0 8px;
@@ -447,7 +447,7 @@
     gap: 6px;
     align-content: start;
     padding: 14px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     border: 1px solid var(--border);
     background: var(--surface-2);
     cursor: pointer;
@@ -483,7 +483,7 @@
   }
   .badge {
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 12px;
     font-weight: 600;
     color: var(--teal);

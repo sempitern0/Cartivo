@@ -505,3 +505,8 @@
 - «Resolución interna ×2» (gpu_neon dibuja el 3D al doble) y «Tramado original» en Opciones y Ajustes › Pantalla; se aplican desde el siguiente fotograma, se recuerdan por consola y sobreviven a un reinicio. Por defecto, la imagen original.
 - `pnpm test:soak`: 10 minutos de la demo de PS1 en el núcleo WASM con memoria estable y audio al ritmo del juego (opcional por su duración; `CARTIVO_SOAK_MINUTES` la acorta o alarga).
 
+### Estilos: prefijos automáticos y tokens (ADR-027, PR E1)
+
+- Lightning CSS añade los prefijos para Chrome/Edge 111+, Firefox 113+ y Safari 16.4+. El difuminado de la pausa y los avisos ya se ve en Safari 16.4–17.
+- `theme.css` legible y por secciones, con tokens de color, forma, movimiento y capas que usan los componentes. La imagen es la misma: las capturas de cada pantalla, en escritorio y móvil, coinciden píxel a píxel.
+

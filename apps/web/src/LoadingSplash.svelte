@@ -35,7 +35,7 @@
   .splash {
     position: absolute;
     inset: 0;
-    z-index: 3;
+    z-index: var(--z-overlay);
     display: grid;
     place-content: center;
     justify-items: center;
@@ -58,7 +58,7 @@
     width: 100%;
     border-radius: 21%;
     box-shadow:
-      0 0 0 1px #ffffff14,
+      0 0 0 1px var(--wash-strong),
       0 18px 50px -12px #40c2ae66;
   }
   .title {

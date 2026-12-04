@@ -79,7 +79,7 @@
   }
   .core-choice {
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     padding: 12px 16px;
     display: grid;
     gap: 8px;
