@@ -1,2 +1,2 @@
 Bump this file only to build Snes9x once in CI (core-snes9x.yml).
-Reason: bridge exports cartivo_frame_rate for per-game cadence (PAL at 50 Hz, ADR-013 revision 2026-11-06).
+Reason: cada modo de vídeo a su tamaño real (alta resolución 512, overscan PAL, entrelazado); cartivo_width/height.
