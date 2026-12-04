@@ -100,8 +100,6 @@
 
 {#if empty}
   <LoadZone {padMode} {onadd} />
-{:else if !loading && !padMode}
-  <LoadZone compact {onadd} />
 {/if}
 
 {#each rows as row (row.id)}

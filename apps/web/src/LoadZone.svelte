@@ -1,18 +1,16 @@
 <script lang="ts">
-  // Where a game goes in (DESIGN.md): click for the file picker, or drop a
-  // ROM anywhere on the screen. Big when the library is empty, a strip under
-  // the last game otherwise. The pad's state rides along: load, connect, play.
+  // Where the first game goes in (DESIGN.md): click for the file picker, or
+  // drop a ROM anywhere on the screen. Once there are games, «Añadir juego»
+  // in the header and dropping do the same. The pad's state rides along:
+  // load, connect, play.
   import { icons } from "./icons.ts";
   import { pads } from "./pads.svelte.ts";
 
-  let {
-    compact = false,
-    padMode = false,
-    onadd,
-  }: { compact?: boolean; padMode?: boolean; onadd: () => void } = $props();
+  let { padMode = false, onadd }: { padMode?: boolean; onadd: () => void } =
+    $props();
 </script>
 
-<section class="zone" class:compact aria-label="Cargar un juego">
+<section class="zone" aria-label="Cargar un juego">
   {#if padMode}
     <div class="target" aria-hidden="true">
       <span class="art">{@html icons.cartridge}</span>
@@ -118,38 +116,6 @@
   .pad.ready {
     color: var(--teal);
   }
-  /* With a library: one low strip under the last game. */
-  .compact {
-    margin-top: 8px;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    justify-items: stretch;
-    max-width: none;
-  }
-  .compact .target {
-    grid-auto-flow: column;
-    justify-content: start;
-    gap: 16px;
-    max-width: none;
-    min-height: 0;
-    padding: 14px 20px;
-    text-align: left;
-    background: var(--surface-2);
-  }
-  .compact .art {
-    width: 52px;
-    height: 52px;
-  }
-  .compact .art :global(svg) {
-    width: 28px;
-    height: 28px;
-  }
-  .compact strong {
-    font-size: 18px;
-  }
-  .compact .or {
-    font-size: 14px;
-  }
   .touch {
     display: none;
   }
@@ -167,9 +133,6 @@
     }
     strong {
       font-size: 22px;
-    }
-    .compact {
-      grid-template-columns: 1fr;
     }
   }
 </style>

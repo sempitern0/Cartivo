@@ -89,7 +89,7 @@ test("the load zone says whether a pad is ready", async ({ page }) => {
   await expect(status).toContainText("Mando conectado");
 });
 
-test("with games, the zone is a strip under the last game and rows have no «Añadir»", async ({
+test("with games, Inicio has no load zone: «Añadir juego» stays in the header", async ({
   page,
   browserName,
 }) => {
@@ -105,11 +105,15 @@ test("with games, the zone is a strip under the last game and rows have no «Añ
   });
   await running(page);
   await leaveGame(page);
-  const last = page.getByRole("region", { name: "Último juego" });
-  await expect(last).toBeVisible();
-  const strip = await zone(page).boundingBox();
-  expect(strip!.y).toBeGreaterThan((await last.boundingBox())!.y);
-  expect(strip!.height).toBeLessThan(140);
+  await expect(
+    page.getByRole("region", { name: "Último juego" }),
+  ).toBeVisible();
+  await expect(zone(page)).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Principal" }).getByRole("button", {
+      name: "Añadir juego",
+    }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /^Añadir un juego de/ }),
   ).toHaveCount(0);
