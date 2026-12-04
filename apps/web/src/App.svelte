@@ -639,7 +639,10 @@
   main {
     max-width: 1440px;
     margin: auto;
-    padding: 32px 40px 48px;
+    /* The notch and rounded corners of phones stay clear (viewport-fit). */
+    padding: max(32px, env(safe-area-inset-top))
+      max(40px, env(safe-area-inset-right)) 48px
+      max(40px, env(safe-area-inset-left));
   }
   header {
     position: relative;
@@ -867,13 +870,18 @@
   .games-page {
     padding: 40px 0 24px;
   }
-  /* Juegos and Ajustes: back arrow and a left-aligned title, one line. */
+  /* Ajustes reads at a comfortable width; Juegos uses the whole page. */
+  .controls-page {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  /* Juegos and Ajustes: back arrow and a left-aligned title, one line,
+     lined up with the content under it. */
   .page-head {
     display: flex;
     align-items: center;
     gap: 16px;
-    max-width: 960px;
-    margin: 8px auto 32px;
+    margin: 8px 0 32px;
   }
   .page-head .titles {
     text-align: left;
@@ -948,20 +956,55 @@
     }
   }
   @media (max-width: 640px) {
-    main {
-      padding: 20px 16px 32px;
-    }
     .welcome {
       padding-top: 4px;
     }
-    .page-head {
-      grid-template-columns: 48px 1fr;
+    main {
+      padding: max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right)) 32px
+        max(16px, env(safe-area-inset-left));
     }
-    .back {
-      width: 48px;
-    }
+    /* The logo on its own row; the sections and tools on one row under it,
+       «Añadir juego» as its icon (its name stays for screen readers). */
     header {
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    nav {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    .nav-link {
+      padding: 0 6px;
+    }
+    .nav-link:first-child {
+      margin-left: -6px;
+    }
+    nav > .icon-button,
+    .add-game {
+      flex: none;
+    }
+    .add-game {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .add-game span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* The narrowest phones: the logo already goes home, so «Inicio» steps out. */
+  @media (max-width: 340px) {
+    .nav-link:first-child {
+      display: none;
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }

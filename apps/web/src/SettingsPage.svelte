@@ -485,6 +485,11 @@
     gap: 12px;
     margin-top: 12px;
   }
+  /* A panel's own actions keep a gap from the switches above them. */
+  :global(.settings-panel) > button,
+  :global(.settings-panel) > .button-link {
+    margin: 16px 12px 0 0;
+  }
   .row button,
   .button-link {
     min-height: 44px;

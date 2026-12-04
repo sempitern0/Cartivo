@@ -36,7 +36,7 @@ Aparece en cada visita, antes del inicio, y empieza enfocado en quien jugó por 
 
 ### Inicio
 
-Cabecera: logo (vuelve al inicio), **Inicio**, **Juegos**, **Buscar** (abre Juegos con la búsqueda enfocada), **Añadir juego** (el selector de archivos del sistema), **Ajustes** y el avatar del perfil, que vuelve a «¿Quién juega?» (B con mando). **Instalar app** aparece solo cuando el navegador lo ofrece; «Actualizar ahora», solo aquí.
+Cabecera: logo (vuelve al inicio), **Inicio**, **Juegos**, **Buscar** (abre Juegos con la búsqueda enfocada), **Añadir juego** (el selector de archivos del sistema), **Ajustes** y el avatar del perfil, que vuelve a «¿Quién juega?» (B con mando). **Instalar app** aparece solo cuando el navegador lo ofrece; «Actualizar ahora», solo aquí. En el móvil, el logotipo va en su fila y los demás controles en una sola fila debajo; **Añadir juego** se queda en su icono y conserva el nombre para el lector de pantalla.
 
 - **Destacado:** el último juego jugado a lo ancho: su captura de «Al salir» fundida con el fondo, el brillo de su consola, «consola · región · disco · serial · fecha», el título grande y tres botones: **Continuar** (o **Jugar** / **Cargar partida**, según `playLabel`), **Partidas**, que abre el juego en pausa con Partidas abierto, e **Información**.
 - **Nombre oficial y carátula (ADR-025):** un juego reconocido se llama por su título oficial (`displayName`) en todas partes; las tarjetas en retrato muestran su carátula y, sin ella, el tinte de su consola.
