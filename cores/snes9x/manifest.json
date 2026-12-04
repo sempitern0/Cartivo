@@ -35,13 +35,15 @@
     "cartivo_state_size",
     "cartivo_save_state",
     "cartivo_load_state",
-    "cartivo_frame_rate"
+    "cartivo_frame_rate",
+    "cartivo_width",
+    "cartivo_height"
   ],
   "dependencies": 10,
   "files": [
     {
       "path": "dist/snes9x.wasm",
-      "sha256": "8048b61f77efde83ce0410f9f3e448a04b06e1511d25db6d673930892a4c5675"
+      "sha256": "044dbcf897e7d239fe022240fad579aedef87114565e11215d40fc93e9a21ba5"
     }
   ]
 }
