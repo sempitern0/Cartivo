@@ -6,6 +6,7 @@
   import ResumeOffer from "./ResumeOffer.svelte";
   import PerformanceDetails from "./PerformanceDetails.svelte";
   import GamePause from "./GamePause.svelte";
+  import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
   import { icons } from "./icons.ts";
@@ -106,7 +107,7 @@
   /** Loading until the game first runs: no pause flashes in between. */
   let starting = $state(true);
   /** What the pause shows beside its menu (ADR-024). */
-  let pauseView = $state<"menu" | "saves" | "options">("menu");
+  let pauseView = $state<"menu" | "saves" | "options" | "controls">("menu");
   let resumeOffer = $state.raw<StateMeta>();
   let toast = $state("");
   let hasPlayed = false;
@@ -855,6 +856,7 @@
       onsave={() => saveSlot("1")}
       onsaves={showSaves}
       onoptions={() => (pauseView = "options")}
+      oncontrols={() => (pauseView = "controls")}
       onexit={() => close()}
       onback={() => (pauseView = "menu")}
       ondiscard={saveStatus === "Guardado sin confirmar." || exitSaveFailed
@@ -879,6 +881,8 @@
             onproblem={(message) => (problem = message)}
             onclose={() => (pauseView = "menu")}
           />
+        {:else if pauseView === "controls"}
+          <PauseControls {system} onclose={() => (pauseView = "menu")} />
         {:else if pauseView === "options"}
           <PauseOptions
             {video}

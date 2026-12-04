@@ -54,7 +54,13 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
   const backup = JSON.parse(Buffer.concat(chunks).toString());
   expect(backup.bytes[0]).toBe(1);
-  await page.getByRole("link", { name: "Controles", exact: true }).click();
+  // Opciones → menu → Controles → the full page.
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Cambiar controles" }).click();
   await expect(
     page.getByRole("heading", { name: "Configurar controles", exact: true }),
   ).toBeVisible();
@@ -240,8 +246,9 @@ test("synthetic gamepad changes real emulated SRAM and disconnect pauses", async
     });
   });
   await start(page);
+  // A is the right face button, by position (ADR-006).
   await page.evaluate(() => {
-    (window as any).nesPad.buttons[0].pressed = true;
+    (window as any).nesPad.buttons[1].pressed = true;
   });
   await page.waitForTimeout(150);
   await page.evaluate(() => {
@@ -375,7 +382,13 @@ test("Opciones › Controles opens Ajustes and comes back to the paused game", a
   await page.mouse.click(2, 300);
   await expect(page.locator("canvas")).toBeFocused();
   await openOptions(page);
-  await page.getByRole("link", { name: "Controles", exact: true }).click();
+  // Opciones → menu → Controles → the full page.
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Cambiar controles" }).click();
   await expect(
     page.getByRole("heading", { name: "Ajustes", exact: true }),
   ).toBeVisible();

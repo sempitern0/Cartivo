@@ -64,3 +64,9 @@ La observación de actividad (`PadActivity`) sigue funcionando aunque el juego r
 - **El stick izquierdo sigue moviendo también la cruceta**, como antes: los juegos digitales lo necesitan y los analógicos lo ignoran o lo tratan igual.
 - **Primer consumidor:** el DualShock de PS1 (ADR-015). El laboratorio N64 reutiliza la misma normalización.
 
+## Revisión: botones frontales por posición (2026-12-04)
+
+- **Problema:** el perfil estándar ponía la acción A en el botón inferior (0) y B en el derecho (1), como los nombres de Xbox. Pero las etiquetas de cada consola (`systems.ts`) suponen la disposición por posición del RetroPad: abajo B (Cruz, N64 A, Mega Drive B), a la derecha A (Círculo, Mega Drive C), a la izquierda Y y arriba X. Con un mando de PlayStation, ✕ daba Círculo. El panel «Controles» de la pausa lo hizo visible.
+- **Decisión (titular):** `standard` pasa a sur = B y este = A; oeste = Y y norte = X no cambian. La interfaz sigue confirmando con el botón inferior (`ui-navigation.ts` lee índices propios). Los perfiles personalizados guardados no cambian. El teclado tampoco (L = A, K = B).
+- **Consecuencia:** en NES, Game Boy y GBA, A queda en el botón derecho y B en el inferior, como en el mando original y en RetroArch. Pruebas: `tests/input.test.ts` («the standard pad goes by position»), `tests/capture.test.ts` y las E2E de `pause-controls.spec.ts` y `input.spec.ts`.
+

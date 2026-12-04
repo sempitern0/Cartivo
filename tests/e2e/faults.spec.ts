@@ -117,3 +117,22 @@ test("a failed exit snapshot keeps the session open and can be retried", async (
   ).toBeVisible();
   await expect.poll(() => page.workers().length).toBe(0);
 });
+
+test("a game that cannot start offers only Opciones and Salir, not Controles", async ({
+  page,
+}) => {
+  await page.context().route(/sameboy[^/]*\.wasm/, (route) => route.abort());
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Inicio", exact: true }),
+  ).toBeAttached();
+  await page.evaluate(() => {
+    location.hash = "#demo/gb";
+  });
+  const menu = page.getByRole("dialog", { name: "En pausa" });
+  await expect(menu).toContainText("Detenido");
+  await expect(menu.getByRole("button", { name: "Opciones" })).toBeVisible();
+  await expect(
+    menu.getByRole("button", { name: "Controles", exact: true }),
+  ).toHaveCount(0);
+});
