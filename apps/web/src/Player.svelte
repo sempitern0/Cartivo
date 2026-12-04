@@ -53,6 +53,11 @@
     readKeyboard,
   } from "../../../packages/input/src/preferences.ts";
   import { profiles } from "./profile.svelte.ts";
+  import {
+    readKeepAwake,
+    ScreenWake,
+    type WakeLockApi,
+  } from "../../../packages/media/src/screen-wake.ts";
   let {
     source,
     visible = true,
@@ -75,6 +80,11 @@
   } = $props();
   /** A game on several discs (ADR-015): its tray, from the Worker. */
   let discs = $state.raw<DiscTrayState>();
+  /** The screen stays on while the game runs (Ajustes › Pantalla). */
+  const wake = new ScreenWake(
+    (globalThis.navigator as { wakeLock?: WakeLockApi } | undefined)
+      ?.wakeLock,
+  );
   let phase = $state<"ready" | "loading" | "running" | "paused" | "error">(
     "ready",
   );
@@ -671,6 +681,8 @@
       void pause();
     };
     const hide = () => {
+      // Back on the page: the lock the browser dropped is taken again.
+      if (!document.hidden) void wake.visible();
       if (!document.hidden || phase !== "running") return;
       // Mobile may kill a hidden tab: keep an exit snapshot as well.
       void pause().then(() => saveSlot("auto", true));
@@ -689,7 +701,12 @@
         void document.exitFullscreen().catch(() => {});
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", hide);
+      void wake.set(false);
     };
+  });
+  // Only while the game runs: paused, in a menu or closed, the screen rests.
+  $effect(() => {
+    void wake.set(phase === "running" && readKeepAwake());
   });
 </script>
 
