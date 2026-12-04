@@ -103,8 +103,9 @@ test("GBA quick-saves with F5 and loads with F9", async ({ page }) => {
 });
 
 test("a dropped .gba file opens Game Boy Advance", async ({ page }) => {
-  const { gbaControlDemo } =
-    await import("../../packages/fixtures/src/gba-control-demo.ts");
+  const { gbaControlDemo } = await import(
+    "../../packages/fixtures/src/gba-control-demo.ts"
+  );
   await page.goto("/");
   const transfer = await page.evaluateHandle((bytes) => {
     const dt = new DataTransfer();

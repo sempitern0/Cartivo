@@ -151,7 +151,7 @@ test("with «Descargar carátulas» off the game is recognised and nothing is as
   expect(requests).toEqual([]);
   await page.goto("/#ajustes/almacenamiento");
   await expect(
-    page.getByRole("checkbox", { name: "Descargar carátulas" }),
+    page.getByRole("switch", { name: "Descargar carátulas" }),
   ).not.toBeChecked();
 });
 

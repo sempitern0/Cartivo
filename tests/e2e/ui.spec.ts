@@ -81,8 +81,9 @@ test("keyboard drawing lights the pressed key during the test", async ({
 });
 
 test("a file dropped on the start opens with its console", async ({ page }) => {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   await page.goto("/");
   const start = page.locator("section.welcome");
   const bytes = [...controlDemo()];
@@ -193,4 +194,33 @@ test("the logo returns to the start", async ({ page }) => {
   const url = new URL(page.url());
   expect(url.pathname + url.hash).toBe("/");
   await noHorizontalScroll(page);
+});
+
+test("Ajustes uses the same switches and option groups as the pause", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/#ajustes/pantalla");
+  const panel = page.locator("#pantalla");
+  // Option groups without the browser's default fieldset frame.
+  const frame = await panel
+    .locator("fieldset")
+    .first()
+    .evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(frame).toBe("0px");
+  // Each option's explanation sits under its name, not beside it.
+  const smoothing = panel.getByRole("switch", { name: /Suavizado/ });
+  const [name, hint] = await smoothing
+    .locator("xpath=..")
+    .locator(".name, .hint")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(hint).toBeGreaterThan(name + 8);
+  // On/off settings are switches, everywhere.
+  await expect(
+    panel.getByRole("switch", { name: /Mantener la pantalla encendida/ }),
+  ).toBeChecked();
+  await page.goto("/#ajustes/sonido");
+  await expect(
+    page.getByRole("switch", { name: "Sonidos de la interfaz" }),
+  ).toBeChecked();
 });
