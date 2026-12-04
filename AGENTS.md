@@ -19,11 +19,20 @@
 - Archivos, partidas y rutas del usuario permanecen locales; cualquier futura sincronización requiere decisión y ADR específicos. **Nunca** subir ROMs comerciales, BIOS propietarias ni datos de usuario. Las partidas necesitan recuperabilidad, escritor único, exportación y commit confirmado, sin depender de eventos de cierre. Una actualización de SW/núcleo no debe recargar partidas activas ni borrar saves.
 - Diseño: `docs/DESIGN.md` y `apps/web/src/theme.css`; una acción principal por pantalla, valores automáticos con corrección accesible, foco, contraste, teclado y mando; paleta propia; logos y arte de terceros (originales o alterados) permitidos para uso privado (ADR-005, revisión 2026-11-08), registrando su procedencia en `LICENSES.md`; detalles de núcleo solo en opciones avanzadas. Los controles son una utilidad permanente (`ControlsPanel.svelte`, `packages/input`); el mando también maneja la interfaz (`pad-navigation.svelte.ts`) y quien lo lea para otra cosa lo reserva con `claimPadWhile`.
 
+## Cerca de la versión estable
+
+- **Estabilidad antes que funciones nuevas.** Prioriza regresiones, QA pendiente del titular y deuda de §3.3 del plan. Una consola, accesorio o modo de juego nuevo solo con decisión del titular y su entrada en §3.2.
+- **Rojo antes que verde.** Todo cambio de comportamiento y todo arreglo entra con la prueba que fallaba antes (unitaria, de conformidad o E2E); si la prueba no puede fallar sin el cambio, no lo protege.
+- **Cierre de un PR:** borrador → verificación → revisión final de calidad (skill `thermo-nuclear-code-quality-review` si está disponible, en modo de arreglo) → fusionar **solo con el visto bueno del titular**. Los hallazgos que no se arreglan se dicen en el informe.
+- **Evidencia que se pueda repetir:** cada ficha de `docs/compatibility/` cita build (run y commit del bot), prueba y resultado; la QA del titular con juegos reales queda como pendiente hasta que la confirme.
+
 ## Ciclo de CI (ahorra rondas)
 
 - **Foundation CI solo corre en `pull_request`** (y en `push` a `main`): con permiso para abrir PR, ábrela **en borrador** en cuanto haya un primer commit verificable.
 - **`cancel-in-progress`:** un push nuevo cancela la ronda en curso. No empujes mientras esperas un resultado, salvo para sustituirlo; agrupa commits.
 - Ante un fallo, lee solo el log del job fallido: el fixture de E2E imprime el árbol accesible al fallar (`tests/e2e/fixtures.ts`).
+- **Núcleos, de uno en uno:** el bot de cada `core-*.yml` empuja a la rama sin rebase. Un `.build-request` por push; espera a su commit, `git pull --rebase` y sigue. No empujes otra cosa mientras compila.
+- **Confirma pronto:** el entorno del agente puede reiniciarse y perder lo que no esté en un commit. Sube la rama con commits pequeños (aunque el PR siga en borrador).
 - Formato: `pnpm exec prettier` (3.6.2, la del repo), nunca uno global. Más trampas y atajos en «Trampas conocidas» de `docs/ai/CONTEXT.md`.
 
 ## Verificación proporcional, nunca omitida
