@@ -35,13 +35,15 @@
     "cartivo_state_size",
     "cartivo_save_state",
     "cartivo_load_state",
-    "cartivo_frame_rate"
+    "cartivo_frame_rate",
+    "cartivo_width",
+    "cartivo_height"
   ],
   "dependencies": 16,
   "files": [
     {
       "path": "dist/genesis-plus-gx.wasm",
-      "sha256": "8c4ea8f4ab2f2e425b1e7db2bb620e3b4dc8e22c0c0f047e268dd12a1dcad13c"
+      "sha256": "d0cfe0341834765f8123e93d8893e998ad735f2922d5f42407b4f8247aec7757"
     }
   ]
 }
