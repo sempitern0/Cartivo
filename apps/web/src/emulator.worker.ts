@@ -60,9 +60,9 @@ const scope = globalThis as unknown as {
 };
 let core: EmulatorCore | undefined;
 let module: CoreModule;
-/** Replaces the running core, releasing the previous one (wasm memory). */
 /** The picture options asked for this game; every new core gets them. */
 let picture: PictureOptions | undefined;
+/** Replaces the running core, releasing the previous one (wasm memory). */
 function use(next: EmulatorCore) {
   if (core !== next) core?.dispose();
   core = next;
