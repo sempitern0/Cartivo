@@ -94,3 +94,25 @@ test("on by default and remembered (ADR-026)", () => {
   assert.equal(readKeepAwake(broken), true);
   assert.equal(writeKeepAwake(false, broken), false);
 });
+
+test("two requests at once take one lock, and pausing releases it", async () => {
+  const sentinels: { released: boolean }[] = [];
+  const wake = new ScreenWake({
+    async request() {
+      await new Promise((r) => setTimeout(r, 5));
+      const sentinel = {
+        released: false,
+        async release() {
+          sentinel.released = true;
+        },
+      };
+      sentinels.push(sentinel);
+      return sentinel;
+    },
+  });
+  // The game starts while the page becomes visible again.
+  await Promise.all([wake.set(true), wake.visible()]);
+  assert.equal(sentinels.length, 1);
+  await wake.set(false);
+  assert.ok(sentinels.every((s) => s.released));
+});

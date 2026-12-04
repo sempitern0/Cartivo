@@ -37,10 +37,21 @@ export class ScreenWake {
     if (this.#wanted) await this.#take();
   }
 
-  async #take() {
-    if (!this.#api || (this.#sentinel && !this.#sentinel.released)) return;
+  /** The request in flight: a second one waits for it instead of leaking. */
+  #pending: Promise<void> | undefined;
+
+  #take() {
+    if (!this.#api || (this.#sentinel && !this.#sentinel.released))
+      return Promise.resolve();
+    this.#pending ??= this.#request(this.#api).finally(() => {
+      this.#pending = undefined;
+    });
+    return this.#pending;
+  }
+
+  async #request(api: WakeLockApi) {
     try {
-      this.#sentinel = await this.#api.request("screen");
+      this.#sentinel = await api.request("screen");
       // Released or set(false) while the request was pending.
       if (!this.#wanted) await this.set(false);
     } catch {
