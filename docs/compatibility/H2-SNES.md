@@ -4,19 +4,21 @@ Estado: **experimental.** SNES funciona de extremo a extremo con Snes9x 1.63 en 
 
 ## Expediente
 
-| Campo | Evidencia |
-|---|---|
-| Núcleo | Snes9x 1.63 (`921f9f7`), licencia no comercial propia; expediente [SNES9X_CORE_GATE](../research/SNES9X_CORE_GATE.md) |
-| Build | `core-snes9x.yml` sobre `7d02636`, emsdk 6.0.12; commit del bot `ac8ab35`; `dist/snes9x.wasm` SHA-256 `10477cc67fcd…` (2 268 757 bytes) |
-| Firmware | Ninguno. Chips emulados en código; BS-X, Sufami Turbo, Super Game Boy y ST018 rechazados |
-| Cartuchos | LoROM, HiROM y ExHiROM NTSC, ≤ 8 MB (+512 de cabecera copier) |
-| Entrada | Doce acciones: X = U e Y = J en teclado; norte y oeste del mando estándar |
+| Campo     | Evidencia                                                                                                                                                                                                                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Núcleo    | Snes9x 1.63 (`921f9f7`), licencia no comercial propia; expediente [SNES9X_CORE_GATE](../research/SNES9X_CORE_GATE.md)                                                                                                                                                                     |
+| Build     | `core-snes9x.yml` (run 47279328878), commit del bot `b2f0a34`; `dist/snes9x.wasm` SHA-256 `d2589eb302dc…` (2 268 863 bytes). Primer build: sobre `7d02636`, bot `ac8ab35`                                                                                                                 |
+| Vídeo     | Cada modo a su tamaño real (revisión 2026-12-04): 256 o 512 (alta resolución) de ancho, 224 o 239 líneas (overscan `auto` del frontend libretro, que por defecto recortaba a 224) y el doble entrelazado. Antes la alta resolución se promediaba a 256. Se muestra a 4:3 (`snes.test.ts`) |
+| Firmware  | Ninguno. Chips emulados en código; BS-X, Sufami Turbo, Super Game Boy y ST018 rechazados                                                                                                                                                                                                  |
+| Cartuchos | LoROM, HiROM y ExHiROM NTSC, ≤ 8 MB (+512 de cabecera copier)                                                                                                                                                                                                                             |
+| Entrada   | Doce acciones: X = U e Y = J en teclado; norte y oeste del mando estándar                                                                                                                                                                                                                 |
 
 ## Fixture original
 
 `packages/fixtures/src/snes-control-demo.ts`: emisor 65816 y programa propios de Cartivo; LoROM de 32 KB con 2 KB de SRAM con batería. SHA-256 `0749154ffb6cfd7699dd573588f278dd16cbf158e5ee72cbe3a7755827afcda7`.
 
 **Oráculo:**
+
 - La cruceta mueve un sprite blanco.
 - A incrementa la SRAM (`$70:0000`); su paridad decide el fondo, azul (par) o verde (impar).
 - B lo pone rojo mientras se mantiene.
@@ -24,12 +26,12 @@ Estado: **experimental.** SNES funciona de extremo a extremo con Snes9x 1.63 en 
 
 ## Evidencia
 
-| Prueba | Resultado |
-|---|---|
-| Arnés C++ nativo (g++, mismas fuentes y opciones) | Ver el expediente, apartado 6; 0,42 ms/frame |
-| `tests/snes.test.ts` (WASM del bot) | Cabecera (LoROM, cabecera copier; BS-X, Sufami, SGB, ST018 y archivos dañados rechazados; PAL admitido); orden de bits libretro; oráculo completo; ≈ 48 000 muestras/s; la batería se relee al reabrir; ≈ 1,2 ms/frame en Node |
-| `tests/core-conformance.test.ts`, `wasm-host.test.ts` | Contrato completo; solo imports permitidos; estados de tamaño erróneo rechazados sin parar el núcleo; `dispose` seguro |
-| E2E `tests/e2e/snes.spec.ts` | Demo 256×224 con X/Y/L/R comprobados en el canvas; SRAM exportada (`cartivo-snes-sram-v1`, 2048 bytes) y conservada al reabrir; F5/F9; `.sfc` soltado; archivo dañado; X e Y en Controles. **CI sobre `7df7716`** (Foundation CI, run 41419426567): 5/5 SNES en dev y en preview; suite completa 66 superados en dev y 66 en preview, `svelte-check` sin errores ni avisos; Snes9x 0,94 ms/frame en el runner; precarga total 32 archivos, 4,4 MB |
+| Prueba                                                | Resultado                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arnés C++ nativo (g++, mismas fuentes y opciones)     | Ver el expediente, apartado 6; 0,42 ms/frame                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `tests/snes.test.ts` (WASM del bot)                   | Cabecera (LoROM, cabecera copier; BS-X, Sufami, SGB, ST018 y archivos dañados rechazados; PAL admitido); orden de bits libretro; oráculo completo; ≈ 48 000 muestras/s; la batería se relee al reabrir; ≈ 1,2 ms/frame en Node                                                                                                                                                                                                                    |
+| `tests/core-conformance.test.ts`, `wasm-host.test.ts` | Contrato completo; solo imports permitidos; estados de tamaño erróneo rechazados sin parar el núcleo; `dispose` seguro                                                                                                                                                                                                                                                                                                                            |
+| E2E `tests/e2e/snes.spec.ts`                          | Demo 256×224 con X/Y/L/R comprobados en el canvas; SRAM exportada (`cartivo-snes-sram-v1`, 2048 bytes) y conservada al reabrir; F5/F9; `.sfc` soltado; archivo dañado; X e Y en Controles. **CI sobre `7df7716`** (Foundation CI, run 41419426567): 5/5 SNES en dev y en preview; suite completa 66 superados en dev y 66 en preview, `svelte-check` sin errores ni avisos; Snes9x 0,94 ms/frame en el runner; precarga total 32 archivos, 4,4 MB |
 
 ## QA manual pendiente
 
