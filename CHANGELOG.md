@@ -462,6 +462,11 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### Primer arranque con un comando
+
+- `tools/setup/setup.sh` (Linux, macOS, WSL, Git Bash), `tools/setup/setup.ps1` (PowerShell 5.1 y 7) y `setup.cmd` (cmd.exe): instalan fnm, el Node de `.node-version`, el pnpm de `packageManager` y las dependencias, y verifican los núcleos; opciones para Chromium de E2E y comprobaciones.
+- `.gitattributes`: LF en todos los checkouts (Prettier lo exige; Git para Windows convertía a CRLF), CRLF en los scripts de Windows y los avisos de terceros byte a byte.
+
 ### Escalado «Automático» (ADR-026)
 
 - Nuevo modo por defecto en Pantalla: calcula en píxeles físicos (también con Windows al 125 % o 150 %), conserva líneas enteras si casi llenan el alto y, si no, llena el alto con una imagen nítida sin columnas desiguales. Se adapta solo al entrar en pantalla completa o cambiar la ventana.
