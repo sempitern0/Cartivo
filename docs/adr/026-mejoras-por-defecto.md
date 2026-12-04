@@ -13,3 +13,7 @@ Estado: aceptado. Fecha: 2026-11-29. Decisión del titular: «Prefiero que las m
 
 - Las mejoras se diseñan pensando primero en equipos de gama baja (el de referencia del titular: i5-1235U, Iris Xe, 8 GB).
 - Cada mejora documenta en su ADR cómo se desactiva y qué la deja activada.
+
+## Mejoras activadas
+
+- **Escalado «Automático»** (2026-12-04, `presentation()` en `packages/media/src/display-scaler.ts`). Se calcula en píxeles físicos (`devicePixelRatio`), así que un portátil al 125 % o 150 % también tiene píxeles iguales. Conserva líneas enteras cuando llenan al menos el 92 % del alto; si no, ocupa todo el alto con el lienzo a un múltiplo entero del tamaño real de la imagen y un único paso suave del navegador («sharp bilinear»), sin columnas desiguales ni emborronado. Se recalcula al cambiar la ventana, el zoom o al entrar en pantalla completa. Solo afecta a las consolas de píxel; las que dibujan con la GPU siguen con ADR-023. Se desactiva eligiendo «Ajustar», «Píxel entero» o el entero corregido en Pantalla; las preferencias ya guardadas se respetan.

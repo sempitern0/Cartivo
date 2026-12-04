@@ -221,44 +221,8 @@
    * The display aspect stays the system's: a TV showed every mode in 4:3.
    */
   let picture = $state<{ width: number; height: number }>();
-  /** The last frame, drawn again when the canvas's buffer changes. */
-  let lastFrame: ImageData | undefined;
-  /** The frame at its own size, for drawing it scaled (sharp «Automático»). */
-  let sourceCanvas: OffscreenCanvas | undefined;
-  /** The canvas's drawing buffer, from the stage (presentation()). */
-  let backing = $state("");
-  /**
-   * Puts the last frame on the canvas: as it is when the buffer has its
-   * size, else on a canvas of its own and from there scaled with hard
-   * pixels into the buffer, a whole multiple that the browser then takes
-   * down smoothly («Automático»).
-   */
-  function paint() {
-    if (!screen || !lastFrame || system.surface) return;
-    const ctx = screen.getContext("2d");
-    if (!ctx) throw Error("Canvas 2D no disponible");
-    const { width, height } = lastFrame;
-    if (screen.width === width && screen.height === height) {
-      ctx.putImageData(lastFrame, 0, 0);
-      return;
-    }
-    // Before the stage has resized the canvas for a new mode: next paint.
-    if (screen.width % width || screen.height % height) return;
-    sourceCanvas ??= new OffscreenCanvas(width, height);
-    if (sourceCanvas.width !== width || sourceCanvas.height !== height) {
-      sourceCanvas.width = width;
-      sourceCanvas.height = height;
-    }
-    sourceCanvas.getContext("2d")!.putImageData(lastFrame, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sourceCanvas, 0, 0, screen.width, screen.height);
-  }
-  // A new buffer (window, full screen, mode) clears the canvas: draw again,
-  // also while paused.
-  $effect(() => {
-    void backing;
-    paint();
-  });
+  /** The last frame of a core that sends pixels; the stage draws it. */
+  let frame = $state.raw<ImageData>();
   const video = $derived(
     picture
       ? {
@@ -358,7 +322,7 @@
       // A core that draws itself gets the game canvas (ADR-017); after the
       // transfer the page never touches its pixels again.
       picture = undefined; // the new game's first frame tells its size
-      lastFrame = undefined;
+      frame = undefined;
       const isolation = system.threads && threadsProblem();
       if (isolation) throw Error(isolation);
       const canvas = system.surface ? surfaceFor(screen) : undefined;
@@ -555,12 +519,7 @@
         // A new mode: the stage lays the canvas out for its size.
         if (picture?.width !== width || picture?.height !== height)
           picture = { width, height };
-        lastFrame = new ImageData(
-          new Uint8ClampedArray(r.pixels),
-          width,
-          height,
-        );
-        paint();
+        frame = new ImageData(new Uint8ClampedArray(r.pixels), width, height);
       }
       frames = r.frames ?? frames;
       if (r.remembered) notify("Disco guardado en «Juegos».");
@@ -797,7 +756,7 @@
     <div class="game-stage-wrapper">
       <GameStage
         {video}
-        bind:backing
+        {frame}
         label={system.name}
         bind:screen
         bind:fallback={scaleFallback}

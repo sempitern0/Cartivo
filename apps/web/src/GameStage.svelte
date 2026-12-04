@@ -1,18 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { presentation, type ScaleMode, type AspectMode, type VideoDescriptor } from "../../../packages/media/src/display-scaler.ts";
-  let { video, label, scaleMode = "auto", aspectMode = "corrected", smooth = false, frames = 0, screen = $bindable(), fallback = $bindable(false), backing = $bindable("") }: {
+  let { video, label, scaleMode = "auto", aspectMode = "corrected", smooth = false, frames = 0, frame, screen = $bindable(), fallback = $bindable(false) }: {
     /** Framebuffer and display aspect of the running system. */
     video: VideoDescriptor; label: string;
     scaleMode?: ScaleMode; aspectMode?: AspectMode; smooth?: boolean; frames?: number; screen: HTMLCanvasElement | undefined;
     /** True when the chosen scale does not fit and "fit" is used instead. */
     fallback?: boolean;
     /**
-     * The canvas's drawing buffer, «width×height»: the source, or a whole
-     * multiple of it for the browser to take down smoothly (presentation()).
-     * It changes with the window; the page then draws the frame again.
+     * The last frame of a core that sends pixels (none for one that draws on
+     * the canvas itself, ADR-017): drawn into the canvas's buffer, again
+     * whenever the buffer changes, also while paused.
      */
-    backing?: string;
+    frame?: ImageData;
   } = $props();
   let container: HTMLDivElement;
   let width = $state(0);
@@ -24,9 +24,39 @@
   $effect(() => {
     fallback = width > 0 && calculated.fallback;
   });
+  /** The frame at its own size, for drawing it into a larger buffer. */
+  let scratch: OffscreenCanvas | undefined;
+  // A new buffer (window, full screen, a mode) clears the canvas; the effect
+  // runs once the canvas has its new size, and with every frame.
   $effect(() => {
-    backing = `${calculated.backingWidth}x${calculated.backingHeight}`;
+    void calculated.backingWidth;
+    void calculated.backingHeight;
+    if (frame && screen) draw(screen, frame);
   });
+  /**
+   * As it is when the buffer has the frame's size; otherwise through a
+   * canvas of its own, scaled with hard pixels into the buffer (a whole
+   * multiple that the browser then takes down smoothly, «Automático»).
+   */
+  function draw(canvas: HTMLCanvasElement, image: ImageData) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw Error("Canvas 2D no disponible");
+    const { width, height } = image;
+    if (canvas.width === width && canvas.height === height) {
+      ctx.putImageData(image, 0, 0);
+      return;
+    }
+    // A new mode before the canvas has its buffer: the next run draws it.
+    if (canvas.width % width || canvas.height % height) return;
+    scratch ??= new OffscreenCanvas(width, height);
+    if (scratch.width !== width || scratch.height !== height) {
+      scratch.width = width;
+      scratch.height = height;
+    }
+    scratch.getContext("2d")!.putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(scratch, 0, 0, canvas.width, canvas.height);
+  }
   onMount(() => {
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
