@@ -406,7 +406,8 @@ test("F toggles full screen; leaving it pauses safely", async ({ page }) => {
     .toBe(true);
   await expect(page.locator(".player")).toHaveClass(/immersive/);
   const box = await page.locator("canvas").boundingBox();
-  expect(box!.width / box!.height).toBeCloseTo(4 / 3, 1);
+  // 8:7 pixels: 256 × 8/7 wide over 240 lines (pictureAspect()).
+  expect(box!.width / box!.height).toBeCloseTo((256 * 8) / 7 / 240, 1);
   const screenHeight = await page.evaluate(() => innerHeight);
   expect(box!.y + box!.height).toBeLessThanOrEqual(screenHeight);
   await page.screenshot({
@@ -493,7 +494,9 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
   );
   await expect(page.locator("canvas")).not.toHaveClass(/smooth/);
   const fitted = await page.locator("canvas").boundingBox();
-  expect(Math.abs(fitted!.width / fitted!.height - 4 / 3)).toBeLessThan(0.02);
+  expect(
+    Math.abs(fitted!.width / fitted!.height - (256 * 8) / 7 / 240),
+  ).toBeLessThan(0.02);
   await page.getByRole("radio", { name: /^Ajustar/ }).focus();
   await page.keyboard.press("Escape");
   await expect(

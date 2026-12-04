@@ -8,7 +8,10 @@
     ScaleMode,
     VideoDescriptor,
   } from "../../../packages/media/src/display-scaler.ts";
-  import { aspectLabel } from "../../../packages/media/src/display-scaler.ts";
+  import {
+    aspectLabel,
+    pictureAspect,
+  } from "../../../packages/media/src/display-scaler.ts";
   import {
     renderChoices,
     type RenderChoice,
@@ -36,10 +39,14 @@
     autoScale?: number;
     onchange: (patch: Partial<DisplayPreferences>) => void;
   } = $props();
-  const ratio = $derived(aspectLabel(video.displayAspect));
+  // A TV console's pixels (8:7) name its look better than its picture's
+  // aspect, which changes with the mode (pictureAspect()).
+  const ratio = $derived(
+    video.lineWidth ? "Píxel 8:7" : aspectLabel(video.displayAspect),
+  );
   /** Square-pixel systems (Game Boy): corrected and native look the same. */
   const squarePixels = $derived(
-    Math.abs(video.displayAspect - video.sourceWidth / video.sourceHeight) < 1e-6,
+    Math.abs(pictureAspect(video) - video.sourceWidth / video.sourceHeight) < 1e-6,
   );
   const scaleOptions = $derived<{ value: ScaleMode; label: string; hint: string }[]>([
     { value: "auto", label: "Automático", hint: "Píxeles iguales y nítidos; llena la pantalla" },
