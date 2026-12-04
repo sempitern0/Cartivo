@@ -60,7 +60,7 @@ Las acciones irreversibles se confirman en un diálogo de alerta con el foco en 
 
 Seis pestañas estables (`Tabs` de Bits UI), con una línea de ayuda como mucho. La dirección nombra la pestaña (`#ajustes/sonido`); `#controles` sigue abriendo Controles.
 
-- **Pantalla:** se elige una consola y se ven las mismas opciones que en la pausa (`DisplayOptions.svelte`). Por defecto, **Automático**: píxeles iguales y nítidos en píxeles físicos, todo el alto o líneas enteras si casi lo llenan (ADR-026).
+- **Pantalla:** se elige una consola y se ven las mismas opciones que en la pausa (`DisplayOptions.svelte`). Por defecto, **Automático**: píxeles iguales y nítidos en píxeles físicos, todo el alto o líneas enteras si casi lo llenan (ADR-026). «Original» muestra cada consola con la forma de píxel de su pantalla: NES, SNES, Master System y Mega Drive con píxeles de 8:7 de un televisor NTSC (una línea mide 256 × 8/7 píxeles cuadrados en todos sus modos), las portátiles con píxeles cuadrados y PS1, N64 y PS2 a 4:3.
 - **Sonido:** volumen y silencio de los juegos, y **Sonidos de la interfaz** (activados por defecto).
 - **Controles:** dibujos de teclado y mando que se iluminan en la prueba, reasignación, **Botones de cada consola** y, en el mando, selector, asignación manual y zona muerta.
 - **Interfaz:** modo automático, teclado y ratón, o mando; animaciones.

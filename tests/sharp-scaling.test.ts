@@ -31,19 +31,19 @@ test("whole lines when they nearly fill the screen: Game Boy at ×7 in 1080p", (
   assert.equal(p.fallback, false);
 });
 
-test("otherwise the whole height, sharp: NES in 1080p fills 1440 × 1080", () => {
+test("otherwise the whole height, sharp: NES in 1080p at 8:7", () => {
   const p = presentation(1920, 1080, NES_VIDEO, "auto", "corrected");
   assert.deepEqual(pick(p), {
-    width: 1440,
-    height: 1080,
+    width: 1316,
+    height: 1079,
     backing: [256 * 6, 240 * 5], // the next whole multiples, then down
     sharp: true,
   });
-  assert.equal(p.offsetX, 240);
+  assert.equal(p.offsetX, 302);
   const md = presentation(1920, 1080, MD_VIDEO, "auto", "corrected");
   assert.deepEqual(pick(md), {
-    width: 1440,
-    height: 1080,
+    width: 1410,
+    height: 1079,
     backing: [320 * 5, 224 * 5],
     sharp: true,
   });
@@ -56,7 +56,7 @@ test("physical pixels: the same screen at 125 % gives the same picture", () => {
   });
   assert.deepEqual(
     [p.width, p.height, p.backingWidth, p.backingHeight],
-    [1440 / 1.25, 864, 256 * 6, 240 * 5],
+    [1316 / 1.25, 1079 / 1.25, 256 * 6, 240 * 5],
   );
   const gb = presentation(1536, 864, GB_VIDEO, "auto", "corrected", {
     dpr: 1.25,
@@ -70,9 +70,9 @@ test("physical pixels: the same screen at 125 % gives the same picture", () => {
 test("a small window still fills its height", () => {
   const p = presentation(600, 400, NES_VIDEO, "auto", "corrected");
   assert.deepEqual(pick(p), {
-    width: 533,
-    height: 399, // as «fit» rounds: 533 / (4 / 3)
-    backing: [256 * 3, 240 * 2],
+    width: 487,
+    height: 399, // as «fit» rounds
+    backing: [256 * 2, 240 * 2],
     sharp: true,
   });
 });
@@ -82,8 +82,8 @@ test("smooth, polygon consoles and the other modes keep the source canvas", () =
     smooth: true,
   });
   assert.deepEqual(pick(smooth), {
-    width: 1440,
-    height: 1080,
+    width: 1316,
+    height: 1079,
     backing: [256, 240],
     sharp: false,
   });

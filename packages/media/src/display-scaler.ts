@@ -12,7 +12,14 @@ export type AspectMode = "corrected" | "native";
 export type VideoDescriptor = {
   sourceWidth: number;
   sourceHeight: number;
+  /** The picture's aspect on its screen, for systems without `lineWidth`. */
   displayAspect: number;
+  /**
+   * Consoles drawn for a TV whose pixels are not square: how wide one line
+   * is in square pixels, the same for every mode of the console. The aspect
+   * is that width over the mode's lines (pictureAspect()).
+   */
+  lineWidth?: number;
   pixelArt: boolean;
   /**
    * The video mode changes the picture's size (frames carry it): the source
@@ -20,6 +27,28 @@ export type VideoDescriptor = {
    */
   dynamicResolution: boolean;
 };
+/**
+ * One NTSC line of the NES, SNES, Master System and Mega Drive in square
+ * pixels: they draw 256 pixels at 5.37 MHz, 8:7 each on a TV (nesdev wiki
+ * «Overscan»: 240/280 × 4/3), and the Mega Drive's 320 at 6.71 MHz are 32:35
+ * each, the same width (libretro «Correct geometry», Pin Eight dot clocks).
+ * PAL machines draw wider pixels (about 1.386 for the NES); games are shown
+ * at the NTSC width.
+ */
+export const NTSC_LINE = (256 * 8) / 7;
+
+/**
+ * The picture's aspect: a console with `lineWidth` spans it over its lines
+ * (each counted once when the picture is interlaced, 400 lines or more);
+ * the others keep their `displayAspect`.
+ */
+export function pictureAspect(video: VideoDescriptor): number {
+  if (!video.lineWidth) return video.displayAspect;
+  const lines =
+    video.sourceHeight >= 400 ? video.sourceHeight / 2 : video.sourceHeight;
+  return video.lineWidth / lines;
+}
+
 export type DisplayLayout = {
   width: number;
   height: number;
@@ -32,7 +61,8 @@ export type DisplayLayout = {
 export const NES_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
   sourceHeight: 240,
-  displayAspect: 4 / 3,
+  displayAspect: NTSC_LINE / 240,
+  lineWidth: NTSC_LINE,
   pixelArt: true,
   dynamicResolution: false,
 };
@@ -51,7 +81,8 @@ export const GB_VIDEO: VideoDescriptor = {
 export const SMS_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
   sourceHeight: 192,
-  displayAspect: 4 / 3,
+  displayAspect: NTSC_LINE / 192,
+  lineWidth: NTSC_LINE,
   pixelArt: true,
   dynamicResolution: true,
 };
@@ -61,7 +92,8 @@ export const SMS_VIDEO: VideoDescriptor = {
 export const MD_VIDEO: VideoDescriptor = {
   sourceWidth: 320,
   sourceHeight: 224,
-  displayAspect: 4 / 3,
+  displayAspect: NTSC_LINE / 224,
+  lineWidth: NTSC_LINE,
   pixelArt: true,
   dynamicResolution: true,
 };
@@ -71,7 +103,8 @@ export const MD_VIDEO: VideoDescriptor = {
 export const SNES_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
   sourceHeight: 224,
-  displayAspect: 4 / 3,
+  displayAspect: NTSC_LINE / 224,
+  lineWidth: NTSC_LINE,
   pixelArt: true,
   dynamicResolution: true,
 };
@@ -150,7 +183,7 @@ export function displayLayout(
       fallback: mode !== "fit",
     };
   }
-  const dar = aspect === "native" ? sw / sh : video.displayAspect;
+  const dar = aspect === "native" ? sw / sh : pictureAspect(video);
   let width = 0;
   let height = 0;
   let actualMode: DisplayLayout["actualMode"] = "fit";
@@ -161,20 +194,19 @@ export function displayLayout(
       height = sh * factor;
       actualMode = "integer";
     }
-  } else if (
-    mode === "corrected-integer" &&
-    aspect === "corrected" &&
-    sw === 256 &&
-    sh === 240 &&
-    Math.abs(dar - 4 / 3) < 1e-6
-  ) {
-    // Square output pixel grid with 5 horizontal and 4 vertical CSS pixels
-    // per source pixel (and integer multiples thereof).
-    const factor = Math.floor(Math.min(W / (sw * 5), H / (sh * 4)));
-    if (factor >= 1) {
-      width = sw * 5 * factor;
-      height = sh * 4 * factor;
-      actualMode = "corrected-integer";
+  } else if (mode === "corrected-integer") {
+    // Whole lines, and for each pixel the whole number of columns nearest
+    // to its aspect (NES at ×4: 5 columns, 8:7 rounded): every pixel the
+    // same size, the picture close to its aspect.
+    const pixel = (dar * sh) / sw;
+    for (let lines = Math.floor(H / sh); lines >= 1; lines--) {
+      const columns = Math.max(1, Math.round(lines * pixel));
+      if (sw * columns <= W) {
+        width = sw * columns;
+        height = sh * lines;
+        actualMode = "corrected-integer";
+        break;
+      }
     }
   }
   if (!width || !height) {
