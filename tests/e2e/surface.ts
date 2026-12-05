@@ -15,7 +15,11 @@ import { startDemo } from "./play.ts";
  * default, because «automatic» depends on the runner's screen and its
  * software GL cannot hold N64 above it.
  */
-export async function demoStarts(page: Page, console: string, scale = 1) {
+export async function demoStarts(
+  page: Page,
+  console: string,
+  scale: number | "auto" = 1,
+) {
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key, value),
     [

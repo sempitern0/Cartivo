@@ -54,7 +54,10 @@ test("N64 demo: the core draws on the canvas and the pad recolours it", async ({
 
 test("N64 quick-saves with F5 and loads with F9", async ({ page }) => {
   await page.goto("/");
-  test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
+  test.skip(
+    !(await surfaceDemoStarts(page, "N64", "auto")),
+    "No WebGL2 in a Worker here.",
+  );
   await playing(page);
   await page.keyboard.press("F5");
   await expect(page.getByTestId("toast")).toContainText("ranura 1");
@@ -65,4 +68,33 @@ test("N64 quick-saves with F5 and loads with F9", async ({ page }) => {
   await expect(slot).toContainText("Mupen64Plus-Next");
   // The preview is read back from the GPU surface when saving.
   await expect(slot.locator("canvas.thumb")).not.toHaveClass(/empty/);
+});
+
+test.describe("on a 1080-line screen", () => {
+  // Auto draws N64 at ×4 here; window.screen is otherwise the headless one.
+  test.use({ screen: { width: 1920, height: 1080 } });
+  test("too slow at a high resolution: a notice, the game goes on", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    test.skip(
+      !(await surfaceDemoStarts(page, "N64", "auto")),
+      "No WebGL2 in a Worker here.",
+    );
+    await playing(page);
+    // Three long stalls in a row, as a device that cannot keep up.
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(() => {
+        const until = performance.now() + 400;
+        while (performance.now() < until);
+      });
+      await page.waitForTimeout(60);
+    }
+    const notice = page.getByRole("status").filter({ hasText: "resolución" });
+    await expect(notice).toContainText("Sigue jugando");
+    // Not an error, and no pause: the game keeps running.
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "En pausa" })).toHaveCount(0);
+    await playing(page);
+  });
 });

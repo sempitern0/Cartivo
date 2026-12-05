@@ -9,7 +9,11 @@ export default defineConfig({
   // Prefixes and fallbacks for the supported browsers, in dev and build
   // (ADR-027): the CSS is written once, unprefixed.
   css: { transformer: "lightningcss", lightningcss: { targets: cssTargets } },
-  build: { cssMinify: "lightningcss" },
+  build: {
+    cssMinify: "lightningcss",
+    // A 5-second build needs no timing report on every run.
+    rolldownOptions: { checks: { bundlerTimings: false } },
+  },
   // One file for the emulator Worker: WebKit (Safari) evaluates a module
   // worker's entry again when a dynamic chunk imports from it, which reset
   // the session after the first core loaded. The cores' WebAssembly is still
@@ -24,6 +28,9 @@ export default defineConfig({
   },
   worker: {
     format: "es",
-    rollupOptions: { output: { codeSplitting: false } },
+    rolldownOptions: {
+      checks: { bundlerTimings: false },
+      output: { codeSplitting: false },
+    },
   },
 });
