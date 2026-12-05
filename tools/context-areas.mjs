@@ -10,11 +10,11 @@ export const areas = [
     id: "ui",
     title: "Pantalla inicial, navegación y estilo",
     start: [
-      "apps/web/src/{App,HomePage,GameTile,GameInfo,AddGameDialog,Player,GamePause,PauseOptions,SettingsPage}.svelte",
-      "apps/web/src/{theme.css,accent.ts,home-view.ts,game-name.ts,ui-sound.ts}",
+      "apps/web/src/{App,HomePage,GameTile,GameInfo,AddGameDialog,Player,GamePause,PauseOptions,SettingsPage,AboutPage,PageHead}.svelte",
+      "apps/web/src/{theme.css,accent.ts,home-view.ts,game-name.ts,ui-sound.ts,about.ts}",
     ],
     context: [
-      "tests/{home-view,ui-sound}.test.ts",
+      "tests/{home-view,ui-sound,about}.test.ts",
       "tests/e2e/{ui,pad-navigation}.spec.ts",
       "docs/DESIGN.md",
       "docs/adr/024-*.md",

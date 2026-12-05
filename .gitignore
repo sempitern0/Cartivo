@@ -44,3 +44,5 @@ cores/play/build/
 !cores/mgba/dist/
 !cores/mupen64plus-next/dist/
 !cores/play/dist/
+
+.claude/launch.json
