@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./fixtures.ts";
 import { startDemo } from "./play.ts";
 import { mkdirSync } from "node:fs";
+import { availableSystems } from "../../packages/runtime/src/systems.ts";
 
 // Screenshots for visual review are kept outside test-results, which
 // Playwright cleans on every run.
@@ -60,6 +61,45 @@ test("the start is the library and Ajustes opens controls", async ({
     path: `${shots}/${variant(baseURL)}-controls-desktop.png`,
     fullPage: true,
   });
+});
+
+test("Acerca de: consoles, privacy and licences from the header", async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Acerca de" }).click();
+  await expect(page).toHaveURL(/#acerca$/);
+  await expect(
+    page.getByRole("heading", { name: "Acerca de", exact: true }),
+  ).toBeFocused();
+  const consoles = page.getByRole("list", { name: "Consolas compatibles" });
+  await expect(consoles.getByRole("listitem")).toHaveCount(
+    availableSystems().length,
+  );
+  await expect(
+    consoles.getByRole("listitem").filter({ hasText: "Nintendo 64" }),
+  ).toContainText("Experimental");
+  const cores = page.getByRole("list", { name: "Núcleos de emulación" });
+  await expect(
+    cores.getByRole("listitem").filter({ hasText: "Genesis Plus GX" }),
+  ).toContainText("Master System, Mega Drive");
+  // Licence texts are served by the build, also under a sub-path.
+  const license = cores.getByRole("link", { name: "Licencia SameBoy" });
+  const response = await page.request.get(
+    new URL((await license.getAttribute("href"))!, page.url()).href,
+  );
+  expect(response.ok()).toBe(true);
+  await expect(
+    page.getByRole("link", { name: "PolyForm Noncommercial 1.0.0" }),
+  ).toBeVisible();
+  await noHorizontalScroll(page);
+  await page.screenshot({
+    path: `${shots}/${variant(baseURL)}-about-desktop.png`,
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "Volver al inicio" }).click();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeFocused();
 });
 
 test("keyboard drawing lights the pressed key during the test", async ({

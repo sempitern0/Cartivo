@@ -7,6 +7,8 @@
   } from "./SettingsPage.svelte";
   import LibraryPage from "./LibraryPage.svelte";
   import HomePage from "./HomePage.svelte";
+  import AboutPage from "./AboutPage.svelte";
+  import PageHead from "./PageHead.svelte";
   import AddGameDialog, { type AddState } from "./AddGameDialog.svelte";
   import { demo, hasFiles, type GameSource } from "./game-source.ts";
   import { sharedGames, pruneSharedRoms, type GameSort } from "../../../packages/storage/src/library.ts";
@@ -45,16 +47,16 @@
     resolveDisc,
     sheetText,
   } from "../../../packages/storage/src/cue.ts";
-  /** Screens without a router: the hash names the page (#ajustes, #juegos). */
-  type Page = "inicio" | "ajustes" | "juegos";
+  /** Screens without a router: the hash names the page (#ajustes, #acerca). */
+  type Page = "inicio" | "ajustes" | "juegos" | "acerca";
   let page = $state<Page>("inicio");
   /** The Ajustes tab the address asks for (#ajustes/sonido, #controles). */
   let settingsTab = $state<SettingsTab>();
   const pageFromHash = (hash: string): Page =>
     hash === "#ajustes" || tabFromHash(hash)
       ? "ajustes"
-      : hash === "#juegos"
-        ? "juegos"
+      : hash === "#juegos" || hash === "#acerca"
+        ? (hash.slice(1) as Page)
         : "inicio";
   const consoles = availableSystems();
   // `id` remounts the player when a ROM replaces the current one.
@@ -442,6 +444,14 @@
           >{@html icons.cartridge}<span>Añadir juego</span></button
         >
       {/if}
+      {#if !game}<a
+          class="icon-button"
+          href="#acerca"
+          aria-label="Acerca de"
+          title="Acerca de"
+          aria-current={page === "acerca" ? "page" : undefined}
+          >{@html icons.info}</a
+        >{/if}
       {#if profiles.active || game}<a
           class="icon-button"
           href="#ajustes"
@@ -497,39 +507,25 @@
     onclose={() => (infoHash = undefined)}
   />
   {#if libraryProblem && profiles.active && !game}<p class="storage-note" role="status">{libraryProblem} <button onclick={refreshLibrary}>Reintentar</button></p>{/if}
-  {#if !game && !profiles.active}
+  {#if page === "acerca" && !game}
+    <section class="controls-page">
+      <PageHead title="Acerca de" bind:heading={pageHeading} />
+      <AboutPage />
+    </section>
+  {:else if !game && !profiles.active}
     <ProfilePicker onchoose={chooseProfile} />
   {:else if page === "ajustes"}
     <section class="controls-page">
-      <div class="page-head">
-        <a
-          class="back icon-button"
-          href="#inicio"
-          data-pad-back
-          aria-label={game ? "Volver al juego" : "Volver al inicio"}
-          title={game ? "Volver al juego" : "Volver al inicio"}
-          >{@html icons.back}</a
-        >
-        <div class="titles">
-          <h1 bind:this={pageHeading} tabindex="-1">Ajustes</h1>
-        </div>
-      </div>
+      <PageHead
+        title="Ajustes"
+        back={game ? "Volver al juego" : "Volver al inicio"}
+        bind:heading={pageHeading}
+      />
       <SettingsPage inGame={!!game} tab={settingsTab} />
     </section>
   {:else if page === "juegos" && !game}
     <section class="games-page">
-      <div class="page-head">
-        <a
-          class="back icon-button"
-          href="#inicio"
-          data-pad-back
-          aria-label="Volver al inicio"
-          title="Volver al inicio">{@html icons.back}</a
-        >
-        <div class="titles">
-          <h1 bind:this={pageHeading} tabindex="-1">Juegos</h1>
-        </div>
-      </div>
+      <PageHead title="Juegos" bind:heading={pageHeading} />
       <LibraryPage
         loading={libraryLoading}
         bind:query={libraryQuery}
@@ -774,9 +770,6 @@
   .palette i:nth-child(4) {
     background: var(--gold);
   }
-  .titles {
-    text-align: center;
-  }
   h1 {
     font-size: clamp(38px, 6vw, 68px);
     font-weight: 780;
@@ -864,30 +857,6 @@
     max-width: 1040px;
     margin-inline: auto;
   }
-  /* Juegos and Ajustes: back arrow and a left-aligned title, one line,
-     lined up with the content under it. */
-  .page-head {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin: 8px 0 32px;
-  }
-  .page-head .titles {
-    text-align: left;
-  }
-  .page-head h1 {
-    margin: 0;
-    font-size: clamp(32px, 4vw, 44px);
-    letter-spacing: -0.03em;
-  }
-  .back {
-    width: 48px;
-    height: 48px;
-    border: 0;
-    border-radius: 50%;
-    background: #ffffff0d;
-    color: var(--text);
-  }
   /* Movement (docs/DESIGN.md): short view entrances and answers to what the
      user does; theme.css turns all of it off under prefers-reduced-motion. */
   .welcome,
@@ -936,15 +905,6 @@
   }
   .open-error {
     animation: nudge 360ms ease both;
-  }
-  .back {
-    transition:
-      transform 0.2s ease,
-      border-color 0.2s ease;
-  }
-  .back:hover {
-    transform: translateX(-3px);
-    background: #ffffff1a;
   }
   @keyframes view-enter {
     from {
