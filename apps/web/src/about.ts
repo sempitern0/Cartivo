@@ -16,6 +16,23 @@ export type Credit = {
   unlinked?: string;
 };
 
+/**
+ * What each console plays, in the player's words: formats and chips stay in
+ * systems.ts (`formatNote`) and docs/compatibility/, where they are proved.
+ */
+export const consoleNotes: Readonly<Record<string, string>> = {
+  nes: "Los cartuchos de la consola de 8 bits de Nintendo.",
+  gb: "Los cartuchos de la primera portátil de Nintendo.",
+  gbc: "Los cartuchos de la Game Boy en color.",
+  gba: "Los cartuchos de la portátil de 32 bits de Nintendo.",
+  snes: "Los cartuchos de la Super Nintendo, también los que traen chips especiales.",
+  sms: "Los cartuchos de la consola de 8 bits de Sega.",
+  md: "Los cartuchos de la Mega Drive, con el mando de 3 o de 6 botones.",
+  ps1: "Los discos de la primera PlayStation, también los juegos de varios discos.",
+  n64: "Los cartuchos de la Nintendo 64, con su stick analógico. Necesita un equipo con gráficos 3D.",
+  ps2: "Los discos de la PlayStation 2, guardados como archivo. Pide un equipo potente.",
+};
+
 /** Each core once, with the consoles it runs and its licences once each. */
 export function coreCredits(
   systems: readonly SystemInfo[],

@@ -537,5 +537,5 @@
 
 ### Acerca de
 
-- Nueva página «Acerca de» (`#acerca`) desde el icono de información de la cabecera, también antes de elegir perfil: consolas compatibles con sus formatos (las experimentales, marcadas), qué se queda en el dispositivo y licencias de Cartivo, de cada núcleo con las consolas que mueve y de los componentes de la app, con enlace a cada texto.
+- Nueva página «Acerca de» (`#acerca`) desde el icono de información de la cabecera, también antes de elegir perfil: consolas compatibles con su logo de Cartivo y una frase sencilla (las experimentales, «En pruebas»), qué se queda en el dispositivo y licencias de Cartivo, de cada núcleo con las consolas que mueve y de los componentes de la app, con enlace a cada texto.
 - La cabecera de Juegos, Ajustes y Acerca de es un solo componente (`PageHead.svelte`).

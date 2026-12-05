@@ -79,7 +79,7 @@ test("Acerca de: consoles, privacy and licences from the header", async ({
   );
   await expect(
     consoles.getByRole("listitem").filter({ hasText: "Nintendo 64" }),
-  ).toContainText("Experimental");
+  ).toContainText("En pruebas");
   const cores = page.getByRole("list", { name: "Núcleos de emulación" });
   await expect(
     cores.getByRole("listitem").filter({ hasText: "Genesis Plus GX" }),

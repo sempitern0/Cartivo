@@ -5,7 +5,13 @@
 -->
 <script lang="ts">
   import { availableSystems } from "../../../packages/runtime/src/systems.ts";
-  import { appCredits, coreCredits, type License } from "./about.ts";
+  import {
+    appCredits,
+    consoleNotes,
+    coreCredits,
+    type License,
+  } from "./about.ts";
+  import { consoleLogo } from "./console-art.ts";
 
   /** Public files live under the app's base (the root or a sub-path). */
   const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -30,15 +36,24 @@
   <section aria-labelledby="about-consoles">
     <h2 id="about-consoles">Consolas compatibles</h2>
     <ul class="consoles" aria-label="Consolas compatibles">
-      {#each consoles as system (system.id)}<li class="card">
+      {#each consoles as system (system.id)}<li>
+          <img
+            class="logo"
+            src={consoleLogo(system.id)}
+            alt=""
+            draggable="false"
+          />
           <span class="name"
             >{system.longName}{#if system.experimental}<span class="badge"
-                >Experimental</span
+                >En pruebas</span
               >{/if}</span
           >
-          <span class="hint">{system.formatNote}</span>
+          <span class="hint">{consoleNotes[system.id]}</span>
         </li>{/each}
     </ul>
+    <p class="hint">
+      Abre el archivo de tu juego y Cartivo reconoce la consola solo.
+    </p>
   </section>
 
   <section aria-labelledby="about-privacy">
@@ -129,23 +144,32 @@
     gap: 8px;
     font-weight: 650;
   }
+  /* Each console is its Cartivo logo with a line under it, no card. */
   .consoles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+    gap: 28px 20px;
+    margin-bottom: 16px;
   }
   .consoles li {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     align-content: start;
-    padding: 14px 16px;
+    justify-items: center;
+    text-align: center;
+  }
+  .logo {
+    width: clamp(88px, 26vw, 112px);
+    aspect-ratio: 1;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 10px 22px var(--veil));
+  }
+  .consoles .name {
+    justify-content: center;
   }
   .consoles .hint {
     font-size: 14px;
-  }
-  /* Format notes are written mid-sentence (systems.ts). */
-  .consoles .hint::first-letter {
-    text-transform: uppercase;
+    max-width: 24ch;
   }
   .badge {
     padding: 2px 8px;

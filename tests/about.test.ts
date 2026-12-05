@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { coreCredits, appCredits } from "../apps/web/src/about.ts";
+import {
+  appCredits,
+  consoleNotes,
+  coreCredits,
+} from "../apps/web/src/about.ts";
 import { availableSystems } from "../packages/runtime/src/systems.ts";
 
 const publicFile = (href: string) =>
@@ -18,6 +22,24 @@ test("Acerca de lists each core once, with the consoles it runs", () => {
   // Every available console appears under at least one core.
   const named = new Set(credits.flatMap((c) => c.consoles));
   for (const system of availableSystems()) assert.ok(named.has(system.name));
+});
+
+test("Acerca de explains every console in plain words, with its logo", () => {
+  for (const system of availableSystems()) {
+    const note = consoleNotes[system.id];
+    assert.ok(note, system.id);
+    // Plain words: no file extensions or chip names.
+    assert.doesNotMatch(note, /\.\w{2,4}\b|MBC|mapper|ROM|HLE/i, system.id);
+    assert.ok(
+      existsSync(
+        new URL(
+          `../apps/web/src/assets/consoles/${system.id}.webp`,
+          import.meta.url,
+        ),
+      ),
+      system.id,
+    );
+  }
 });
 
 test("Acerca de: a core's licences are listed once each", () => {
