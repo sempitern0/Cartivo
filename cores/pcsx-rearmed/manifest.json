@@ -62,7 +62,7 @@
   "files": [
     {
       "path": "dist/pcsx-rearmed.wasm",
-      "sha256": "ae1f6deeef99f82bce37ae81a3cba797af8e954e0fd9c2ff7e3a656f656f0c23"
+      "sha256": "8e94887fc8882202eb31db2157125a3cade161b956a66e61c2ba3561ac00b28f"
     }
   ]
 }

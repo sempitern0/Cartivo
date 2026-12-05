@@ -237,3 +237,40 @@ test("an explicit activation is refused while another Cartivo tab is open", asyn
   expect(accepted).toBe(false);
   await other.close();
 });
+
+test("with the service worker in control, a licence opens as its text, not as the app", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL?.includes(":4173"),
+    "The service worker only exists in the production build (preview).",
+  );
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), {
+      timeout: 20_000,
+    })
+    .toBe(true);
+  // What «Licencias y avisos» opens (AboutCore): a navigation to the file.
+  await page.goto("/licenses/NOTICE.txt");
+  await expect(page.locator("body")).toContainText(
+    "Cartivo third-party runtime notices",
+  );
+  // UTF-8, not mojibake: the notices use dashes and accents.
+  await expect(page.locator("body")).toContainText("JSNES 2.1.0 — Copyright");
+  await page.goto("/licenses/pcsx-rearmed-COPYING.txt");
+  await expect(page.locator("body")).toContainText(
+    "GNU GENERAL PUBLIC LICENSE",
+  );
+  // A click on «Acerca de» opens it in a new tab, as text.
+  await page.goto("/#acerca");
+  const tab = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Licencia SameBoy" }).click();
+  const opened = await tab;
+  await expect(opened.locator("body")).toContainText("Lior Halphon");
+  await expect(opened.locator("main")).toHaveCount(0);
+  // The app's own routes still open the app.
+  await page.goto("/#juegos");
+  await expect(page.locator("main")).toBeVisible();
+});

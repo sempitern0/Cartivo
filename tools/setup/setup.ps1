@@ -90,10 +90,20 @@ if ($pnpm -eq $pnpmVersion) {
 } else {
   $viaCorepack = $false
   if (Have 'corepack') {
-    corepack enable 2>$null
-    if ($LASTEXITCODE -eq 0) {
-      corepack prepare "pnpm@$pnpmVersion" --activate
-      $viaCorepack = ($LASTEXITCODE -eq 0)
+    # Windows PowerShell 5.1 turns a native program's stderr into errors, and
+    # with 'Stop' a corepack warning would end the script: npm is the fallback.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+      corepack enable 2>$null
+      if ($LASTEXITCODE -eq 0) {
+        corepack prepare "pnpm@$pnpmVersion" --activate
+        $viaCorepack = ($LASTEXITCODE -eq 0)
+      }
+    } catch {
+      $viaCorepack = $false
+    } finally {
+      $ErrorActionPreference = $previous
     }
   }
   if (-not $viaCorepack) { Run 'npm' @('install', '-g', "pnpm@$pnpmVersion") }

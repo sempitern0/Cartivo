@@ -93,6 +93,8 @@ function secured(response) {
   if (response.type === "opaque" || response.type === "opaqueredirect") return response;
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY)) headers.set(name, value);
+  // Licences and notices are UTF-8; without a charset they read as mojibake.
+  if (headers.get("Content-Type") === "text/plain") headers.set("Content-Type", "text/plain; charset=utf-8");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -195,9 +197,15 @@ self.addEventListener("fetch", (event) => {
   const target = new URL(request.url);
   if (target.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
+    // A navigation to a file of the app (a licence opened from «Acerca de»)
+    // gets that file; any other one is the app shell.
     event.respondWith(
       caches.open(CACHE).then(async (cache) =>
-        secured((await cache.match(url("index.html"), { ignoreVary: true })) ?? (await fetch(request))),
+        secured(
+          (await cache.match(request, { ignoreSearch: true, ignoreVary: true })) ??
+            (await cache.match(url("index.html"), { ignoreVary: true })) ??
+            (await fetch(request)),
+        ),
       ),
     );
     return;
@@ -223,9 +231,12 @@ self.addEventListener("fetch", (event) => {
  * WebKit then blocked the worker the second time a game started.
  */
 export function securityHeaders() {
-  const send = (headers) => (_req, res, next) => {
+  const send = (headers) => (req, res, next) => {
     for (const [name, value] of Object.entries(headers))
       res.setHeader(name, value);
+    // Licences and notices are UTF-8 text: the static server sends
+    // «text/plain» without a charset, which browsers read as Latin-1.
+    if (/\.txt(\?|$)/.test(req.url ?? "")) utf8Text(res);
     next();
   };
   return {
@@ -234,6 +245,22 @@ export function securityHeaders() {
       void server.middlewares.use(send(ISOLATION_HEADERS)),
     configurePreviewServer: (server) =>
       void server.middlewares.use(send(SECURITY_HEADERS)),
+  };
+}
+
+/** Adds charset=utf-8 to a plain-text response, however its headers are set. */
+function utf8Text(res) {
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = (status, ...rest) => {
+    const headers = rest.find((arg) => arg && typeof arg === "object");
+    for (const source of [headers, res]) {
+      const type = source?.getHeader?.("Content-Type") ?? source?.["Content-Type"];
+      if (typeof type === "string" && type.startsWith("text/plain") && !/charset/i.test(type)) {
+        if (source === res) res.setHeader("Content-Type", `${type}; charset=utf-8`);
+        else source["Content-Type"] = `${type}; charset=utf-8`;
+      }
+    }
+    return writeHead(status, ...rest);
   };
 }
 

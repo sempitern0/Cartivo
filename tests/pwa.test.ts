@@ -62,7 +62,12 @@ test("service worker waits for an explicit update and keeps saves", () => {
 
 test("cache lookups ignore Vary so crossorigin module requests hit offline", () => {
   const source = buildServiceWorker(entries);
-  assert.equal((source.match(/ignoreVary: true/g) ?? []).length, 2);
+  // Every lookup that answers a page request, the shell included.
+  const fetching = source.slice(source.indexOf('addEventListener("fetch"'));
+  const lookups =
+    fetching.match(/cache\.match\((?:[^()]|\([^()]*\))*\)/g) ?? [];
+  assert.ok(lookups.length >= 3);
+  for (const lookup of lookups) assert.match(lookup, /ignoreVary: true/);
 });
 
 const body = (target: string) => `body of ${target}`;
