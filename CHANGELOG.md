@@ -551,3 +551,9 @@
 - Las licencias y avisos se abren como texto también con la app instalada: el service worker servía la app en cualquier navegación. Se sirven en UTF-8 (antes, «—» salía como «â€”»).
 - El núcleo de PS1 vuelve a la build deliberada de la #54 (`8e94887…`); la #50 había traído una recompilación no pedida.
 - Los workflows de núcleos ya no recompilan cuando una rama trae `main` con un `.build-request` ya atendido (job `gate`).
+
+### Aviso de rendimiento y consola de build limpia
+
+- Si «Automático» baja la resolución de N64 o PS2 por falta de velocidad, ya no sale como error ni pausa la partida: un aviso dorado avisa de que la próxima vez se verá a una resolución menor y el juego sigue (ADR-026).
+- La build y `vite preview` ya no imprimen el informe de tiempos de Rolldown ni el aviso de `svelte.config.js` (`apps/web/svelte.config.js` deja explícita la configuración por defecto).
+

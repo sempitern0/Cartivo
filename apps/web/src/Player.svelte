@@ -6,6 +6,7 @@
   import ResumeOffer from "./ResumeOffer.svelte";
   import PerformanceDetails from "./PerformanceDetails.svelte";
   import GamePause from "./GamePause.svelte";
+  import { whenTooSlow } from "../../../packages/runtime/src/slowness.ts";
   import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
@@ -113,6 +114,17 @@
   let hasPlayed = false;
   let exitSaveFailed = $state(false);
   let toastTimer = 0;
+  /**
+   * A performance notice (ADR-026): not an error, no error sound, the game
+   * goes on; it stays long enough to read.
+   */
+  let advice = $state("");
+  let adviceTimer = 0;
+  function advise(message: string) {
+    advice = message;
+    clearTimeout(adviceTimer);
+    adviceTimer = window.setTimeout(() => (advice = ""), 9000);
+  }
   function notify(message: string) {
     toast = message;
     clearTimeout(toastTimer);
@@ -276,6 +288,8 @@
    * «Automática» was too much for this device: the next game opens one
    * step lower. Says so once; a resolution the player fixed is theirs.
    */
+  /** «auto» lowered the next session's resolution during this one. */
+  let loweredThisSession = false;
   function lowerResolution() {
     if (display.resolution !== "auto" || drawnScale <= 1) return false;
     writeRenderCeiling(system.id, drawnScale - 1);
@@ -340,6 +354,7 @@
       if (isolation) throw Error(isolation);
       const canvas = system.surface ? surfaceFor(screen) : undefined;
       // Rendered for the screen, not the window: full screen needs no change.
+      loweredThisSession = false;
       drawnScale = canvas
         ? renderScale(
             display.resolution,
@@ -495,9 +510,20 @@
     }
     const step = pacer.step(now);
     if ("tooSlow" in step) {
-      problem = lowerResolution()
-        ? "Este equipo no mantiene la velocidad a esta resolución. Reanuda para seguir; la próxima vez que abras el juego se verá a una resolución menor y más fluida."
-        : "Este dispositivo no consigue mantener la velocidad del juego. Reanuda para seguir; el juego nunca se acelera para recuperar.";
+      const verdict = whenTooSlow({
+        loweredBefore: loweredThisSession,
+        lowered: lowerResolution(),
+        slowMotion: false,
+      });
+      if (!verdict.pause) {
+        // A performance notice: play goes on, counting stalls afresh.
+        loweredThisSession = true;
+        if (verdict.message) advise(verdict.message);
+        pacer.start(now);
+        loop = requestAnimationFrame(pump);
+        return;
+      }
+      problem = verdict.message;
       await pause();
       return;
     }
@@ -523,8 +549,10 @@
         speed = samples >= 30 && percent < 95 ? percent : undefined;
         slowSeconds = speed !== undefined && speed < 85 ? slowSeconds + 1 : 0;
         if (slowSeconds >= 5 && lowerResolution())
-          problem =
-            "Este equipo no mantiene la velocidad a esta resolución. La próxima vez que abras el juego se verá a una resolución menor y más fluida.";
+          advise(
+            whenTooSlow({ lowered: true, slowMotion: true, loweredBefore: false })
+              .message,
+          );
       }
       if (!active) return;
       if (r.pixels && screen) {
@@ -835,6 +863,9 @@
   {#if noStorage && !pauseOpen}<p class="corner storage" role="status">
       {noStorage}
     </p>{/if}
+  {#if advice && !pauseOpen}<p class="advice corner" role="status">
+      {advice}
+    </p>{/if}
   {#if toast && !pauseOpen}<p class="toast corner" role="status" data-testid="toast">
       {toast}
     </p>{/if}
@@ -1016,6 +1047,15 @@
     font-size: 14px;
   }
   .toast { right: 24px; bottom: 24px; }
+  /* A performance notice: gold like the speed, top centre, never an error. */
+  .advice {
+    left: 50%;
+    top: 24px;
+    translate: -50% 0;
+    max-width: min(560px, calc(100% - 48px));
+    color: var(--gold);
+    line-height: 1.4;
+  }
   .speed { left: 24px; bottom: 24px; color: var(--gold); }
   .storage { left: 24px; top: 24px; max-width: min(520px, calc(100% - 48px)); color: var(--gold); }
   .sound-button { right: 24px; top: 24px; border: 1px solid var(--border); }
