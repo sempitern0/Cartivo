@@ -540,3 +540,7 @@
 - El mando estándar va por posición (ADR-006): el botón inferior es B (Cruz en PlayStation, A en N64) y el derecho A (Círculo). Antes, con un mando de PlayStation, ✕ daba Círculo. La interfaz sigue confirmando con el botón inferior.
 - En N64, el panel muestra el stick como stick (teclas de dirección o stick izquierdo) y la cruceta solo en el mando. «Controles» no aparece si el juego no pudo arrancar, y se rotula el mando que juega de verdad, no el primero conectado.
 
+### Acerca de
+
+- Nueva página «Acerca de» (`#acerca`) desde el icono de información de la cabecera, también antes de elegir perfil: consolas compatibles con su logo de Cartivo y una frase sencilla (las experimentales, «En pruebas»), qué se queda en el dispositivo y licencias de Cartivo, de cada núcleo con las consolas que mueve y de los componentes de la app, con enlace a cada texto.
+- La cabecera de Juegos, Ajustes y Acerca de es un solo componente (`PageHead.svelte`).
