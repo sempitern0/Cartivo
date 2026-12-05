@@ -183,3 +183,24 @@ test("display modes come at their own size: 320 and 256 wide, not stretched", as
   assert.equal(pixel(frame.pixels, 50, 30, 256), 0x212163);
   core.dispose();
 });
+
+test("×2 internal resolution doubles the picture from the next frame, and back", async () => {
+  await preparePcsx();
+  const core = new PcsxRearmedAdapter(demoDisc());
+  let frame = core.advance(3);
+  for (let i = 0; i < 9; i++) frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 320, height: 240 });
+  const square = pixel(frame.pixels, 30, 30);
+  core.configure({ dithering: false, internalScale: 2 });
+  core.advance(3);
+  frame = core.advance(3);
+  assert.deepEqual(core.video, { width: 640, height: 480 });
+  assert.equal(frame.pixels.length, 640 * 480 * 4);
+  // The same picture, twice as fine: the white square is at twice the place.
+  assert.equal(pixel(frame.pixels, 61, 61, 640), square);
+  core.configure({ dithering: true, internalScale: 1 });
+  core.advance(3);
+  core.advance(3);
+  assert.deepEqual(core.video, { width: 320, height: 240 });
+  core.dispose();
+});

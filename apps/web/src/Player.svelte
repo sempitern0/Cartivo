@@ -6,6 +6,7 @@
   import ResumeOffer from "./ResumeOffer.svelte";
   import PerformanceDetails from "./PerformanceDetails.svelte";
   import GamePause from "./GamePause.svelte";
+  import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
   import { icons } from "./icons.ts";
@@ -36,8 +37,10 @@
   import { screenLines, surfaceFor, threadsProblem } from "./surface.ts";
   import {
     firstRenderCeiling,
+    pictureOptions,
     readRenderCeiling,
     writeRenderCeiling,
+    type DisplayPreferences,
   } from "../../../packages/media/src/display-preferences.ts";
   import { renderScale } from "../../../packages/runtime/src/render-scale.ts";
   import { claimPadWhile } from "./pad-navigation.svelte.ts";
@@ -53,6 +56,11 @@
     readKeyboard,
   } from "../../../packages/input/src/preferences.ts";
   import { profiles } from "./profile.svelte.ts";
+  import {
+    readKeepAwake,
+    ScreenWake,
+    type WakeLockApi,
+  } from "../../../packages/media/src/screen-wake.ts";
   let {
     source,
     visible = true,
@@ -75,6 +83,11 @@
   } = $props();
   /** A game on several discs (ADR-015): its tray, from the Worker. */
   let discs = $state.raw<DiscTrayState>();
+  /** The screen stays on while the game runs (Ajustes › Pantalla). */
+  const wake = new ScreenWake(
+    (globalThis.navigator as { wakeLock?: WakeLockApi } | undefined)
+      ?.wakeLock,
+  );
   let phase = $state<"ready" | "loading" | "running" | "paused" | "error">(
     "ready",
   );
@@ -94,7 +107,7 @@
   /** Loading until the game first runs: no pause flashes in between. */
   let starting = $state(true);
   /** What the pause shows beside its menu (ADR-024). */
-  let pauseView = $state<"menu" | "saves" | "options">("menu");
+  let pauseView = $state<"menu" | "saves" | "options" | "controls">("menu");
   let resumeOffer = $state.raw<StateMeta>();
   let toast = $state("");
   let hasPlayed = false;
@@ -344,6 +357,7 @@
           core: coreChoice,
           canvas,
           scale: canvas ? drawnScale : undefined,
+          picture: system.picture ? pictureOptions(display) : undefined,
         },
         canvas ? [canvas] : [],
       );
@@ -561,6 +575,19 @@
     if (phase !== "running") return;
     controls.tap(action);
   }
+  /** A display choice; picture options also reach the core (next frame). */
+  async function changeDisplay(patch: Partial<DisplayPreferences>) {
+    display.set(patch);
+    if (!client || !system.picture) return;
+    if (patch.dithering === undefined && patch.internalScale === undefined)
+      return;
+    try {
+      await client.request("picture", { picture: pictureOptions(display) });
+    } catch (error) {
+      problem =
+        error instanceof Error ? error.message : "No se pudo cambiar la imagen";
+    }
+  }
   /** Swaps the disc as a player would: the lid opens and closes again. */
   async function changeDisc(index: number) {
     if (!client || busy || !discs || index === discs.current) return;
@@ -671,6 +698,8 @@
       void pause();
     };
     const hide = () => {
+      // Back on the page: the lock the browser dropped is taken again.
+      if (!document.hidden) void wake.visible();
       if (!document.hidden || phase !== "running") return;
       // Mobile may kill a hidden tab: keep an exit snapshot as well.
       void pause().then(() => saveSlot("auto", true));
@@ -689,7 +718,12 @@
         void document.exitFullscreen().catch(() => {});
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", hide);
+      void wake.set(false);
     };
+  });
+  // Only while the game runs: paused, in a menu or closed, the screen rests.
+  $effect(() => {
+    void wake.set(phase === "running" && readKeepAwake());
   });
 </script>
 
@@ -822,6 +856,7 @@
       onsave={() => saveSlot("1")}
       onsaves={showSaves}
       onoptions={() => (pauseView = "options")}
+      oncontrols={() => (pauseView = "controls")}
       onexit={() => close()}
       onback={() => (pauseView = "menu")}
       ondiscard={saveStatus === "Guardado sin confirmar." || exitSaveFailed
@@ -846,6 +881,8 @@
             onproblem={(message) => (problem = message)}
             onclose={() => (pauseView = "menu")}
           />
+        {:else if pauseView === "controls"}
+          <PauseControls {system} onclose={() => (pauseView = "menu")} />
         {:else if pauseView === "options"}
           <PauseOptions
             {video}
@@ -853,6 +890,7 @@
             aspectMode={display.aspect}
             smooth={display.smooth}
             resolution={system.surface ? display.resolution : undefined}
+            picture={system.picture ? pictureOptions(display) : undefined}
             autoScale={renderScale(
               "auto",
               screenLines(),
@@ -869,7 +907,7 @@
             {tapButtons}
             {discs}
             failed={phase === "error"}
-            ondisplay={(patch) => display.set(patch)}
+            ondisplay={changeDisplay}
             onmute={() => sound.toggleMute()}
             onsound={enableSound}
             onfullscreen={toggleFullscreen}
@@ -935,7 +973,7 @@
   }
   .notice {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 20px;
     left: 50%;
     transform: translateX(-50%);
@@ -950,13 +988,13 @@
   }
   .game-hint {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 24px;
     left: 50%;
     transform: translateX(-50%);
     margin: 0;
     padding: 10px 20px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #111218c7;
     color: #d6d7de;
     font-size: 15px;
@@ -969,7 +1007,7 @@
   }
   .corner {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     margin: 0;
     padding: 8px 14px;
     border-radius: 10px;
@@ -986,7 +1024,7 @@
      and leaves two seconds later (keyboard: Esc; pad: Select + Start). */
   .pause-button {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     top: 20px;
     right: 20px;
     width: 52px;
@@ -1005,7 +1043,7 @@
   .pause-button :global(svg) { width: 22px; height: 22px; }
   .taps {
     position: absolute;
-    z-index: 3;
+    z-index: var(--z-overlay);
     right: 24px;
     bottom: 72px;
     display: flex;

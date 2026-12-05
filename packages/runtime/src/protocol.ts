@@ -17,6 +17,10 @@ import {
 } from "../../storage/src/states.ts";
 import { isSha256 } from "../../storage/src/library.ts";
 import type { StateFile } from "../../storage/src/state-file.ts";
+import {
+  isPictureOptions,
+  type PictureOptions,
+} from "../../media/src/display-preferences.ts";
 export type EmuCommand =
   | "load"
   | "advance"
@@ -25,6 +29,7 @@ export type EmuCommand =
   | "import"
   | "reset"
   | "disc"
+  | "picture"
   | "state-list"
   | "state-save"
   | "state-load"
@@ -68,6 +73,9 @@ export type EmuRequest = {
   /** `load` with a canvas: the core draws at this many times the console's
    * resolution (1 to MAX_RENDER_SCALE); omitted means 1. */
   scale?: number;
+  /** `load` of a system with picture options (systems.ts `picture`), and
+   * `picture` to change them while it runs. */
+  picture?: PictureOptions;
 };
 /** More files than any multi-track disc needs (99 tracks and its .cue). */
 const MAX_EXTRA_FILES = 100;
@@ -89,6 +97,7 @@ export function parseRequest(value: unknown): EmuRequest {
       "import",
       "reset",
       "disc",
+      "picture",
       "state-list",
       "state-save",
       "state-load",
@@ -143,8 +152,19 @@ export function parseRequest(value: unknown): EmuRequest {
       )
     )
       throw Error("Resolución inválida");
+    if (
+      r.picture !== undefined &&
+      !(target.picture && isPictureOptions(r.picture))
+    )
+      throw Error("Opciones de imagen inválidas");
   } else if (r.canvas !== undefined || r.scale !== undefined)
     throw Error("Lienzo inesperado");
+  if (
+    r.command === "picture"
+      ? !isPictureOptions(r.picture)
+      : r.command !== "load" && r.picture !== undefined
+  )
+    throw Error("Opciones de imagen inválidas");
   if (
     ["state-save", "state-load", "state-delete", "state-export"].includes(
       r.command,

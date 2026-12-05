@@ -117,8 +117,8 @@ test("the D-pad walks the start screen; leaving a game refocuses it", async ({
   // the game; the pad stays inside the player meanwhile.
   await press(page, SELECT, START);
   const menu = page.getByRole("dialog", { name: "En pausa" });
-  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir.
-  for (let i = 0; i < 4; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Controles → Opciones → Salir.
+  for (let i = 0; i < 5; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();
@@ -168,9 +168,9 @@ test("modo consola: «Guardar y salir» from the pause menu", async ({
   await expect(
     menu.getByRole("button", { name: "Reanudar juego" }),
   ).toBeFocused();
-  // Reanudar → Guardar partida → Cargar partida → Opciones → Salir: the
-  // same pause with mouse, keyboard or pad.
-  for (let i = 0; i < 4; i++) await press(page, DOWN);
+  // Reanudar → Guardar partida → Cargar partida → Controles → Opciones →
+  // Salir: the same pause with mouse, keyboard or pad.
+  for (let i = 0; i < 5; i++) await press(page, DOWN);
   await expect(
     menu.getByRole("button", { name: "Guardar y salir" }),
   ).toBeFocused();

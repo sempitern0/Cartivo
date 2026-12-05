@@ -48,6 +48,7 @@ import {
   updateGame,
 } from "../../../packages/storage/src/library.ts";
 import type { DiscPart } from "../../../packages/storage/src/disc-identity.ts";
+import type { PictureOptions } from "../../../packages/media/src/display-preferences.ts";
 import {
   parseRequest,
   type EmuRequest,
@@ -59,10 +60,13 @@ const scope = globalThis as unknown as {
 };
 let core: EmulatorCore | undefined;
 let module: CoreModule;
+/** The picture options asked for this game; every new core gets them. */
+let picture: PictureOptions | undefined;
 /** Replaces the running core, releasing the previous one (wasm memory). */
 function use(next: EmulatorCore) {
   if (core !== next) core?.dispose();
   core = next;
+  if (picture) core.configure?.(picture);
 }
 let store: SramStore | undefined;
 let states: StateStore | undefined;
@@ -294,6 +298,7 @@ async function run(r: EmuRequest): Promise<EmuResult> {
         ? await loadSurface(module, r)
         : await loadCartridge(module, r));
     title = r.file?.name ?? "";
+    picture = r.picture;
     use(await start());
     await openStorage(system);
     if (store) {
@@ -355,6 +360,13 @@ async function run(r: EmuRequest): Promise<EmuResult> {
     use(await start(previousSave));
     saves.restart();
     return { saved, frames: 0 };
+  }
+  if (r.command === "picture") {
+    if (!core.configure)
+      throw Error("Este núcleo no tiene opciones de imagen.");
+    picture = r.picture!;
+    core.configure(picture);
+    return {};
   }
   if (r.command === "disc") {
     if (!core.discs) throw Error("Este juego tiene un solo disco.");

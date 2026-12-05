@@ -20,7 +20,74 @@ Catálogo previsto: NES, SNES, GB, GBC, GBA, Master System, Mega Drive, N64, PS1
 
 ## Empezar
 
-Requisitos: **Node.js 24.22.1** (ver `.node-version`) y **pnpm 12.16.1** (fijado en `packageManager`). No hace falta Rust ni Emscripten: los núcleos WASM ya vienen compilados en el repositorio.
+Requisitos: **Node.js 24.22.1** (fijado en `.node-version`) y **pnpm 12.16.1** (fijado en `packageManager` de `package.json`), además de Git. No hace falta Rust ni Emscripten: los núcleos WASM ya vienen compilados en el repositorio.
+
+Para instalar Node se usa [fnm](https://github.com/Schniz/fnm): lee `.node-version` y activa justo esa versión, aunque el sistema tenga otra. pnpm se activa con `corepack`, que viene con Node 24.
+
+### Windows (PowerShell)
+
+Sin permisos de administrador, con `winget` (incluido en Windows 10 y 11).
+
+1. Herramientas. Después, cierra y vuelve a abrir PowerShell:
+
+   ```powershell
+   winget install --id Git.Git -e
+   winget install --id GitHub.cli -e
+   winget install --id Schniz.fnm -e
+   ```
+
+2. fnm en cada terminal (una sola vez). Si PowerShell bloquea el perfil, ejecuta antes `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`:
+
+   ```powershell
+   if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
+   Add-Content $PROFILE 'fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression'
+   . $PROFILE
+   ```
+
+3. Saltos de línea, **antes de clonar**. Prettier (`pnpm lint`) exige LF, y Git para Windows convierte a CRLF por defecto:
+
+   ```powershell
+   git config --global core.autocrlf input
+   git config --global user.name "Tu nombre"
+   git config --global user.email "tu-correo@ejemplo.com"
+   ```
+
+4. Repositorio, Node y pnpm:
+
+   ```powershell
+   gh auth login
+   gh repo clone sempitern0/Cartivo
+   cd Cartivo
+   fnm install
+   fnm use
+   corepack enable
+   corepack prepare pnpm@12.16.1 --activate
+   node -v    # v24.22.1
+   pnpm -v    # 12.16.1
+   ```
+
+   Si `corepack enable` falla, usa `npm install -g pnpm@12.16.1`. Si `pnpm` no se reconoce, prueba `pnpm.cmd`.
+
+### Linux (bash o zsh)
+
+Con `curl`, `unzip` y `git` instalados (en Debian o Ubuntu: `sudo apt install curl unzip git`):
+
+```sh
+curl -fsSL https://fnm.vercel.app/install | bash   # fnm y su línea en ~/.bashrc o ~/.zshrc
+exec $SHELL                                        # recarga la shell
+git clone https://github.com/sempitern0/Cartivo.git
+cd Cartivo
+fnm install
+fnm use
+corepack enable
+corepack prepare pnpm@12.16.1 --activate
+node -v    # v24.22.1
+pnpm -v    # 12.16.1
+```
+
+En macOS sirve lo mismo, o `brew install fnm` en lugar del instalador.
+
+### Dependencias y arranque (todos los sistemas)
 
 **Primer arranque** (tras clonar): un script instala lo que falte, sin permisos de administrador, con las versiones del repositorio, y se puede repetir. Usa [fnm](https://github.com/Schniz/fnm) para Node y corepack para pnpm, instala las dependencias y verifica los núcleos.
 
@@ -38,7 +105,11 @@ Con todo instalado:
 pnpm dev                      # http://127.0.0.1:5173
 ```
 
-En Windows usa `pnpm.cmd` si `pnpm` no se reconoce. Si aparece `Unsupported engine`, vuelve a ejecutar el script de arranque y abre una terminal nueva (`where.exe node` localiza instalaciones antiguas).
+Sin el script, lo mismo a mano: `pnpm install --frozen-lockfile` y `pnpm verify:core` (comprueba los núcleos WASM del repositorio) antes de `pnpm dev`.
+
+Para las pruebas E2E en tu equipo: `pnpm exec playwright install chromium` (en Linux, `--with-deps` instala además las librerías del sistema) y `pnpm test:e2e`.
+
+En Windows usa `pnpm.cmd` si `pnpm` no se reconoce. Si aparece `Unsupported engine`, la terminal usa otro Node: vuelve a ejecutar el script de arranque, ejecuta `fnm use` dentro de la carpeta o abre una terminal nueva (`where.exe node` en Windows, `which -a node` en Linux, localizan instalaciones antiguas).
 
 Para probar **instalación y modo sin conexión** hay que usar la build de producción (el service worker no existe en `pnpm dev`):
 

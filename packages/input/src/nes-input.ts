@@ -19,6 +19,24 @@ export const actions = [
   "r2",
 ] as const;
 export type Action = (typeof actions)[number];
+/** Each action's name in Cartivo's screens (a console may rename it:
+ * systems.ts `labels`). */
+export const actionLabels: Record<Action, string> = {
+  up: "Arriba",
+  down: "Abajo",
+  left: "Izquierda",
+  right: "Derecha",
+  a: "A",
+  b: "B",
+  select: "Select",
+  start: "Start",
+  l: "L",
+  r: "R",
+  l2: "L2",
+  r2: "R2",
+  x: "X",
+  y: "Y",
+};
 /** Added after profiles were first saved: older profiles may lack them. */
 const later: readonly Action[] = ["l", "r", "x", "y", "l2", "r2"];
 export type InputState = Record<Action, boolean>;
@@ -57,8 +75,11 @@ export const standard: Profile = {
   down: { kind: "button", index: 13 },
   left: { kind: "button", index: 14 },
   right: { kind: "button", index: 15 },
-  a: { kind: "button", index: 0 },
-  b: { kind: "button", index: 1 },
+  // By position, as every console's labels assume (systems.ts): the bottom
+  // face button is B (Cruz, N64 A), the right one A (Círculo), the RetroPad
+  // layout. A pad prints its own names on them (pad-labels.ts).
+  b: { kind: "button", index: 0 },
+  a: { kind: "button", index: 1 },
   select: { kind: "button", index: 8 },
   start: { kind: "button", index: 9 },
   l: { kind: "button", index: 4 },

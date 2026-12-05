@@ -38,14 +38,14 @@
   .resume-offer {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: var(--z-raised);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 22px;
     flex-wrap: wrap;
     padding: 20px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: #0a0c12e6;
   }
   h2 {

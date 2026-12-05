@@ -73,7 +73,7 @@
     position: relative;
     display: block;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--accent) 20%, transparent),
@@ -97,7 +97,7 @@
     width: 46%;
     translate: -50% -58%;
     opacity: 0.55;
-    filter: saturate(0.9) drop-shadow(0 18px 30px #0008);
+    filter: saturate(0.9) drop-shadow(0 18px 30px var(--veil));
   }
   .landscape .mark {
     width: 26%;
@@ -125,7 +125,7 @@
     bottom: 10px;
     font-size: 13px;
     color: #f3f1edcc;
-    text-shadow: 0 1px 4px #000a;
+    text-shadow: 0 1px 4px var(--veil-strong);
   }
   .name {
     font-size: 16px;

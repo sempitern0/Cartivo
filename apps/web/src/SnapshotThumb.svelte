@@ -38,7 +38,7 @@
   .thumb {
     width: 128px;
     height: 120px;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     background: #050507;
     border: 1px solid var(--border);
     image-rendering: pixelated;

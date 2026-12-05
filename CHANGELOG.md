@@ -462,6 +462,15 @@
 - **«Añadir» siempre detecta la consola:** el «Añadir» de una fila ya no limita a esa consola; cualquier juego va a su fila, y la fila solo decide un archivo que dos consolas podrían leer (`detectGame`).
 - **Pulido visual:** tipografía Onest (OFL-1.1, local), logotipos de Cartivo en las filas, el destacado y las tarjetas sin imagen; «Añadir juego» con texto en la cabecera; avisos flotantes; cabeceras de Juegos y Ajustes alineadas; botones y filtros más sobrios.
 
+### Pantalla encendida mientras juegas (ADR-026)
+
+- Mientras un juego corre, la pantalla no se oscurece ni se bloquea (Screen Wake Lock), en cualquier consola; en pausa o al salir se suelta. Se desactiva en Ajustes › Pantalla.
+
+### Proporción de píxel original
+
+- NES, SNES, Master System y Mega Drive se ven con píxeles de 8:7, como en un televisor NTSC, en lugar de estirar la imagen a 4:3: una línea mide 256 × 8/7 píxeles cuadrados en todos sus modos (8:7 a 5,37 MHz; Mega Drive H40, 32:35 a 6,71 MHz). Fuentes: [nesdev «Overscan»](https://nesdev.org/wiki/Overscan) y [libretro «Correct geometry»](https://forums.libretro.com/t/correct-geometry-aspect-ratio-for-different-systems/1502). Los juegos PAL se muestran con el ancho NTSC.
+- «Entero corregido» usa la cuadrícula entera más cercana a la forma del píxel en cualquier consola (NES a ×4: 5 columnas por píxel).
+
 ### Primer arranque con un comando
 
 - `tools/setup/setup.sh` (Linux, macOS, WSL, Git Bash), `tools/setup/setup.ps1` (PowerShell 5.1 y 7) y `setup.cmd` (cmd.exe): instalan fnm, el Node de `.node-version`, el pnpm de `packageManager` y las dependencias, y verifican los núcleos; opciones para Chromium de E2E y comprobaciones.
@@ -495,3 +504,39 @@
 - **AGENTS.md:** nueva sección «Ciclo de CI» (PR en borrador temprana, `cancel-in-progress`, log del job fallido, Prettier del repo).
 - **docs/ai/CONTEXT.md:** recetas de `detectGame`, `game-name.ts`, reconocimiento y logotipos; trampas nuevas (OPFS en WebKit de Playwright, red de Workers en E2E, `style` tras `{...props}` en Bits UI, `svelte-ignore`, assets incrustados frente a la CSP, `node_modules` traídos de un equipo enlazado).
 - **Plan técnico (revisión 12):** cola reordenada con «PS2 · rendimiento en equipos modestos» primero; tareas hechas fuera de la cola; deuda actualizada.
+
+### PS1: opciones de imagen y prueba de resistencia (ADR-026)
+
+- «Resolución interna ×2» (gpu_neon dibuja el 3D al doble) y «Tramado original» en Opciones y Ajustes › Pantalla; se aplican desde el siguiente fotograma, se recuerdan por consola y sobreviven a un reinicio. Por defecto, la imagen original.
+- `pnpm test:soak`: 10 minutos de la demo de PS1 en el núcleo WASM con memoria estable y audio al ritmo del juego (opcional por su duración; `CARTIVO_SOAK_MINUTES` la acorta o alarga).
+
+### Estilos: prefijos automáticos y tokens (ADR-027, PR E1)
+
+- Lightning CSS añade los prefijos para Chrome/Edge 111+, Firefox 113+ y Safari 16.4+. El difuminado de la pausa y los avisos ya se ve en Safari 16.4–17.
+- `theme.css` legible y por secciones, con tokens de color, forma, movimiento y capas que usan los componentes. La imagen es la misma: las capturas de cada pantalla, en escritorio y móvil, coinciden píxel a píxel.
+
+### Estilos: piezas comunes (ADR-027, PR E2)
+
+- Interruptores (`Switch.svelte`), tarjetas de elección (`.choice-card`) y grupos de opciones iguales en la pausa y en Ajustes. En Ajustes › Pantalla desaparecen los marcos nativos de los grupos y cada explicación va bajo su nombre.
+- Todos los ajustes de activar o desactivar son interruptores con su explicación dentro; el lector de pantalla lee el nombre y después la explicación.
+
+### Interfaz: móvil y Ajustes (ADR-027, PR E3)
+
+- En el móvil la cabecera ya no se desborda: el logotipo en su fila y debajo, en una sola fila, Inicio, Juegos, Buscar, Añadir juego (solo el icono; su nombre se mantiene para el lector de pantalla), Ajustes y el perfil. En los móviles más estrechos (340 px o menos) Inicio se oculta, porque el logotipo ya vuelve al inicio.
+- Márgenes que respetan la muesca y las esquinas redondeadas del móvil (`env(safe-area-inset-*)`).
+- Ajustes se lee a un ancho cómodo, con el título alineado con sus pestañas. Las acciones de cada panel tienen aire respecto a los interruptores.
+
+### Inicio: zona de carga y cabecera mínima
+
+- Zona de carga en Inicio con la biblioteca vacía: un clic abre el selector de archivos y la zona muestra si hay un mando listo. En pantallas táctiles dice «Toca para elegir tu juego». Con juegos no aparece, porque «Añadir juego» de la cabecera y soltar en cualquier pantalla hacen lo mismo.
+- Una ROM arrastrada sobre cualquier pantalla fuera de una partida cubre la ventana con «Suelta para jugar» y se juega al soltarla.
+- Cabecera con solo logotipo (va a Inicio), Juegos, Añadir juego con icono de cartucho, Ajustes con una rueda dentada clásica y el perfil. Fuera Inicio y Buscar; la búsqueda sigue en Juegos.
+- Fuera las tarjetas «Añadir» de cada fila de consola: la consola se detecta sola.
+
+### Pausa: Controles
+
+- Nueva entrada «Controles» en la pausa: los botones de esa consola con su tecla y su botón en el mando conectado, rotulado como ese mando (Xbox, PlayStation o Nintendo). «Cambiar controles» abre la página completa; el enlace sale de Opciones.
+- En el móvil, el panel abierto en la pausa ocupa todo el ancho y ya no se corta.
+- El mando estándar va por posición (ADR-006): el botón inferior es B (Cruz en PlayStation, A en N64) y el derecho A (Círculo). Antes, con un mando de PlayStation, ✕ daba Círculo. La interfaz sigue confirmando con el botón inferior.
+- En N64, el panel muestra el stick como stick (teclas de dirección o stick izquierdo) y la cruceta solo en el mando. «Controles» no aparece si el juego no pudo arrancar, y se rotula el mando que juega de verdad, no el primero conectado.
+

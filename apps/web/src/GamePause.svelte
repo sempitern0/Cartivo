@@ -6,8 +6,8 @@
   // The one pause (ADR-024), the same with mouse, keyboard or pad: a menu at
   // the side of the game, which stays behind, blurred and dimmed, with a
   // faint halo of its console's accent. A modal dialog, so Tab and the pad
-  // stay in it. A section (Partidas, Opciones) opens beside the menu; B or
-  // Escape closes it, and in the menu they resume the game.
+  // stay in it. A section (Partidas, Controles, Opciones) opens beside the
+  // menu; B or Escape closes it, and in the menu they resume the game.
   let {
     title,
     systemName,
@@ -24,6 +24,7 @@
     onsave,
     onsaves,
     onoptions,
+    oncontrols,
     onexit,
     onback,
     ondiscard,
@@ -37,7 +38,7 @@
     /** The game could not go on: only the way out (and Opciones). */
     failed?: boolean;
     savesAvailable: boolean;
-    view: "menu" | "saves" | "options";
+    view: "menu" | "saves" | "options" | "controls";
     /** The player's notice, shown here while the dialog covers the page. */
     problem: string;
     /** One line on how to play this game (its demo or its buttons). */
@@ -49,6 +50,8 @@
     onsave: () => void;
     onsaves: () => void;
     onoptions: () => void;
+    /** This console's buttons and where they are (PauseControls). */
+    oncontrols: () => void;
     onexit: () => void;
     /** From a section back to the menu. */
     onback: () => void;
@@ -105,10 +108,9 @@
     opener = "";
     menu.querySelector<HTMLButtonElement>(`[data-entry="${name}"]`)?.focus();
   });
-  function open(entry: "saves" | "options") {
+  function open(entry: "saves" | "options" | "controls") {
     opener = entry;
-    if (entry === "saves") onsaves();
-    else onoptions();
+    ({ saves: onsaves, controls: oncontrols, options: onoptions })[entry]();
   }
 </script>
 
@@ -149,6 +151,11 @@
             onclick={() => open("saves")}>Cargar partida</button
           >
         {/if}
+        <button
+          data-entry="controls"
+          aria-pressed={view === "controls"}
+          onclick={() => open("controls")}>Controles</button
+        >
       {/if}
       <button
         data-entry="options"
@@ -201,7 +208,7 @@
       );
   }
   .pause::backdrop {
-    background: #0008;
+    background: var(--veil);
     backdrop-filter: blur(6px);
   }
   .side {
@@ -234,7 +241,7 @@
     min-height: 56px;
     padding: 0 22px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: transparent;
     text-align: left;
     font-size: 19px;
@@ -243,11 +250,11 @@
   nav button:hover,
   nav button:focus-visible,
   nav button[aria-pressed="true"] {
-    background: #ffffff14;
+    background: var(--wash-strong);
   }
   nav button.primary {
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 700;
   }
   nav button :global(svg) {
@@ -294,6 +301,9 @@
   @media (max-width: 860px) {
     .pause {
       flex-direction: column;
+    }
+    .section {
+      width: 100%;
     }
     .side {
       width: 100%;

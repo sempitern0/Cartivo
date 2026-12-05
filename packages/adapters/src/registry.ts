@@ -202,7 +202,7 @@ export const coreModules: readonly CoreModule[] = [
     id: "pcsx-rearmed",
     version: PCSX_VERSION,
     disc: true,
-    video: { width: 640, height: 512 },
+    video: { width: 1024, height: 512 },
     demo: () => ({ name: "cartivo-demo.exe", bytes: ps1ControlDemo() }),
     prepare: pcsx.prepare,
     create: (disc, save) => new (pcsx.get().PcsxRearmedAdapter)(disc, save),

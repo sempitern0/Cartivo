@@ -192,7 +192,7 @@ test("turning remembering off keeps new games out of the list", async ({
   await page.goto("/#ajustes/almacenamiento");
   const storage = page.getByRole("tabpanel", { name: "Almacenamiento" });
   await storage
-    .getByRole("checkbox", { name: /Recordar juegos nuevos/ })
+    .getByRole("switch", { name: /Recordar juegos nuevos/ })
     .uncheck();
   await expect(storage.getByRole("status")).toContainText("no se recordarán");
   await page.getByRole("link", { name: "Volver al inicio" }).click();
@@ -206,7 +206,7 @@ test("turning remembering off keeps new games out of the list", async ({
   await expect(library(page).getByRole("listitem")).toHaveCount(1);
   await page.goto("/#ajustes/almacenamiento");
   await expect(
-    page.getByRole("checkbox", { name: /Recordar juegos nuevos/ }),
+    page.getByRole("switch", { name: /Recordar juegos nuevos/ }),
   ).not.toBeChecked();
 });
 
@@ -734,31 +734,3 @@ test(
     expect(errors).toEqual([]);
   },
 );
-
-test("a console's «Añadir» still detects the console: a Game Boy game lands in its own row", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await open(page);
-  await running(page);
-  await exit(page);
-  const { gbControlDemo } = await import(
-    "../../packages/fixtures/src/gb-control-demo.ts"
-  );
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Añadir un juego de NES" }).click();
-  await (
-    await chooser
-  ).setFiles({
-    name: "Aventura.gb",
-    mimeType: "application/octet-stream",
-    buffer: Buffer.from(gbControlDemo()),
-  });
-  await running(page);
-  await exit(page);
-  await expect(
-    page
-      .getByRole("region", { name: "Game Boy", exact: true })
-      .getByRole("button", { name: /Aventura\.gb/ }),
-  ).toBeVisible();
-});

@@ -21,10 +21,11 @@
 
 #define OUT_RATE 48000
 #define MAX_SAMPLES OUT_RATE
-/* Every PlayStation mode (256–640 × 240/480, PAL 256/512 lines) is shown at
- * 4:3, so frames are scaled to one fixed size that keeps hi-res detail. */
-/* The largest picture: 640 wide, 512 lines (PAL interlaced). */
-#define MAX_WIDTH 640
+/* Every PlayStation mode (256–640 × 240/480, PAL 256/512 lines) comes at
+ * its own size (cartivo_width/height); the host shows each one at 4:3. */
+/* The largest picture: 1024 wide, 512 lines (gpu_neon's ×2 enhancement of
+ * a 512-wide mode, or PAL interlaced). */
+#define MAX_WIDTH 1024
 #define MAX_HEIGHT 512
 
 /* Host imports (packages/adapters/src/disc.ts). Offsets and sizes travel as
@@ -157,10 +158,28 @@ static struct retro_vfs_interface vfs = {
 
 /* --- frontend --- */
 
+/* Options the host may change while a game runs (cartivo_set_option, by
+ * index: keep this order): the picture of gpu_neon. An empty value is the
+ * core's default; a change is read on the next frame through
+ * RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE. */
+static struct {
+    const char *key;
+    char value[16];
+} settable[] = {
+    /* «Tramado»: the PlayStation's dithering (the core's default: on). */
+    {"pcsx_rearmed_dithering", ""},
+    /* «Resolución interna ×2»: gpu_neon draws at twice the size. */
+    {"pcsx_rearmed_neon_enhancement_enable", ""},
+};
+static bool options_changed;
+
 /* Fixed options: the HLE BIOS, 32-bit frames, the interpreter (no dynarec
  * in WebAssembly) and memory card 1 in memory, saved by the host. */
 static const char *option(const char *key)
 {
+    for (size_t i = 0; i < sizeof(settable) / sizeof(settable[0]); i++)
+        if (!strcmp(key, settable[i].key))
+            return settable[i].value[0] ? settable[i].value : NULL;
     static const char *const options[][2] = {
         {"pcsx_rearmed_bios", "HLE"},
         {"pcsx_rearmed_rgb32_output", "enabled"},
@@ -192,6 +211,10 @@ static bool environment(unsigned cmd, void *data)
         var->value = var->key ? option(var->key) : NULL;
         return var->value != NULL;
     }
+    case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+        *(bool *)data = options_changed;
+        options_changed = false;
+        return true;
     case RETRO_ENVIRONMENT_GET_VFS_INTERFACE: {
         struct retro_vfs_interface_info *info = data;
         if (info->required_interface_version > 3) return false;
@@ -415,6 +438,21 @@ unsigned cartivo_frames(cartivo_t *c, unsigned count)
 }
 
 uint32_t *cartivo_pixels(cartivo_t *c) { return c->pixels; }
+/* Turns option `index` of `settable` on or off, read on the next frame
+ * (0: dithering, 1: ×2 enhancement). 0 on success; 1 for any other index. */
+int cartivo_set_option(cartivo_t *c, int index, int on)
+{
+    (void)c;
+    if (index < 0 || (size_t)index >= sizeof(settable) / sizeof(settable[0]))
+        return 1;
+    const char *value = on ? "enabled" : "disabled";
+    if (strcmp(settable[index].value, value)) {
+        strcpy(settable[index].value, value);
+        options_changed = true;
+    }
+    return 0;
+}
+
 /* The current picture's size: cartivo_pixels holds width × height. */
 unsigned cartivo_width(cartivo_t *c) { return c->width; }
 unsigned cartivo_height(cartivo_t *c) { return c->height; }
@@ -453,5 +491,9 @@ void cartivo_free(cartivo_t *c)
     retro_deinit();
     current = NULL;
     has_discs = false;
+    /* The next game starts with the core's defaults until the host sets them. */
+    for (size_t i = 0; i < sizeof(settable) / sizeof(settable[0]); i++)
+        settable[i].value[0] = 0;
+    options_changed = false;
     free(c);
 }

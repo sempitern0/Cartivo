@@ -6,6 +6,7 @@
   import {
     defaultDisplay,
     type DisplayPreferences,
+    type PictureOptions,
   } from "../../../packages/media/src/display-preferences.ts";
   import type {
     AspectMode,
@@ -24,6 +25,7 @@
     smooth,
     resolution,
     autoScale,
+    picture,
     fallback,
     note,
     busy,
@@ -50,6 +52,7 @@
     smooth: boolean;
     resolution?: RenderChoice;
     autoScale?: number;
+    picture?: PictureOptions;
     fallback: boolean;
     note: string;
     busy: boolean;
@@ -107,7 +110,6 @@
     <button aria-pressed={tapButtons} onclick={ontapbuttons}
       >Botones Select y Start en pantalla</button
     >
-    <a class="button" href="#controles">Controles</a>
     {#if !failed}
       <button disabled={busy} onclick={onreset}>Reiniciar consola</button>
     {/if}
@@ -135,6 +137,7 @@
     {smooth}
     {resolution}
     {autoScale}
+    {picture}
     name="graphics"
     onchange={ondisplay}
   />
@@ -148,7 +151,11 @@
     disabled={scaleMode === defaultDisplay.scale &&
       aspectMode === defaultDisplay.aspect &&
       smooth === defaultDisplay.smooth &&
-      resolution === defaultDisplay.resolution}>Restablecer pantalla</button
+      resolution === defaultDisplay.resolution &&
+      (!picture ||
+        (picture.dithering === defaultDisplay.dithering &&
+          picture.internalScale === defaultDisplay.internalScale))}
+    >Restablecer pantalla</button
   >
 
   {@render children?.()}
@@ -179,16 +186,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .quick .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--text);
-    text-decoration: none;
   }
   [aria-pressed="true"] {
     border-color: var(--blue);

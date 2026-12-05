@@ -71,7 +71,9 @@ test("L and R: I/O keys and LB/RB light up and can be remapped", async ({
   await page.evaluate(() => {
     (window as any).testPad.buttons[5].pressed = false;
   });
-  await page.getByRole("button", { name: "Asignar tecla L", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Asignar tecla L", exact: true })
+    .click();
   await page.keyboard.press("KeyZ"); // U is X's, P is R2's default
   await expect(
     page.getByRole("button", { name: "Asignar tecla L", exact: true }),
@@ -85,14 +87,15 @@ test("standard pad, disconnect and reused slot require reactivation", async ({
   await expect(page.getByTestId("input-status")).toContainText(
     "Prueba activa. Usa",
   );
+  // Button 0 is the bottom face button: B, by position.
   await page.evaluate(() => {
     (window as any).testPad.buttons[0].pressed = true;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("APulsado");
+  await expect(page.locator("[data-action=b]")).toHaveText("BPulsado");
   await page.evaluate(() => {
     (window as any).testPad.connected = false;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("ALibre");
+  await expect(page.locator("[data-action=b]")).toHaveText("BLibre");
   await page.evaluate(() => {
     (window as any).testPad.connected = true;
     (window as any).testPad.id = "Replacement";
@@ -108,7 +111,7 @@ test("standard pad, disconnect and reused slot require reactivation", async ({
   await page.evaluate(() => {
     (window as any).testPad.buttons[0].pressed = true;
   });
-  await expect(page.locator("[data-action=a]")).toHaveText("APulsado");
+  await expect(page.locator("[data-action=b]")).toHaveText("BPulsado");
 });
 test("manual profile persists and requires explicit restore", async ({
   page,
@@ -146,7 +149,9 @@ test("manual profile persists and requires explicit restore", async ({
       "Este mando necesita asignación manual. El teclado sigue disponible.",
     ),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Aplicar asignación guardada" }).click();
+  await page
+    .getByRole("button", { name: "Aplicar asignación guardada" })
+    .click();
   await page.getByRole("button", { name: "Activar prueba" }).click();
   await expect(page.getByTestId("input-status")).toContainText(
     "Prueba activa. Usa",

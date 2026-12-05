@@ -46,7 +46,7 @@ test("the start is the library and Ajustes opens controls", async ({
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeAttached();
   // No consoles to choose first (ADR-024): an empty library asks for a game.
   await expect(
-    page.getByRole("button", { name: "Añade tu primer juego" }),
+    page.getByRole("button", { name: /Arrastra tu juego aquí/ }),
   ).toBeVisible();
   await expect(page.getByRole("list", { name: "Consolas" })).toHaveCount(0);
   await page.screenshot({
@@ -81,8 +81,9 @@ test("keyboard drawing lights the pressed key during the test", async ({
 });
 
 test("a file dropped on the start opens with its console", async ({ page }) => {
-  const { controlDemo } =
-    await import("../../packages/fixtures/src/control-demo.ts");
+  const { controlDemo } = await import(
+    "../../packages/fixtures/src/control-demo.ts"
+  );
   await page.goto("/");
   const start = page.locator("section.welcome");
   const bytes = [...controlDemo()];
@@ -92,7 +93,7 @@ test("a file dropped on the start opens with its console", async ({ page }) => {
     return data;
   }, bytes);
   await start.dispatchEvent("dragover", { dataTransfer: transfer });
-  await expect(start).toHaveClass(/\bdragging\b/);
+  await expect(page.getByText("Suelta para jugar")).toBeVisible();
   await start.dispatchEvent("drop", { dataTransfer: transfer });
   await playing(page);
   await expect(
@@ -193,4 +194,63 @@ test("the logo returns to the start", async ({ page }) => {
   const url = new URL(page.url());
   expect(url.pathname + url.hash).toBe("/");
   await noHorizontalScroll(page);
+});
+
+test("Ajustes uses the same switches and option groups as the pause", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/#ajustes/pantalla");
+  const panel = page.locator("#pantalla");
+  // Option groups without the browser's default fieldset frame.
+  const frame = await panel
+    .locator("fieldset")
+    .first()
+    .evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(frame).toBe("0px");
+  // Each option's explanation sits under its name, not beside it.
+  const smoothing = panel.getByRole("switch", { name: /Suavizado/ });
+  const [name, hint] = await smoothing
+    .locator("xpath=..")
+    .locator(".name, .hint")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(hint).toBeGreaterThan(name + 8);
+  // On/off settings are switches, everywhere.
+  await expect(
+    panel.getByRole("switch", { name: /Mantener la pantalla encendida/ }),
+  ).toBeChecked();
+  await page.goto("/#ajustes/sonido");
+  await expect(
+    page.getByRole("switch", { name: "Sonidos de la interfaz" }),
+  ).toBeChecked();
+});
+
+test("on a phone the header keeps its tools on one row, under the logo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.keyboard.press("Enter"); // ¿Quién juega? → the last player
+  const header = page.locator("main > header");
+  const tops = await header
+    .locator("nav > a, nav > button")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+  expect(new Set(tops).size).toBe(1);
+  expect((await header.boundingBox())!.height).toBeLessThan(120);
+  // «Añadir juego» keeps its name for the pointer and screen readers.
+  await expect(
+    page.getByRole("button", { name: "Añadir juego" }),
+  ).toBeVisible();
+});
+
+test("Ajustes: the title lines up with its tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/#ajustes/pantalla");
+  const back = await page
+    .getByRole("link", { name: "Volver al inicio" })
+    .boundingBox();
+  const tabs = await page.getByRole("tab", { name: "Pantalla" }).boundingBox();
+  expect(Math.abs(back!.x - tabs!.x)).toBeLessThan(2);
 });

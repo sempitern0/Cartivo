@@ -28,8 +28,13 @@
   import ControlsPanel from "./ControlsPanel.svelte";
   import InterfacePreference from "./InterfacePreference.svelte";
   import DisplayOptions from "./DisplayOptions.svelte";
+  import Switch from "./Switch.svelte";
   import { megabytes } from "./format.ts";
   import { setUiSound, uiSoundEnabled } from "./ui-sound.ts";
+  import {
+    readKeepAwake,
+    writeKeepAwake,
+  } from "../../../packages/media/src/screen-wake.ts";
   import {
     rememberGames,
     writeRemember,
@@ -50,6 +55,7 @@
   import {
     defaultDisplay,
     firstRenderCeiling,
+    pictureOptions,
     readRenderCeiling,
   } from "../../../packages/media/src/display-preferences.ts";
   import { autoRenderScale } from "../../../packages/runtime/src/render-scale.ts";
@@ -103,6 +109,16 @@
       })
       .catch(() => {});
   });
+
+  // «Mantener la pantalla encendida» (ADR-026): on by default, every console.
+  let keepAwake = $state(readKeepAwake());
+  let keepAwakeNote = $state("");
+  function toggleKeepAwake(event: Event) {
+    keepAwake = (event.target as HTMLInputElement).checked;
+    keepAwakeNote = writeKeepAwake(keepAwake)
+      ? ""
+      : "El navegador no permite guardar esta preferencia.";
+  }
 
   // «Sonidos de la interfaz» (ADR-024): never while a game runs.
   let uiSound = $state(uiSoundEnabled());
@@ -180,6 +196,7 @@
     aspectMode={display.aspect}
     smooth={display.smooth}
     resolution={screenSystem.surface ? display.resolution : undefined}
+    picture={screenSystem.picture ? pictureOptions(display) : undefined}
     autoScale={autoRenderScale(
       screenLines(),
       screenSystem.video.sourceHeight,
@@ -199,9 +216,19 @@
       disabled={display.scale === defaultDisplay.scale &&
         display.aspect === defaultDisplay.aspect &&
         display.smooth === defaultDisplay.smooth &&
-        display.resolution === defaultDisplay.resolution}>Restablecer</button
+        display.resolution === defaultDisplay.resolution &&
+        display.dithering === defaultDisplay.dithering &&
+        display.internalScale === defaultDisplay.internalScale}
+      >Restablecer</button
     >
   </div>
+  <Switch
+    name="Mantener la pantalla encendida mientras juegas"
+    hint="La pantalla no se oscurece ni se bloquea durante la partida."
+    checked={keepAwake}
+    onchange={toggleKeepAwake}
+  />
+  <p class="hint" aria-live="polite">{keepAwakeNote}</p>
 </Tabs.Content>
 
 <Tabs.Content class="settings-panel" id="sonido" value="sonido">
@@ -217,16 +244,14 @@
       aria-valuetext={`${volume} %`}
     /><output>{volume} %</output></label
   >
-  <label class="check"
-    ><input type="checkbox" bind:checked={muted} onchange={storeSound} /> Silenciar
-    los juegos</label
-  >
+  <Switch name="Silenciar los juegos" bind:checked={muted} onchange={storeSound} />
   <p class="hint" aria-live="polite">{soundNote}</p>
-  <label class="check"
-    ><input type="checkbox" checked={uiSound} onchange={toggleUiSound} />
-    Sonidos de la interfaz</label
-  >
-  <p class="hint">Al moverte por los menús con el mando o el teclado.</p>
+  <Switch
+    name="Sonidos de la interfaz"
+    hint="Al moverte por los menús con el mando o el teclado."
+    checked={uiSound}
+    onchange={toggleUiSound}
+  />
   {#if uiSoundNote}<p class="hint" role="status">{uiSoundNote}</p>{/if}
 </Tabs.Content>
 
@@ -245,23 +270,19 @@
     Tus juegos y partidas se quedan en este navegador y nunca se envían a
     ningún sitio. {usage}
   </p>
-  <label class="check"
-    ><input type="checkbox" checked={remember} onchange={toggleRemember} />
-    Recordar juegos nuevos en este dispositivo</label
-  >
-  <p class="hint">
-    Guarda una copia de cada juego para «Continuar» sin buscar el archivo.
-    Cualquier archivo se puede abrir siempre, se recuerde o no.
-  </p>
+  <Switch
+    name="Recordar juegos nuevos en este dispositivo"
+    hint="Guarda una copia de cada juego para «Continuar» sin buscar el archivo. Cualquier archivo se puede abrir siempre, se recuerde o no."
+    checked={remember}
+    onchange={toggleRemember}
+  />
   {#if rememberNote}<p class="hint" role="status">{rememberNote}</p>{/if}
-  <label class="check"
-    ><input type="checkbox" checked={art} onchange={toggleArt} />
-    Descargar carátulas</label
-  >
-  <p class="hint">
-    Con conexión, Cartivo descarga la carátula, la pantalla de título y una
-    captura de cada juego reconocido. Solo se envía el nombre oficial del juego.
-  </p>
+  <Switch
+    name="Descargar carátulas"
+    hint="Con conexión, Cartivo descarga la carátula, la pantalla de título y una captura de cada juego reconocido. Solo se envía el nombre oficial del juego."
+    checked={art}
+    onchange={toggleArt}
+  />
   <button type="button" onclick={forgetArt}>Borrar carátulas descargadas</button>
   {#if artNote}<p class="hint" role="status">{artNote}</p>{/if}
   {#if !inGame}<a class="button-link" href="#juegos"
@@ -277,7 +298,7 @@
       <legend>Núcleo de {system.name}</legend>
       {#if system.coreAdvice}<p class="hint">{system.coreAdvice}</p>{/if}
       <div class="core-options">
-        {#each system.cores as core (core.id)}<div class="core">
+        {#each system.cores as core (core.id)}<div class="choice-card core">
             <!-- The radio covers the card; the trade-offs are read after it. -->
             <label
               ><input
@@ -373,7 +394,7 @@
   :global(.settings-panel:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 6px;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
   }
   h2 {
     margin: 0 0 8px;
@@ -396,20 +417,13 @@
     flex: 1;
     max-width: 320px;
   }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-  }
   .cores {
-    border: 0;
-    margin: 12px 0 0;
-    padding: 0;
+    margin-top: 12px;
   }
   .cores legend {
+    color: var(--text);
+    font-size: inherit;
     font-weight: 650;
-    padding: 0;
   }
   .core-options {
     display: grid;
@@ -418,32 +432,9 @@
     margin-top: 12px;
   }
   .core {
-    position: relative;
-    display: grid;
     gap: 6px;
     align-content: start;
     padding: 14px 16px;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    cursor: pointer;
-  }
-  .core:has(input:checked) {
-    border-color: var(--blue);
-    box-shadow: var(--glow);
-  }
-  .core:has(input:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
-  .core input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
   }
   .core label {
     display: grid;
@@ -459,7 +450,7 @@
   }
   .badge {
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 12px;
     font-weight: 600;
     color: var(--teal);
@@ -493,6 +484,11 @@
     justify-content: space-between;
     gap: 12px;
     margin-top: 12px;
+  }
+  /* A panel's own actions keep a gap from the switches above them. */
+  :global(.settings-panel) > button,
+  :global(.settings-panel) > .button-link {
+    margin: 16px 12px 0 0;
   }
   .row button,
   .button-link {

@@ -258,14 +258,21 @@
   function dragOver(e: DragEvent) {
     if (!hasFiles(e)) return;
     e.preventDefault();
-    dragging = !game && page === "inicio";
+    // Who plays is chosen first: a ROM dropped on «¿Quién juega?» waits.
+    dragging = !game && !!profiles.active;
   }
   function drop(e: DragEvent) {
     dragging = false;
     if (!hasFiles(e) || e.defaultPrevented) return;
     e.preventDefault();
     const files = Array.from(e.dataTransfer?.files ?? []);
-    if (files.length && page === "inicio") void openFiles(files);
+    if (!files.length || game || !profiles.active) return;
+    // Its errors are said on Inicio, where the game would have started.
+    if (page !== "inicio") {
+      history.pushState(null, "", home);
+      void showPage();
+    }
+    void openFiles(files);
   }
   /**
    * `#demo/<console>` starts that console's original demo ROM. The demos left
@@ -280,13 +287,6 @@
     return true;
   }
   let pageHeading = $state.raw<HTMLHeadingElement>();
-  /** «Buscar» opens Juegos with its search field focused. */
-  let searchNext = false;
-  function search() {
-    searchNext = true;
-    if (location.hash === "#juegos") void showPage();
-    else location.hash = "#juegos";
-  }
   async function showPage() {
     if (startDemoFromHash()) {
       page = "inicio";
@@ -295,12 +295,7 @@
     page = pageFromHash(location.hash);
     settingsTab = tabFromHash(location.hash);
     await tick();
-    const field =
-      searchNext && page === "juegos"
-        ? document.querySelector<HTMLInputElement>('.library input[type="search"]')
-        : null;
-    searchNext = false;
-    (field ?? pageHeading)?.focus({ preventScroll: true });
+    pageHeading?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   /** The app's root: "/" or the sub-path it is deployed under. */
@@ -432,12 +427,6 @@
       {#if profiles.active && !game}
         <a
           class="nav-link"
-          href={home}
-          onclick={goHome}
-          aria-current={page === "inicio" ? "page" : undefined}>Inicio</a
-        >
-        <a
-          class="nav-link"
           href="#juegos"
           aria-current={page === "juegos" ? "page" : undefined}>Juegos</a
         >
@@ -449,14 +438,8 @@
         >
       {/if}
       {#if profiles.active && !game && ui.current !== "pad"}
-        <button
-          class="icon-button"
-          aria-label="Buscar"
-          title="Buscar"
-          onclick={search}>{@html icons.search}</button
-        >
         <button class="add-game" onclick={() => pick()}
-          >{@html icons.plus}<span>Añadir juego</span></button
+          >{@html icons.cartridge}<span>Añadir juego</span></button
         >
       {/if}
       {#if profiles.active || game}<a
@@ -559,7 +542,7 @@
       />
     </section>
   {:else if !game}
-    <section class="welcome" class:dragging>
+    <section class="welcome">
       <h1 id="inicio" class="visually-hidden" bind:this={pageHeading} tabindex="-1">
         Inicio
       </h1>
@@ -587,7 +570,6 @@
         oninfo={(entry) => (infoHash = entry.hash)}
         onadd={pick}
       />
-      {#if dragging}<p class="drop-hint" aria-hidden="true">Suelta para jugar</p>{/if}
     </section>
   {/if}
   {#if !game}<input
@@ -633,17 +615,26 @@
   {#if ui.current === "pad"}<PadHints
       home={!game && !!profiles.active && page === "inicio"}
     />{/if}
+  {#if dragging}<div class="drop-overlay" aria-hidden="true">
+      <div class="drop-frame">
+        {@html icons.cartridge}
+        <p>Suelta para jugar</p>
+      </div>
+    </div>{/if}
 </main>
 
 <style>
   main {
     max-width: 1440px;
     margin: auto;
-    padding: 32px 40px 48px;
+    /* The notch and rounded corners of phones stay clear (viewport-fit). */
+    padding: max(32px, env(safe-area-inset-top))
+      max(40px, env(safe-area-inset-right)) 48px
+      max(40px, env(safe-area-inset-left));
   }
   header {
     position: relative;
-    z-index: 2;
+    z-index: var(--z-raised);
     display: flex;
     align-items: center;
     gap: 36px;
@@ -670,7 +661,7 @@
   }
   nav > .icon-button:hover,
   nav > .icon-button[aria-current="page"] {
-    background: #ffffff10;
+    background: var(--wash);
     color: var(--text);
   }
   nav > .icon-button :global(svg) {
@@ -681,24 +672,25 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 0 18px 0 14px;
+    min-height: 44px;
+    padding: 0 20px 0 14px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 650;
   }
   .add-game:hover {
     background: #fff;
   }
   .add-game :global(svg) {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
   }
   .notices {
     position: fixed;
-    z-index: 40;
+    z-index: var(--z-notice);
     left: 24px;
     bottom: 24px;
     display: grid;
@@ -711,9 +703,9 @@
     gap: 12px;
     margin: 0;
     padding: 10px 8px 10px 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: #1f222dee;
-    box-shadow: 0 18px 40px #0009, inset 0 0 0 1px #ffffff12;
+    box-shadow: var(--shadow-float);
     backdrop-filter: blur(8px);
     font-size: 15px;
   }
@@ -755,7 +747,7 @@
   .brand {
     color: var(--text);
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     font-size: 30px;
     font-weight: 760;
     letter-spacing: -1px;
@@ -822,7 +814,7 @@
     background:
       radial-gradient(120% 120% at 20% 10%, #ffffff40, transparent 55%),
       var(--color);
-    color: #111218;
+    color: var(--on-accent);
     font-size: 15px;
     font-weight: 750;
     transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -867,13 +859,18 @@
   .games-page {
     padding: 40px 0 24px;
   }
-  /* Juegos and Ajustes: back arrow and a left-aligned title, one line. */
+  /* Ajustes reads at a comfortable width; Juegos uses the whole page. */
+  .controls-page {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  /* Juegos and Ajustes: back arrow and a left-aligned title, one line,
+     lined up with the content under it. */
   .page-head {
     display: flex;
     align-items: center;
     gap: 16px;
-    max-width: 960px;
-    margin: 8px auto 32px;
+    margin: 8px 0 32px;
   }
   .page-head .titles {
     text-align: left;
@@ -899,19 +896,43 @@
     animation: view-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   /* Dropping a file anywhere on the start screen opens it. */
-  .welcome.dragging {
-    outline: 2px dashed var(--blue);
-    outline-offset: 8px;
-    border-radius: 16px;
-  }
-  .drop-hint {
+  /* A ROM dragged over the window: the whole screen is the target. */
+  .drop-overlay {
     position: fixed;
-    inset: auto 0 40px;
-    margin: 0;
-    text-align: center;
-    font-size: 20px;
-    font-weight: 600;
+    z-index: var(--z-modal);
+    inset: 0;
+    display: grid;
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(6px);
     pointer-events: none;
+    animation: appear var(--dur) var(--ease-out) both;
+  }
+  .drop-frame {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    border: 3px dashed var(--blue);
+    border-radius: var(--card-radius);
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
+    color: var(--blue);
+  }
+  .drop-frame :global(svg) {
+    width: 88px;
+    height: 88px;
+    stroke-width: 1.5;
+  }
+  .drop-frame p {
+    margin: 0;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 700;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
   .open-error {
     animation: nudge 360ms ease both;
@@ -948,20 +969,47 @@
     }
   }
   @media (max-width: 640px) {
-    main {
-      padding: 20px 16px 32px;
-    }
     .welcome {
       padding-top: 4px;
     }
-    .page-head {
-      grid-template-columns: 48px 1fr;
+    main {
+      padding: max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right)) 32px
+        max(16px, env(safe-area-inset-left));
     }
-    .back {
-      width: 48px;
-    }
+    /* The logo on its own row; the sections and tools on one row under it,
+       «Añadir juego» as its icon (its name stays for screen readers). */
     header {
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    nav {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    .nav-link {
+      padding: 0 6px;
+    }
+
+    nav > .icon-button,
+    .add-game {
+      flex: none;
+    }
+    .add-game {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .add-game span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }

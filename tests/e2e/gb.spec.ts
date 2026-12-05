@@ -87,8 +87,9 @@ for (const { name, color, format } of [
     expect((await exportBackup(page)).bytes[0]).toBe(counter);
     expect(errors).toEqual([]);
     // The fixture variant matches the card: CGB flag only for Color.
-    const { gbControlDemo } =
-      await import("../../packages/fixtures/src/gb-control-demo.ts");
+    const { gbControlDemo } = await import(
+      "../../packages/fixtures/src/gb-control-demo.ts"
+    );
     expect(gbControlDemo(color)[0x143]).toBe(color ? 0x80 : 0);
   });
 }
@@ -109,8 +110,9 @@ test("Game Boy quick-saves with F5 and loads with F9", async ({ page }) => {
 test("a dropped .gbc file opens Game Boy Color by its extension", async ({
   page,
 }) => {
-  const { gbControlDemo } =
-    await import("../../packages/fixtures/src/gb-control-demo.ts");
+  const { gbControlDemo } = await import(
+    "../../packages/fixtures/src/gb-control-demo.ts"
+  );
   await page.goto("/");
   const transfer = await page.evaluateHandle(
     (bytes) => {

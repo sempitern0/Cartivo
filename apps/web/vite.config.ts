@@ -1,10 +1,15 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { cartivoPwa, securityHeaders } from "../../tools/pwa-plugin.mjs";
+import { cssTargets } from "./css-targets.ts";
 export default defineConfig({
   // securityHeaders: COOP/COEP in dev and preview (ADR-020) plus the Content
   // Security Policy in preview (ADR-021), as the production host must send.
   plugins: [svelte(), securityHeaders(), cartivoPwa()],
+  // Prefixes and fallbacks for the supported browsers, in dev and build
+  // (ADR-027): the CSS is written once, unprefixed.
+  css: { transformer: "lightningcss", lightningcss: { targets: cssTargets } },
+  build: { cssMinify: "lightningcss" },
   // One file for the emulator Worker: WebKit (Safari) evaluates a module
   // worker's entry again when a dynamic chunk imports from it, which reset
   // the session after the first core loaded. The cores' WebAssembly is still

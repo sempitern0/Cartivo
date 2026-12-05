@@ -52,7 +52,9 @@ else
       # Instalador oficial de fnm (https://github.com/Schniz/fnm), en el
       # directorio del usuario y sin tocar el perfil de la shell.
       if [ "$YES" -ne 1 ]; then
-        read -r -p "  Falta fnm (gestor de versiones de Node). ¿Instalarlo con su instalador oficial? [s/N] " answer
+        # Sin terminal (CI, tubería) read no lee nada: cuenta como «no».
+        answer=""
+        read -r -p "  Falta fnm (gestor de versiones de Node). ¿Instalarlo con su instalador oficial? [s/N] " answer || true
         case "$answer" in [sSyY]*) ;; *) fail "Instala Node $NODE_VERSION (o fnm) y vuelve a ejecutar." ;; esac
       fi
       have curl || fail "Hace falta curl para instalar fnm."

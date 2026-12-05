@@ -386,7 +386,7 @@
     padding: 0 14px;
     min-height: 44px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: var(--surface-2);
     color: var(--muted);
   }
@@ -418,7 +418,7 @@
   .chips button {
     min-height: 44px;
     padding: 6px 14px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 14px;
   }
   .chips button {
@@ -428,7 +428,7 @@
   }
   .chips button[aria-pressed="true"] {
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 650;
   }
   ul {
@@ -468,7 +468,7 @@
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--accent) 20%, transparent),
@@ -528,7 +528,7 @@
     gap: 8px;
     border: 0;
     background: var(--text);
-    color: #111218;
+    color: var(--on-accent);
     font-weight: 650;
   }
   .actions .play :global(svg) {
@@ -553,10 +553,10 @@
   :global(.game-menu) {
     min-width: 230px;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     border: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: 0 18px 40px #0008;
+    box-shadow: 0 18px 40px var(--veil);
   }
   :global(.game-menu-item) {
     display: flex;
@@ -583,13 +583,13 @@
   :global(.dialog-overlay) {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-modal);
     background: #0009;
     backdrop-filter: blur(3px);
   }
   :global(.dialog) {
     position: fixed;
-    z-index: 51;
+    z-index: var(--z-modal-top);
     top: 50%;
     left: 50%;
     translate: -50% -50%;
@@ -598,7 +598,7 @@
     border-radius: var(--card-radius);
     border: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: 0 24px 60px #000a;
+    box-shadow: 0 24px 60px var(--veil-strong);
   }
   :global(.dialog-title) {
     margin: 0 0 8px;

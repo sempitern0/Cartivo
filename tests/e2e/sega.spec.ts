@@ -195,7 +195,7 @@ test("Controles explains where each console finds its buttons", async ({
   ]);
 });
 
-test("Mega Drive H32 is drawn at 256 pixels in the same 4:3 picture", async ({
+test("Mega Drive H32 is drawn at 256 pixels in the same picture", async ({
   page,
 }) => {
   await page.goto("/");

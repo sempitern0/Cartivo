@@ -54,7 +54,13 @@ test("real NES in Worker, pause on controls, SRAM backup and reload", async ({
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
   const backup = JSON.parse(Buffer.concat(chunks).toString());
   expect(backup.bytes[0]).toBe(1);
-  await page.getByRole("link", { name: "Controles", exact: true }).click();
+  // Opciones → menu → Controles → the full page.
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Cambiar controles" }).click();
   await expect(
     page.getByRole("heading", { name: "Configurar controles", exact: true }),
   ).toBeVisible();
@@ -240,8 +246,9 @@ test("synthetic gamepad changes real emulated SRAM and disconnect pauses", async
     });
   });
   await start(page);
+  // A is the right face button, by position (ADR-006).
   await page.evaluate(() => {
-    (window as any).nesPad.buttons[0].pressed = true;
+    (window as any).nesPad.buttons[1].pressed = true;
   });
   await page.waitForTimeout(150);
   await page.evaluate(() => {
@@ -375,7 +382,13 @@ test("Opciones › Controles opens Ajustes and comes back to the paused game", a
   await page.mouse.click(2, 300);
   await expect(page.locator("canvas")).toBeFocused();
   await openOptions(page);
-  await page.getByRole("link", { name: "Controles", exact: true }).click();
+  // Opciones → menu → Controles → the full page.
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "En pausa" })
+    .getByRole("button", { name: "Controles", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Cambiar controles" }).click();
   await expect(
     page.getByRole("heading", { name: "Ajustes", exact: true }),
   ).toBeVisible();
@@ -406,7 +419,8 @@ test("F toggles full screen; leaving it pauses safely", async ({ page }) => {
     .toBe(true);
   await expect(page.locator(".player")).toHaveClass(/immersive/);
   const box = await page.locator("canvas").boundingBox();
-  expect(box!.width / box!.height).toBeCloseTo(4 / 3, 1);
+  // 8:7 pixels: 256 × 8/7 wide over 240 lines (pictureAspect()).
+  expect(box!.width / box!.height).toBeCloseTo((256 * 8) / 7 / 240, 1);
   const screenHeight = await page.evaluate(() => innerHeight);
   expect(box!.y + box!.height).toBeLessThanOrEqual(screenHeight);
   await page.screenshot({
@@ -493,7 +507,9 @@ test("video aspect and integer scaling switch without resetting the canvas", asy
   );
   await expect(page.locator("canvas")).not.toHaveClass(/smooth/);
   const fitted = await page.locator("canvas").boundingBox();
-  expect(Math.abs(fitted!.width / fitted!.height - 4 / 3)).toBeLessThan(0.02);
+  expect(
+    Math.abs(fitted!.width / fitted!.height - (256 * 8) / 7 / 240),
+  ).toBeLessThan(0.02);
   await page.getByRole("radio", { name: /^Ajustar/ }).focus();
   await page.keyboard.press("Escape");
   await expect(
@@ -535,6 +551,45 @@ test("«Automático» draws a sharp whole multiple and keeps the picture when th
       }),
     )
     .toBe(true);
+});
+
+test("the screen stays on while the game runs, and not when turned off", async ({
+  page,
+}) => {
+  // A Screen Wake Lock that records what the page asks for.
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { wakeLog: string[] }).wakeLog = log;
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        async request() {
+          log.push("request");
+          const sentinel = {
+            released: false,
+            async release() {
+              sentinel.released = true;
+              log.push("release");
+            },
+          };
+          return sentinel;
+        },
+      },
+    });
+  });
+  const wakeLog = () =>
+    page.evaluate(() => (window as unknown as { wakeLog: string[] }).wakeLog);
+  await start(page);
+  await expect.poll(wakeLog).toEqual(["request"]);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  await expect.poll(wakeLog).toEqual(["request", "release"]);
+  // Turned off in Ajustes: playing again asks for nothing.
+  await page.evaluate(() =>
+    localStorage.setItem("cartivo:keep-awake:v1", "false"),
+  );
+  await page.getByRole("button", { name: "Reanudar juego" }).click();
+  await expect(page.getByTestId("player-phase")).toHaveText("Jugando");
+  await page.waitForTimeout(300);
+  expect(await wakeLog()).toEqual(["request", "release"]);
 });
 
 test("visible NES Start/Select buttons and safe reset preserve the session", async ({

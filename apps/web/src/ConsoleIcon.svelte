@@ -62,7 +62,7 @@
         border-box;
     box-shadow:
       0 0 0 3px #0c0e14,
-      0 10px 24px #0008;
+      0 10px 24px var(--veil);
     color: var(--text);
     overflow: hidden;
     transition:

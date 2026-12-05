@@ -6,16 +6,16 @@ import {
   pixelSpans,
 } from "../packages/media/src/display-scaler.ts";
 
-test("NES 4:3 fit uses full vertical area without clipping", () => {
+test("NES fit (8:7 pixels) uses the full height without clipping", () => {
   assert.deepEqual(displayLayout(1920, 1080, NES_VIDEO), {
-    width: 1440,
-    height: 1080,
-    offsetX: 240,
+    width: 1316,
+    height: 1079,
+    offsetX: 302,
     offsetY: 0,
     actualMode: "fit",
     fallback: false,
   });
-  assert.equal(displayLayout(2560, 1080, NES_VIDEO).width, 1440);
+  assert.equal(displayLayout(2560, 1080, NES_VIDEO).width, 1316);
 });
 test("native pixel integer and NES corrected integer produce exact grid", () => {
   const native = displayLayout(1920, 1080, NES_VIDEO, "integer", "native");
@@ -55,12 +55,15 @@ test("other consoles use own descriptor and do not inherit NES 4:3", () => {
     sourceWidth: 480,
     sourceHeight: 272,
     displayAspect: 30 / 17,
+    lineWidth: undefined,
   };
   const fitted = displayLayout(1920, 1080, psp);
   assert.deepEqual([fitted.width, fitted.height], [1905, 1079]);
-  assert.equal(
-    displayLayout(1920, 1080, psp, "corrected-integer").actualMode,
-    "fit",
+  // Square pixels: the whole-number grid is ×3 both ways.
+  const grid = displayLayout(1920, 1080, psp, "corrected-integer");
+  assert.deepEqual(
+    [grid.width, grid.height, grid.actualMode],
+    [1440, 816, "corrected-integer"],
   );
 });
 

@@ -15,7 +15,7 @@
   
   Una tecla reasignada tiene prioridad sobre un valor por defecto. Los perfiles antiguos se completan sin pisar reasignaciones.
 - **Mando:** Gamepad API con sondeo y evento de conexión, y selección automática del primer mando visible.
-  - Distribución `standard` por posición física: oeste = Y, norte = X, LB/RB = L/R.
+  - Distribución `standard` por posición física: sur = B, este = A, oeste = Y, norte = X, LB/RB = L/R (desde 2026-12-04; antes sur = A y este = B, ADR-006).
   - Asignación manual de botones y ejes, con zona muerta ajustable.
   - Mensajes útiles si el navegador no expone el mando (contexto seguro, permisos, primera pulsación).
 - **Asignar controles:**

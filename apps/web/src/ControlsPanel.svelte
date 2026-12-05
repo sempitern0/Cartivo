@@ -9,6 +9,7 @@
   } from "../../../packages/input/src/preferences.ts";
   import { profiles } from "./profile.svelte.ts";
   import {
+    actionLabels,
     actions,
     defaultKeyboard,
     parseKeyboard,
@@ -36,22 +37,7 @@
   import {
     controlButtons,
   } from "../../../packages/runtime/src/systems.ts";
-  const labels: Record<Action, string> = {
-    up: "Arriba",
-    down: "Abajo",
-    left: "Izquierda",
-    right: "Derecha",
-    a: "A",
-    b: "B",
-    select: "Select",
-    start: "Start",
-    l: "L",
-    r: "R",
-    l2: "L2",
-    r2: "R2",
-    x: "X",
-    y: "Y",
-  };
+  const labels = actionLabels;
   let pads = $state<Pad[]>([]);
   let selected = $state(-1);
   let active = $state(false);
@@ -672,7 +658,7 @@
   .device-icon {
     display: inline-flex;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: #232737;
     color: var(--text);
   }
@@ -769,7 +755,7 @@
     stroke-width: 2;
   }
   .pad-art.idle .shell {
-    stroke: #393c4b;
+    stroke: var(--border);
   }
   .pad-art .dpad rect {
     fill: #11131b;
@@ -830,7 +816,7 @@
     min-height: 76px;
     border-radius: 16px;
     background: linear-gradient(180deg, #1a1d28, #151720);
-    border: 1px solid #2c3040;
+    border: 1px solid var(--card-border);
   }
   .chip.move[aria-expanded="true"],
   .chip:focus-visible {
@@ -859,7 +845,7 @@
   [data-chip="select"] {
     padding: 6px 14px;
     border: 2px solid var(--text);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 13px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -868,7 +854,7 @@
     font: inherit;
     font-weight: 600;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-s);
     background: #2a2e3d;
     border: 1px solid #3f4457;
     border-left: 1px solid #3f4457;
@@ -973,7 +959,7 @@
   }
   fieldset {
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     margin: 16px 0;
     padding: 16px;
     min-width: 0;
