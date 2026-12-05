@@ -471,6 +471,11 @@
 - NES, SNES, Master System y Mega Drive se ven con píxeles de 8:7, como en un televisor NTSC, en lugar de estirar la imagen a 4:3: una línea mide 256 × 8/7 píxeles cuadrados en todos sus modos (8:7 a 5,37 MHz; Mega Drive H40, 32:35 a 6,71 MHz). Fuentes: [nesdev «Overscan»](https://nesdev.org/wiki/Overscan) y [libretro «Correct geometry»](https://forums.libretro.com/t/correct-geometry-aspect-ratio-for-different-systems/1502). Los juegos PAL se muestran con el ancho NTSC.
 - «Entero corregido» usa la cuadrícula entera más cercana a la forma del píxel en cualquier consola (NES a ×4: 5 columnas por píxel).
 
+### Primer arranque con un comando
+
+- `tools/setup/setup.sh` (Linux, macOS, WSL, Git Bash), `tools/setup/setup.ps1` (PowerShell 5.1 y 7) y `setup.cmd` (cmd.exe): instalan fnm, el Node de `.node-version`, el pnpm de `packageManager` y las dependencias, y verifican los núcleos; opciones para Chromium de E2E y comprobaciones.
+- `.gitattributes`: LF en todos los checkouts (Prettier lo exige; Git para Windows convertía a CRLF), CRLF en los scripts de Windows y los avisos de terceros byte a byte.
+
 ### Escalado «Automático» (ADR-026)
 
 - Nuevo modo por defecto en Pantalla: calcula en píxeles físicos (también con Windows al 125 % o 150 %), conserva líneas enteras si casi llenan el alto y, si no, llena el alto con una imagen nítida sin columnas desiguales. Se adapta solo al entrar en pantalla completa o cambiar la ventana.

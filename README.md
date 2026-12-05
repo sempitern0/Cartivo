@@ -89,15 +89,27 @@ En macOS sirve lo mismo, o `brew install fnm` en lugar del instalador.
 
 ### Dependencias y arranque (todos los sistemas)
 
+**Primer arranque** (tras clonar): un script instala lo que falte, sin permisos de administrador, con las versiones del repositorio, y se puede repetir. Usa [fnm](https://github.com/Schniz/fnm) para Node y corepack para pnpm, instala las dependencias y verifica los núcleos.
+
 ```sh
-pnpm install --frozen-lockfile
-pnpm verify:core              # comprueba los núcleos WASM del repositorio
+./tools/setup/setup.sh              # Linux, macOS, WSL o Git Bash
+.\tools\setup\setup.ps1             # Windows PowerShell (5.1 o 7)
+setup.cmd                           # Windows, desde cmd.exe o con doble clic
+```
+
+Opciones: `--e2e` / `-E2E` instala Chromium para las pruebas E2E; `--check` / `-Check` pasa además check, lint y pruebas unitarias. En Windows, si PowerShell no deja ejecutar el script, usa `setup.cmd` o `powershell -ExecutionPolicy Bypass -File tools\setup\setup.ps1`.
+
+Con todo instalado:
+
+```sh
 pnpm dev                      # http://127.0.0.1:5173
 ```
 
+Sin el script, lo mismo a mano: `pnpm install --frozen-lockfile` y `pnpm verify:core` (comprueba los núcleos WASM del repositorio) antes de `pnpm dev`.
+
 Para las pruebas E2E en tu equipo: `pnpm exec playwright install chromium` (en Linux, `--with-deps` instala además las librerías del sistema) y `pnpm test:e2e`.
 
-Si aparece `Unsupported engine`, la terminal usa otro Node: ejecuta `fnm use` dentro de la carpeta o abre una terminal nueva (`where.exe node` en Windows, `which -a node` en Linux, localizan instalaciones antiguas).
+En Windows usa `pnpm.cmd` si `pnpm` no se reconoce. Si aparece `Unsupported engine`, la terminal usa otro Node: vuelve a ejecutar el script de arranque, ejecuta `fnm use` dentro de la carpeta o abre una terminal nueva (`where.exe node` en Windows, `which -a node` en Linux, localizan instalaciones antiguas).
 
 Para probar **instalación y modo sin conexión** hay que usar la build de producción (el service worker no existe en `pnpm dev`):
 

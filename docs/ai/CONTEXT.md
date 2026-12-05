@@ -65,6 +65,7 @@ Problemas reales que han costado iteraciones. Comprobarlos ahorra rondas de CI:
 - **Servidor de desarrollo viejo:** con `--strictPort`, un `vite` anterior vivo en el 5173 sirve un grafo de módulos desfasado y las E2E fallan en masa (`does not provide an export named …`). Mátalo por su PID (`ps aux | grep vite`) antes de relanzar.
 - **Fixtures que cambian de modo:** para probar un modo de vídeo, un botón de la fixture lo activa (Start en MD/SNES, Triángulo en PS1); al cambiar una fixture, actualiza su SHA-256 en todas las referencias (`rg <hash-viejo>`).
 - **No pases Prettier a este archivo:** reformatea las tablas generadas y la de recetas; `tests/context.test.ts` lo detecta.
+- **Saltos de línea:** `.gitattributes` fija LF (Prettier lo exige). En Windows, `tools/setup/setup.ps1` prepara el entorno; no cambies `core.autocrlf` del usuario.
 - **Prettier:** el repositorio fija 3.6.2. Un Prettier global más nuevo da por buenos archivos que el `lint` de CI rechaza, y al revés con `tests/display-scaler.test.ts` y `tests/input.test.ts` (no reformatearlos con el global).
   - Evita las formas que difieren: `const { x } = await import(…)` largo, operadores mezclados (`a | b % c`, `x + (y % 2)`) y literales largos dentro de llamadas.
   - Escribe líneas que no necesiten partirse.
