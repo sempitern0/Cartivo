@@ -44,3 +44,6 @@ cores/play/build/
 !cores/mgba/dist/
 !cores/mupen64plus-next/dist/
 !cores/play/dist/
+
+# Configuración local del navegador integrado (por equipo)
+.claude/launch.json
