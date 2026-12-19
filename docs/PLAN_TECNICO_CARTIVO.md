@@ -1,6 +1,6 @@
 # Cartivo — Plan técnico
 
-> **Revisión 16 · 19 de diciembre de 2026.** Cola puesta al día con `main`: hechas las proporciones de píxel (#52), la pantalla encendida (#53) y las opciones de PS1 con su prueba de resistencia (#54); PS2 abre `.cue`/`.bin`. Siguen la Nintendo DS y el rendimiento de PS2.
+> **Revisión 16 · 19 de diciembre de 2026.** Cola puesta al día con `main`: hechas las proporciones de píxel (#52), la pantalla encendida (#53) y las opciones de PS1 con su prueba de resistencia (#54); PS2 abre `.cue`/`.bin`. Sigue la Nintendo DS; el rendimiento de PS2 queda medido y aplazado.
 > **Revisión 15 · 4 de diciembre de 2026.** Fase 1 de imagen en curso: resolución nativa por consola y escalado «Automático» hechos; quedan proporciones de píxel y mejoras de PS1. Después, la Nintendo DS (fase 2) y la estabilización hacia la versión estable.
 > **Revisión 14 · 30 de noviembre de 2026.** Diez consolas jugables (hasta PlayStation 2, con discos leídos bajo demanda), perfiles locales, interfaz «el juego primero» (ADR-024) y reconocimiento con carátulas (ADR-025); §3 es una cola de incrementos con criterio de terminado. PS2 (Play!) experimental y limitado por la CPU (rendimiento medido en la revisión 13); la siguiente iteración es `.cue`/`.bin`; PSP, GameCube y Dreamcast aplazados. Separa lo **hecho** (no reimplementar) de lo **pendiente** (la única lista de trabajo).
 > **Producto:** PWA _local-first_ para jugar consolas retro desde el navegador, sin BIOS propietarias, sin ROMs distribuidas y sin servidor de juego.
@@ -80,22 +80,23 @@ Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está te
    - _Hecho:_ gate, adaptador, tres disposiciones de pantalla, táctil con ratón, dedo o mando, batería, Partidas y reconocimiento No-Intro ([ADR-028](adr/028-nds-melonds.md), [H5-NDS](compatibility/H5-NDS.md)). _Pokémon HeartGold_ va a velocidad completa en el navegador del equipo del titular.
    - _Empieza por:_ el resultado de Foundation CI en `main`, donde las E2E de la DS corren por primera vez.
    - _Terminado cuando:_ `tests/e2e/nds.spec.ts` pasa en los tres navegadores.
-2. **PS2 · rendimiento del JIT.** El cuello es la CPU emulada (40–63 ms por fotograma frente a 20), no la gráfica. Upstream no trae mejoras de velocidad después de `1f27232` (comprobado el 2026-12-19: solo tres correcciones de límites de memoria, hasta `d331fea`, que conviene incorporar en el mismo build).
-   - _Empieza por:_ un build con `--profiling-funcs` y un perfil de un juego real del titular que separe EE, VU, IOP, compilación de bloques y saltos entre bloques; sin ese reparto no se elige qué optimizar. `cores/play/`, `tools/build-play.mjs` y ADR-022.
-   - _Terminado cuando:_ el perfil está en H4-PS2 y, si señala un coste evitable, el cambio mejora «Copiar informe» en el mismo juego y equipo; si no, queda registrado como límite.
-3. **PS1 · mejoras automáticas.** Los interruptores (resolución ×2 y tramado), la pantalla encendida y la prueba de resistencia ya están. Faltan activar el ×2 solo en equipos con margen y el salto de fotogramas automático.
+2. **PS1 · mejoras automáticas.** Los interruptores (resolución ×2 y tramado), la pantalla encendida y la prueba de resistencia ya están. Faltan activar el ×2 solo en equipos con margen y el salto de fotogramas automático.
    - _Bloqueado por:_ decisión del titular. Medido con Gran Turismo ([pruebas](compatibility/QA-JUEGOS-REALES.md)): en el i5-1235U el ×2 llega a 20 ms en el peor segundo, justo el presupuesto, así que ahí no hay margen para activarlo solo ([H4-PS1](compatibility/H4-PS1.md), ADR-026 punto 4).
    - _Empieza por:_ `packages/adapters/src/pcsx-rearmed.ts`, `apps/web/src/Player.svelte` y ADR-026.
    - _Terminado cuando:_ cada mejora se desactiva en Opciones, tiene prueba y la QA del titular confirma rendimiento con un juego real.
-4. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
+3. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
    - _Registrado como límite:_
      - underruns de audio inherentes al modelo sin hilos (el Worker se retrasa → el AudioWorklet se vacía → silencio);
      - emsdk 6.0.12 (LLVM 24) se cuelga en el primer fotograma: el núcleo usa emsdk 4.0.10 (LLVM 21).
    - _Empieza por:_ `packages/adapters/src/n64.ts`, `cores/mupen64plus-next/src/frontend.c` y el relevo de [experiments/n64/README.md](../experiments/n64/README.md#estado-de-relevo).
    - _Terminado cuando:_ la QA del titular confirma batería, Partidas y salir/volver con un juego propio. Los dos puntos anteriores están registrados como límites en [H4-N64](compatibility/H4-N64.md).
-5. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
+4. **Carátulas · discos comprimidos y carátulas del jugador.** El reconocimiento (ADR-025) no lee `.chd`, `.cso` ni `.isz`, y aún no se puede poner una carátula propia.
    - _Empieza por:_ `apps/web/src/recognizer.worker.ts`, `packages/storage/src/recognize.ts` (`bootTrack`) y el `cartivo_vfs_*` de PCSX-ReARMed/Play!, que ya descomprimen CHD.
    - _Terminado cuando:_ un `.chd` propio se reconoce por serial y el jugador puede elegir una imagen para un juego no reconocido.
+5. **PS2 · rendimiento del JIT** — **aplazado por el titular (2026-12-19):** su equipo no sirve para pruebas reales de PS2. No retomarlo sin su petición y un equipo más potente.
+   - _Hecho:_ el reparto del tiempo con un juego real está en [H4-PS2](compatibility/H4-PS2.md#rendimiento-con-juegos-reales-2026-12-19). El coste señalado son unos 1,3 millones de bloques por fotograma sin enlazar; la ganancia de enlazarlos no está medida.
+   - _Empieza por:_ _Shadow of the Colossus_, que se para en el tercer fotograma, y un prototipo que enlace o agrupe bloques en `BasicBlock.cpp` y `GenericMipsExecutor.h` de Play!. Conviene incorporar en el mismo build las tres correcciones de límites de memoria de upstream, hasta `d331fea`.
+   - _Terminado cuando:_ el cambio mejora «Copiar informe» en el mismo juego y equipo; si no, queda registrado como límite.
 6. **PSP, GameCube y Dreamcast** aplazados para iteraciones posteriores. PSP: gate `investigation` ([expediente PPSSPP](research/PPSSPP_CORE_GATE.md)), sin port WASM. Dreamcast: BIOS propietaria requerida (bloqueado por AGENTS.md). GameCube: requiere SharedArrayBuffer, sin audio, rendimiento insuficiente.
 
 ### 3.3 Deuda técnica conocida (cuando toque su área)

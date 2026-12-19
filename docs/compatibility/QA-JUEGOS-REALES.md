@@ -37,6 +37,10 @@ En la app (Vite dev, panel Chromium integrado, GPU real), a 1280×960 y con un r
 
 F5, F9 y «Continuar» funcionan en Super Mario 64; «Continuar», también en Ocarina of Time.
 
+## PlayStation 2
+
+Medición detenida por el titular: este equipo no sirve para pruebas reales de PS2. _The Simpsons: Hit & Run_ (USA) se juega al 18 % de su velocidad y _Shadow of the Colossus_ (USA) no arranca. Cifras, reparto del tiempo y causas en [H4-PS2](H4-PS2.md#rendimiento-con-juegos-reales-2026-12-19).
+
 ## Fallos encontrados y corregidos
 
 1. **SNES: ningún juego con Super FX funciona.** El frontend de Snes9x pone sus ajustes a cero y solo fija la velocidad del chip con la opción `snes9x_overclock_superfx`, que `cores/snes9x/src/cartivo.cpp` no contesta: queda al 0 %. Con `"100%"`, compilado en local, Yoshi's Island se juega. Corregido en el puente, con una fixture propia que espera al chip (`snesControlDemo({ superFx: true })`) y el build de `core-snes9x.yml` (commit del bot `4485954`, SHA-256 `e61150bf5705…`).
@@ -45,4 +49,4 @@ F5, F9 y «Continuar» funcionan en Super Mario 64; «Continuar», también en O
 
 ## Sin probar
 
-PlayStation 2 (falta un juego), sonido escuchado por una persona, mando físico, móvil y guardado desde el menú de cada juego.
+Sonido escuchado por una persona, mando físico, móvil y guardado desde el menú de cada juego.

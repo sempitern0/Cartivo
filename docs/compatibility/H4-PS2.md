@@ -1,6 +1,6 @@
 # H4-PS2 — PlayStation 2 (Play!)
 
-Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola corre en su propio hilo y su GS dibuja con WebGL2 sobre el lienzo del juego dentro del Worker ([ADR-022](../adr/022-ps2-play.md)). El flujo es: imagen de disco local o demo → Worker → vídeo en la GPU, audio, memory card y Partidas. La compatibilidad con juegos comerciales no está medida. **Rendimiento: requiere una CPU potente.** En un portátil de 15 W (i5-1235U, Iris Xe, 8 GB, Brave en Windows 11) Silent Hill 2 (Europa) corre al 25–41 % de su velocidad: la consola emulada tarda 40–63 ms por fotograma frente a los 20 ms de PAL, y el GS solo 0,2–4 ms, así que bajar la resolución no ayuda (informes «Copiar informe» del titular, 2026-11-29 y 2026-11-30, build `8271baf`). Play! `1f27232` es la última versión de upstream y no tiene ajustes de velocidad.
+Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola corre en su propio hilo y su GS dibuja con WebGL2 sobre el lienzo del juego dentro del Worker ([ADR-022](../adr/022-ps2-play.md)). El flujo es: imagen de disco local o demo → Worker → vídeo en la GPU, audio, memory card y Partidas. Solo se han medido tres juegos comerciales: dos van lentos y uno no arranca ([rendimiento](#rendimiento-con-juegos-reales-2026-12-19)). **Rendimiento: requiere una CPU potente.** En un portátil de 15 W (i5-1235U, Iris Xe, 8 GB, Brave en Windows 11) Silent Hill 2 (Europa) corre al 25–41 % de su velocidad: la consola emulada tarda 40–63 ms por fotograma frente a los 20 ms de PAL, y el GS solo 0,2–4 ms, así que bajar la resolución no ayuda (informes «Copiar informe» del titular, 2026-11-29 y 2026-11-30, build `8271baf`). Play! `1f27232` es la última versión de upstream y no tiene ajustes de velocidad.
 
 ## Expediente
 
@@ -33,10 +33,35 @@ Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola
 - **E2E** (`tests/e2e/ps2.spec.ts`): demo, colores por captura de pantalla, F5/F9 con miniatura y la imagen `.iso` abierta desde el selector de archivos. En un motor sin WebGL2 en Workers se salta con el motivo.
   - CI: Foundation CI 43115390468 sobre `7f72d57`, en verde: `verify` y las seis tandas E2E. Las tres pruebas de PS2 pasan en Chromium, en dev y en preview (bajo la CSP de ADR-021); Firefox y WebKit las saltan por no ofrecer WebGL2 en Workers. El run anterior (`6faade5`) ya las pasaba y falló por tipos del adaptador, la tarjeta sin portada y dos textos de otras E2E.
 
+## Rendimiento con juegos reales (2026-12-19)
+
+Dos discos del titular leídos en local, con el i5-1235U (Iris Xe, 7,7 GB), el navegador integrado (Chromium, GPU real), resolución ×1 y el núcleo versionado (`608a8b7`, `play.wasm` SHA-256 `e91f4e9d03f3…`). Es el adaptador de la app en un banco sin la interfaz, con pulsaciones automáticas. **Medición detenida por el titular:** este equipo no sirve para pruebas reales de PS2.
+
+| Juego | Resultado |
+|---|---|
+| The Simpsons: Hit & Run (USA) | Se ve bien y se controla al personaje en el primer nivel, al 18 % de la velocidad: 94 ms por fotograma (p95 123 ms) frente a 16,7. De ellos, 36 ms ejecutando el GS y 58 esperando a la consola. En menús y escenas, entre el 14 y el 39 % |
+| Shadow of the Colossus (USA) | **No arranca:** se para siempre en los primeros fotogramas (el tercero, al avanzar de uno en uno): dos veces con el núcleo versionado y dos con la copia instrumentada |
+
+**Reparto del tiempo** (Hit & Run, 100 fotogramas de la misma escena, con una copia local instrumentada que no se versiona). Los contadores añaden coste (137 ms por fotograma en vez de 94): vale la proporción, no el valor absoluto.
+
+| Parte del hilo de la consola | ms por fotograma |
+|---|---|
+| EE | 62,6 |
+| VU1 | 46,8 |
+| VIF1 y GIF | 21,9 |
+| IOP, VU0, SPU y resto | 5,0 |
+| Compilación de bloques, ya en régimen | 1,3 |
+| Espera al GS | 0 |
+
+- **Coste a atacar:** unos 1,3 millones de bloques por fotograma (555 000 del EE y 758 000 de las VU), muchos de dos instrucciones de VU. Bajo Emscripten, Play! no enlaza los bloques entre sí (`BasicBlock.cpp`, `LinkBlock`) y cada uno vuelve al despachador. Enlazarlos o agruparlos es la vía candidata; **la ganancia no está medida**.
+- El EE no tuvo ciclos de espera en esa escena y ningún bloque del EE destacó: añadir el juego a los `IdleLoopBlock` de `GameConfig.xml` no parece la solución.
+- El GS no frena ahora, pero con 36 ms por fotograma sería el siguiente límite.
+- **Shadow of the Colossus:** el hilo de la consola se queda sin avanzar y sin error visible, con el EE en `0x102128`, un bloque que aún no se había ejecutado. Apunta a un bloqueo al prepararlo, no a lentitud; causa sin determinar. La imagen es válida y las lecturas por encima de 2 GiB se calculan bien en el código.
+
 ## Pendiente (QA del titular)
 
 - Un equipo que no alcanza la velocidad del juego lo ejecuta a cámara lenta y muestra «Velocidad N %» en la cabecera, sin pausarlo (unitarias de `FramePacer`; pendiente de QA con un juego real).
-- Juegos comerciales propios: qué arranca, a qué velocidad y con qué fallos gráficos, en una GPU real.
+- Más juegos comerciales propios, en un equipo más potente: qué arranca, a qué velocidad y con qué fallos gráficos.
 - Audio en un juego real (la demo no suena).
 - Salir y volver con una Partida de un juego real.
 - Un juego propio en CD (`.cue`/`.bin`): solo se ha probado la fixture.
