@@ -1,3 +1,6 @@
+/** Where the Super FX program starts, in the first bank. */
+const SUPER_FX_PROGRAM = 0xf000;
+
 /** Original Cartivo fixture, PolyForm Noncommercial-1.0.0 (repository LICENSE).
  * Tiny 65816 emitter and a 32 KiB LoROM program with 2 KiB battery RAM; no
  * third-party ROM, firmware or artwork.
@@ -8,9 +11,14 @@
  * - holding B turns the backdrop red;
  * - X, Y, L and R paint the sprite yellow, cyan, magenta and orange;
  * - holding Start selects BG mode 5, hi-res (512 pixels wide, else 256);
- * - the PAL variant turns on overscan (239 lines, else 224).
+ * - the PAL variant turns on overscan (239 lines, else 224);
+ * - the Super FX variant has the chip store 90 at $70:0002 and waits for it
+ *   with the screen off: it stays black if the chip never runs.
  */
-export function snesControlDemo({ pal = false } = {}): Uint8Array {
+export function snesControlDemo({
+  pal = false,
+  superFx = false,
+} = {}): Uint8Array {
   const rom = new Uint8Array(0x8000);
   const code: number[] = [];
   const base = 0x8000;
@@ -102,6 +110,25 @@ export function snesControlDemo({ pal = false } = {}): Uint8Array {
   branch(0xd0, "oamHigh");
   lda(0x10);
   sta(0x212c); // sprites on the main screen
+  if (superFx) {
+    lda(0x18);
+    sta(0x303a); // SCMR: the chip owns the cartridge's ROM and RAM
+    stz(0x3034); // its program is in bank 0…
+    stz(0x303c); // …and it writes to RAM bank $70
+    // The CPU must not run from ROM meanwhile: start and wait from WRAM.
+    const wait = [
+      ...[0xa9, SUPER_FX_PROGRAM & 255, 0x8d, 0x1e, 0x30], // R15, low byte
+      ...[0xa9, SUPER_FX_PROGRAM >> 8, 0x8d, 0x1f, 0x30], // high byte: go
+      ...[0xad, 0x30, 0x30, 0x29, 0x20, 0xd0, 0xf9], // until SFR.GO clears
+      0x60, // RTS
+    ];
+    wait.forEach((byte, i) => {
+      lda(byte);
+      sta(0x0200 + i);
+    });
+    emit(0x20, 0x00, 0x02); // JSR $0200
+    stz(0x303a); // ROM and RAM back to the CPU
+  }
   lda(120);
   staDp(0x00);
   lda(104);
@@ -222,14 +249,21 @@ export function snesControlDemo({ pal = false } = {}): Uint8Array {
       code[pos] = offset & 255;
     } else [code[pos], code[pos + 1]] = word(target);
   }
-  if (code.length > 0x7fb0) throw Error("Programa demasiado grande");
+  if (code.length > (superFx ? SUPER_FX_PROGRAM - base : 0x7fb0))
+    throw Error("Programa demasiado grande");
   rom.set(code);
+  if (superFx)
+    rom.set(
+      // IBT R1,#90; IWT R2,#2; FROM R1; STW (R2); STOP; NOP
+      [0xa1, 90, 0xf2, 0x02, 0x00, 0xb1, 0x32, 0x00, 0x01],
+      SUPER_FX_PROGRAM - base,
+    );
 
   // Header at $FFC0 (file 0x7FC0), LoROM.
   const title = "CARTIVO CONTROL DEMO ";
   for (let i = 0; i < 21; i++) rom[0x7fc0 + i] = title.charCodeAt(i);
   rom[0x7fd5] = 0x20; // LoROM, slow
-  rom[0x7fd6] = 0x02; // ROM + RAM + battery
+  rom[0x7fd6] = superFx ? 0x15 : 0x02; // (Super FX +) ROM + RAM + battery
   rom[0x7fd7] = 0x05; // 32 KiB
   rom[0x7fd8] = 0x01; // 2 KiB RAM
   // North America (NTSC), or Europe for the PAL (50 Hz) variant.

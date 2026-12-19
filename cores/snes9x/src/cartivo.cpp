@@ -60,6 +60,12 @@ static bool environment(unsigned cmd, void *data)
             var->value = "auto";
             return true;
         }
+        /* Snes9x zeroes its settings and takes this one only from the answer:
+         * without it the Super FX runs at 0 % and its games stay black. */
+        if (var->key && !strcmp(var->key, "snes9x_overclock_superfx")) {
+            var->value = "100%";
+            return true;
+        }
         return false;
     }
     default:

@@ -100,7 +100,6 @@ Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está te
 
 ### 3.3 Deuda técnica conocida (cuando toque su área)
 
-- **Fallos vistos con juegos reales** ([detalle](compatibility/QA-JUEGOS-REALES.md)): SNES con Super FX en negro (prioritario), cabeceras NES 2.0 rechazadas y bajada de resolución de N64 sin motivo.
 - **App.svelte (≈965 líneas, cerca del límite de 1000):** antes de añadir nada, extraer los avisos de carátulas con la ficha (`recognizedNote`, `artProblem`, `infoHash`) a un componente. La detección de juegos ya vive en `open-files.ts`.
 - Sincronía A/V fina; ajustes de núcleo declarados por schema; P2–P4 (varios mandos en una partida); GBA RTC y sensores; paletas DMG opcionales; presupuestos de rendimiento medidos por núcleo (§7).
 - **H3 · biblioteca y experiencia:** carátulas del jugador, ajustes por juego e inglés.

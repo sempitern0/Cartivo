@@ -570,3 +570,9 @@
 - Las copias cifradas, los exclusivos de DSi y los archivos incompletos se rechazan explicando el motivo.
 - La cámara lenta de DS y PS2 ya no se queda activada en navegadores que repintan a menos de 60 Hz si el equipo va sobrado.
 - Del reproductor salen `GameOverlay.svelte` y `game-notices.svelte.ts`, sin cambios a la vista.
+
+### Fallos vistos con juegos reales
+
+- SNES: los juegos con chip Super FX ya no se quedan en negro (el puente no decía al núcleo a qué velocidad iba el chip). Necesita el build de `core-snes9x.yml`.
+- NES: se abren los archivos con cabecera NES 2.0 de los cartuchos ya admitidos.
+- N64: unos tirones al empezar ya no bajan la resolución de las siguientes partidas si el equipo va sobrado.

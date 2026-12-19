@@ -170,3 +170,13 @@ test("SNES modes come at their own size: hi-res 512 and PAL overscan", async () 
   assert.equal(frame.pixels.length, 256 * 239 * 4);
   pal.dispose();
 });
+
+test("the Super FX chip runs: a game that waits for it gets its answer", async () => {
+  await prepareSnes9x();
+  const core = new Snes9xAdapter(snesControlDemo({ superFx: true }));
+  let frame = core.advance(3);
+  for (let i = 0; i < 20; i++) frame = core.advance(3);
+  assert.deepEqual(pixel(frame.pixels, 0, 0), [0, 0, 255], "not black");
+  assert.equal(core.save()[2], 90, "written by the chip");
+  core.dispose();
+});
