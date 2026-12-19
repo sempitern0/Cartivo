@@ -1,0 +1,13 @@
+{
+  "melonds": {
+    "tag": "1.1",
+    "commit": "b86390e4428bf38ce4c1ce0e9ca446d6d25955e8",
+    "repository": "https://github.com/melonDS-emu/melonDS",
+    "spdx": "GPL-3.0-or-later"
+  },
+  "emsdk": {
+    "version": "6.0.12",
+    "commit": "35ff8a6d150541276abbc6bae512ca90bcfbe220",
+    "repository": "https://github.com/emscripten-core/emsdk"
+  }
+}

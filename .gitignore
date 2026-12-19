@@ -13,6 +13,7 @@ playwright-report/
 *.gb
 *.gbc
 *.gba
+*.nds
 *.sms
 *.smd
 *.n64
@@ -33,6 +34,7 @@ cores/tetanes/target/
 cores/sameboy/build/
 !cores/sameboy/dist/
 cores/mgba/build/
+cores/melonds/build/
 cores/snes9x/build/
 cores/genesis-plus-gx/build/
 !cores/genesis-plus-gx/dist/
