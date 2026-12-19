@@ -14,11 +14,16 @@ Adaptadores y núcleos de `main` (`2dc9467`) en Node 24, sin la interfaz, fotogr
 | GBA · Golden Sun (España) | 16,6 ms | 1,0 ms | 1,9 ms | 2,7 ms | Entra en partida |
 | SNES · Yoshi's Island (Japón, Rev 2) | 16,6 ms | 2,1 ms | 3,5 ms | 3,2 ms | **Pantalla negra con el núcleo actual**; medido con una copia corregida |
 | Master System · Phantasy Star (USA, Europa, Rev A) | 16,7 ms | 0,4 ms | 0,6 ms | 0,8 ms | Entra en partida |
+| Game Gear · Sonic Triple Trouble (USA, Europa, Brasil) | 16,7 ms | 0,4 ms | 0,5 ms | 0,6 ms | Se juega el primer nivel; medido después, con `7262ed4` y 150 s |
 | Mega Drive · Virtua Racing (Europa) | 20,1 ms | 2,2 ms | 4,1 ms | 3,5 ms | Carrera en marcha con el chip SVP, a 49,7 Hz |
 | PlayStation · Gran Turismo (Europa), ×1 | 20 ms | 9,3–9,5 ms | 13,1–13,3 ms | 11,9–12,5 ms | Carrera en marcha desde el `.cue` |
 | PlayStation · Gran Turismo (Europa), ×2 | 20 ms | 8,9–10,6 ms | 15,6–16,6 ms | 16,5–20,0 ms | Llega al límite |
 
 En todos, la Partida se restaura con la misma imagen dos segundos después, y un núcleo nuevo acepta la memoria del cartucho sin cambiarla. No se ha guardado desde el menú de ningún juego.
+
+## Game Gear en la app
+
+Sonic Triple Trouble (Vite dev, panel Chromium integrado, reloj de 60 Hz), con el núcleo del bot `410828a`: 59,7 fotogramas por segundo, 160×144 mostrado a 4:3, reconocido por su nombre y con carátula. F5, F9 y «Continuar» vuelven a la misma escena. El juego no escribió en la memoria del cartucho durante la prueba, así que el guardado propio de un juego de Game Gear sigue sin comprobar.
 
 ## Nintendo 64
 

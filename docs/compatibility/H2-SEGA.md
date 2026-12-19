@@ -59,4 +59,5 @@ Estado: **experimental**. Build de `core-genesis-plus-gx.yml` sobre `9cad9de`, c
 - `tests/core-conformance.test.ts`: contrato completo, con Partidas.
 - **En la app** (navegador integrado, build de desarrollo): abrir un `.gg`, 4:3, botones 1/2 y Start, guardar, salir y volver con la partida conservada.
 - E2E «Game Gear demo» en `tests/e2e/sega.spec.ts`: escrita, sin ejecutar todavía (solo corre en CI).
-- **Pendiente:** juegos reales, incluido alguno con guardado EEPROM (World Series Baseball) y alguno en modo Master System; mando físico.
+- **Juego real:** Sonic Triple Trouble se juega a velocidad completa, con Partidas y «Continuar» ([QA](QA-JUEGOS-REALES.md)).
+- **Pendiente:** un juego que guarde en el cartucho, con RAM o con EEPROM (World Series Baseball), y alguno en modo Master System; mando físico.
