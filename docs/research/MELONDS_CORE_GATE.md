@@ -95,7 +95,22 @@ Lectura: un juego que duerme las CPU mientras espera cabe en el presupuesto; uno
 - La instantánea (19,8 MB; 1,9 MB con zlib nivel 1) se restaura en otra ejecución.
 - Perfil del exterior: cerca del 45 % es CPU y memoria emuladas, el 21 % dibujo 3D, el 14 % dibujo 2D, el 2 % audio y el resto sin clasificar.
 
-Lectura: los interiores caben con holgura escasa y los exteriores quedan **en el límite, sin margen** para la aplicación. Upstream sabe dibujar el 3D en otro hilo, y Cartivo ya ofrece página aislada e hilos para PS2; podría recortar hasta ese 21 %, pero es una **hipótesis sin medir**. Es un solo juego y no se ha medido en navegador.
+Estas cifras se tomaron **con el equipo cargado** y exageran el coste; la comparación siguiente las corrige.
+
+### Dibujo 3D en un hilo aparte (2026-12-19)
+
+Variante local con `-pthread` y el hilo de dibujo que trae melonDS, frente al build sin hilos. Mismo recorrido por Pueblo Primavera desde la misma instantánea, 1500 fotogramas por vuelta y vueltas alternadas:
+
+| Situación del equipo | Sin hilo (build actual) | Binario con hilos, hilo apagado | Con hilo |
+|---|---|---|---|
+| Poca carga de fondo, 5 vueltas (media; p95) | **9,0–9,5 ms**; 11–12 | 9,2–9,4 ms; 11–12 | **7,9–8,0 ms**; 9–10 |
+| Con otros programas ocupando la CPU, 2 vueltas (media; p95) | 17,2–17,6 ms; 25 | 17,8–18,1 ms; 25 | 13,9–14,7 ms; 18–20 |
+
+- Ahorro: en torno al 14 % con el equipo libre y al 18 % con él cargado.
+- El estado final de la consola es idéntico. La imagen coincide en 1799 de 1800 fotogramas; solo cambia el primero tras restaurar. Según el código, el hilo redibuja entonces el 3D, mientras que sin él se muestra un búfer que la instantánea no guarda.
+- Coste: deja de ser un WASM autónomo. Necesita el cargador de Emscripten, un Worker más, memoria compartida y página aislada, y otro camino de carga distinto de `wasm-host.ts`.
+
+**Decisión técnica:** el primer build va **sin hilos**. Con el equipo libre, la escena más pesada medida usa cerca del 55 % del presupuesto, y la ganancia no compensa todavía la complejidad. Se reconsidera si un juego más exigente o la medida en el navegador lo piden. Es un solo juego, y no se ha medido en navegador.
 
 ## 7. Trazabilidad
 
@@ -106,4 +121,4 @@ Lectura: los interiores caben con holgura escasa y los exteriores quedan **en el
 
 ## 8. Decisión
 
-**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable con reserva de rendimiento. Se integraría como **experimental**. `LICENSES.md` y los textos de `apps/web/public/licenses/` se actualizan al integrar, con la petición expresa del titular.
+**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable; el rendimiento queda por confirmar en el navegador y con más juegos. Se integraría como **experimental**. `LICENSES.md` y los textos de `apps/web/public/licenses/` se actualizan al integrar, con la petición expresa del titular.
