@@ -1,6 +1,6 @@
-// Master System and Mega Drive cartridge validation, shared by every core
-// for these systems. Refuses what this build cannot run (CD images, 32X,
-// Game Gear, interleaved SMD dumps) with a reason.
+// Master System, Game Gear and Mega Drive cartridge validation, shared by
+// every core for these systems. Refuses what this build cannot run (CD
+// images, 32X, interleaved SMD dumps) with a reason.
 
 /** Genesis Plus GX's cartridge area (MAXROMSIZE, 10 MiB). */
 export const MAX_MD_ROM_BYTES = 10 * 1024 * 1024;
@@ -48,22 +48,38 @@ export function validateMdRom(rom: Uint8Array): SegaCartridge {
   };
 }
 
-/** Throws a user-readable error for files this build cannot run. */
-export function validateSmsRom(rom: Uint8Array): SegaCartridge {
+/** What the two 8-bit consoles share: sizes and stray Mega Drive files. */
+function validate8Bit(rom: Uint8Array, console: string) {
   if (rom.length < 0x2000)
     throw Error(
-      "El archivo no es un cartucho de Master System (demasiado pequeño).",
+      `El archivo no es un cartucho de ${console} (demasiado pequeño).`,
     );
   if (rom.length > MAX_SMS_ROM_BYTES)
     throw Error("El cartucho supera los 4 MB admitidos.");
   if (rom.length >= 0x110 && ascii(rom, 0x100, 16).includes("SEGA"))
     throw Error("Es un cartucho de Mega Drive: ábrelo desde su tarjeta.");
+}
+
+/** Throws a user-readable error for files this build cannot run. */
+export function validateSmsRom(rom: Uint8Array): SegaCartridge {
+  validate8Bit(rom, "Master System");
   // Japanese cartridges often lack the "TMR SEGA" header; when it exists,
   // its region code tells Game Gear apart (5, 6 and 7).
   const header = [0x7ff0, 0x3ff0, 0x1ff0].find(
     (at) => rom.length >= at + 16 && ascii(rom, at, 8) === "TMR SEGA",
   );
   if (header !== undefined && rom[header + 15] >> 4 >= 5)
-    throw Error("Es un cartucho de Game Gear, que todavía no se admite.");
+    throw Error(
+      "Es un cartucho de Game Gear: cambia su extensión a .gg para abrirlo.",
+    );
+  return { battery: true, title: "" };
+}
+
+/**
+ * Throws a user-readable error for files this build cannot run. A Master
+ * System region is fine: some Game Gear cartridges run in that mode.
+ */
+export function validateGgRom(rom: Uint8Array): SegaCartridge {
+  validate8Bit(rom, "Game Gear");
   return { battery: true, title: "" };
 }

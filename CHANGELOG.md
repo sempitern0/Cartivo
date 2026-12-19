@@ -577,3 +577,8 @@
 - NES: se abren los archivos con cabecera NES 2.0 de los cartuchos ya admitidos.
 - N64: unos tirones al empezar ya no bajan la resolución de las siguientes partidas si el equipo va sobrado.
 - Logo de Nintendo DS en «Acerca de», el inicio y la carga; preparados los de Dreamcast, GameCube, Game Gear y PSP, que no se muestran hasta que exista su consola.
+
+### Game Gear
+
+- Nueva consola, experimental: cartuchos `.gg` de hasta 4 MB con el núcleo de Master System y Mega Drive, sin BIOS. Imagen a 4:3 como su pantalla, batería, Partidas, reconocimiento No-Intro y su logo (ADR-014). Necesita el build de `core-genesis-plus-gx.yml`.
+- También se abren los cartuchos de Game Gear que llevan dentro un juego de Master System.

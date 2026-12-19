@@ -46,3 +46,13 @@ H2 termina con las dos consolas de Sega. El titular eligió **Genesis Plus GX**:
 ## Revisión: cartuchos PAL (2026-11-06)
 
 El puente exporta `cartivo_frame_rate` (`av.timing.fps`): Genesis Plus GX elige la región por la cabecera y emula PAL a 53 203 424 / (3420 × 313) ≈ 49,70 Hz, y el host avanza a esa cadencia (ADR-002). Las líneas extra se recortaban ya a la resolución fija. Solo cambia el puente, no las fuentes, la versión ni la licencia: un build deliberado regenera `dist`, el manifiesto y el SBOM (registro CORE-LEGAL-01 sin cambios de decisión). Master System recibe la cadencia por la misma vía, sin fixture PAL que lo pruebe. Prueba: `mdControlDemo({ pal: true })`.
+
+## Revisión: Game Gear (2026-12-19)
+
+Decisión del titular. El mismo WASM sirve un tercer `CoreModule`, `gg` (`.gg`):
+
+- **Puente:** admite el sistema 2, con extensión `.gg`. Acepta que el núcleo arranque en modo Game Gear o en modo Master System (`SYSTEM_GGMS`): algunos cartuchos de Game Gear llevan dentro un juego de Master System, y el núcleo los reconoce por su CRC. Solo cambia el puente; necesita un build deliberado.
+- **Vídeo:** 160×144, o 256×192 en modo Master System; siempre a 4:3, la forma de su pantalla (píxeles 6:5 en el modo propio).
+- **Botones:** 1/2 sobre B/A y Start, que en esta consola no es una interrupción sino un bit del puerto `$00`.
+- **Validación:** tamaño y cartuchos de Mega Drive. Una región de Master System en la cabecera no se rechaza, por los cartuchos anteriores. Un cartucho de Game Gear con extensión `.sms` indica que se cambie a `.gg`.
+- **Límites:** audio en mono, como el resto del puente (la consola tenía estéreo por los auriculares), y sin cable para dos jugadores.

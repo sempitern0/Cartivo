@@ -1,7 +1,7 @@
-// Genesis Plus GX (C → standalone WebAssembly, ADR-014) for Master System and
-// Mega Drive, behind the EmulatorCore contract. cores/genesis-plus-gx/dist is
+// Genesis Plus GX (C → standalone WebAssembly, ADR-014) for Master System,
+// Game Gear and Mega Drive, behind the EmulatorCore contract. cores/genesis-plus-gx/dist is
 // built and committed by CI on explicit request.
-import { validateMdRom, validateSmsRom } from "./sega-header.ts";
+import { validateGgRom, validateMdRom, validateSmsRom } from "./sega-header.ts";
 import {
   BridgeCore,
   libretroInputBits,
@@ -33,6 +33,8 @@ const systems = {
   // reports the current one (cartivo_width/height).
   md: { id: 0, width: 320, height: 240, validate: validateMdRom },
   sms: { id: 1, width: 256, height: 240, validate: validateSmsRom },
+  // 160×144; the size of its cartridges in Master System mode.
+  gg: { id: 2, width: 256, height: 192, validate: validateGgRom },
 } as const;
 
 export class GenesisPlusGxAdapter extends BridgeCore<GenesisBridge> {
@@ -51,7 +53,8 @@ export class GenesisPlusGxAdapter extends BridgeCore<GenesisBridge> {
         width,
         height,
         // Mega Drive A/B/C on Y/B/A, X/Y/Z on L/X/R, Mode on select; Master
-        // System 1/2 on B/A and Pause on start (systems.ts labels).
+        // System and Game Gear 1/2 on B/A and Pause or Start on start
+        // (systems.ts labels).
         bits: libretroInputBits,
         create: (wasm, pointer, length) =>
           wasm.cartivo_create(pointer, length, id),

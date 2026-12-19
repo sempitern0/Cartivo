@@ -17,10 +17,14 @@ import { snesControlDemo } from "../../fixtures/src/snes-control-demo.ts";
 import {
   MAX_MD_ROM_BYTES,
   MAX_SMS_ROM_BYTES,
+  validateGgRom,
   validateMdRom,
   validateSmsRom,
 } from "./sega-header.ts";
-import { smsControlDemo } from "../../fixtures/src/sms-control-demo.ts";
+import {
+  ggControlDemo,
+  smsControlDemo,
+} from "../../fixtures/src/sms-control-demo.ts";
 import { mdControlDemo } from "../../fixtures/src/md-control-demo.ts";
 import { ps1ControlDemo } from "../../fixtures/src/ps1-control-demo.ts";
 import { n64ControlDemo } from "../../fixtures/src/n64-control-demo.ts";
@@ -203,6 +207,18 @@ export const coreModules: readonly CoreModule[] = [
     prepare: genesis.prepare,
     create: (rom, save) =>
       new (genesis.get().GenesisPlusGxAdapter)("sms", rom, save),
+  },
+  {
+    system: "gg",
+    id: "genesis-plus-gx",
+    version: GENESIS_VERSION,
+    video: { width: 256, height: 192 },
+    maxRomBytes: MAX_SMS_ROM_BYTES,
+    validate: validateGgRom,
+    demo: ggControlDemo,
+    prepare: genesis.prepare,
+    create: (rom, save) =>
+      new (genesis.get().GenesisPlusGxAdapter)("gg", rom, save),
   },
   {
     system: "md",

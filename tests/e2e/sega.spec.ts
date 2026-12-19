@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./fixtures.ts";
 import { leaveGame, openBackups, openSaves, startDemo } from "./play.ts";
 
-// Master System and Mega Drive run Genesis Plus GX (ADR-014) with Cartivo's
+// Master System, Game Gear and Mega Drive run Genesis Plus GX (ADR-014) with Cartivo's
 // own Z80 and 68000 fixtures. Mega Drive colours use 3-bit levels (239).
 const frames = async (page: Page) =>
   Number(await page.locator("canvas").getAttribute("data-frames"));
@@ -116,6 +116,30 @@ test("Master System demo: button 1 recolours, cartridge RAM survives", async ({
   expect(backup.bytes[0]).toBe(0);
   await leaveGame(page);
   await startDemo(page, "Master System");
+  await playing(page, 30);
+  await expect.poll(() => shows(page, [0, 0, 255])).toBe(true);
+});
+
+test("Game Gear demo: its own window, Start and cartridge RAM survives", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await startDemo(page, "Game Gear");
+  await playing(page, 30);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-source-width", "160");
+  await expect(canvas).toHaveAttribute("data-source-height", "144");
+  await page.keyboard.down("Enter"); // Start, on the console itself
+  await expect.poll(() => shows(page, [0, 255, 255])).toBe(true);
+  await page.keyboard.up("Enter");
+  await hold(page, "KeyL"); // button 2 counts: $FF → $00, blue
+  await expect.poll(() => shows(page, [0, 0, 255])).toBe(true);
+  await page.getByRole("button", { name: "Pausar juego" }).click();
+  const backup = await exportBackup(page);
+  expect(backup.format).toBe("cartivo-gg-sram-v1");
+  expect(backup.bytes[0]).toBe(0);
+  await leaveGame(page);
+  await startDemo(page, "Game Gear");
   await playing(page, 30);
   await expect.poll(() => shows(page, [0, 0, 255])).toBe(true);
 });

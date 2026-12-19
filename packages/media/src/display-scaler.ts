@@ -90,6 +90,16 @@ export const SMS_VIDEO: VideoDescriptor = {
   dynamicResolution: true,
 };
 
+/** Game Gear: a 160×144 window on a 4:3 LCD (pixels 6:5); cartridges in
+ * Master System mode squeeze their 256×192 into that same LCD. */
+export const GG_VIDEO: VideoDescriptor = {
+  sourceWidth: 160,
+  sourceHeight: 144,
+  displayAspect: 4 / 3,
+  pixelArt: true,
+  dynamicResolution: true,
+};
+
 /** Mega Drive: 320×224 (H40); H32 is 256 wide and PAL V30 240 lines. Every
  * mode is shown at 4:3, as a TV did; frames carry their size. */
 export const MD_VIDEO: VideoDescriptor = {

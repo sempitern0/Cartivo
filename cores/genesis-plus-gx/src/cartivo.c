@@ -2,7 +2,7 @@
 // upstream: https://github.com/ekeeke/Genesis-Plus-GX) through its own
 // libretro frontend, linked statically. Original Cartivo code, licensed MIT
 // like the SameBoy, mGBA and Snes9x bridges (ADR-014).
-// Master System and Mega Drive cartridges only. The ROM is handed over in
+// Master System, Game Gear and Mega Drive cartridges only. The ROM is handed over in
 // memory (GET_GAME_INFO_EXT), so no file is ever opened; no BIOS is loaded.
 // Genesis Plus GX keeps its state in globals, so each WebAssembly instance
 // runs one game (BridgeCore creates an instance per game).
@@ -22,7 +22,28 @@
 /* Fixed battery buffer: Genesis Plus GX maps cartridge RAM inside it. */
 #define SAVE_BYTES 0x10000
 
-enum { CARTIVO_MD = 0, CARTIVO_SMS = 1 };
+/* Systems as the adapter numbers them (genesis-plus-gx.ts). The extension
+ * picks the hardware; the path is never opened. */
+enum { CARTIVO_MD, CARTIVO_SMS, CARTIVO_GG, CARTIVO_SYSTEMS };
+static const struct {
+    const char *path, *ext;
+    unsigned width, height;
+} systems[CARTIVO_SYSTEMS] = {
+    [CARTIVO_MD] = {"cartivo.md", "md", 320, 224},
+    [CARTIVO_SMS] = {"cartivo.sms", "sms", 256, 192},
+    [CARTIVO_GG] = {"cartivo.gg", "gg", 160, 144},
+};
+
+/* Whether the core started the hardware that was asked for. */
+static bool started(unsigned system)
+{
+    switch (system) {
+    case CARTIVO_SMS: return system_hw == SYSTEM_SMS || system_hw == SYSTEM_SMS2;
+    /* GGMS: the few Game Gear cartridges that run in Master System mode. */
+    case CARTIVO_GG: return system_hw == SYSTEM_GG || system_hw == SYSTEM_GGMS;
+    default: return system_hw == SYSTEM_MD;
+    }
+}
 
 typedef struct {
     uint32_t pixels[MAX_WIDTH * MAX_HEIGHT];
@@ -68,7 +89,8 @@ static unsigned to_rgba(uint16_t p)
 
 /* Every video mode at its own size, pixel for pixel: Mega Drive H32 (256)
  * or H40 (320) wide, 224 or 240 (PAL V30) lines; Master System 192, 224 or
- * 240 lines. The host shows each one in 4:3, as a TV did. A picture larger
+ * 240 lines; Game Gear 160x144, or 256x192 in Master System mode. The host
+ * shows each one in 4:3, as a TV or the LCD did. A picture larger
  * than the buffer (never with the core's default, no overscan) keeps its
  * centre. */
 static void video(const void *data, unsigned width, unsigned height, size_t pitch)
@@ -122,7 +144,7 @@ static int16_t input_state(unsigned port, unsigned device, unsigned index, unsig
 
 cartivo_t *cartivo_create(const uint8_t *rom, size_t rom_len, unsigned system)
 {
-    if (current || system > CARTIVO_SMS) return NULL; /* one game per instance */
+    if (current || system >= CARTIVO_SYSTEMS) return NULL; /* one game per instance */
     cartivo_t *c = calloc(1, sizeof(cartivo_t));
     if (!c) return NULL;
     c->rom = malloc(rom_len);
@@ -131,16 +153,14 @@ cartivo_t *cartivo_create(const uint8_t *rom, size_t rom_len, unsigned system)
         return NULL;
     }
     memcpy(c->rom, rom, rom_len);
-    const bool sms = system == CARTIVO_SMS;
-    /* The extension picks the hardware; the path is never opened. */
-    c->info.full_path = sms ? "cartivo.sms" : "cartivo.md";
+    c->info.full_path = systems[system].path;
     c->info.dir = "";
     c->info.name = "cartivo";
-    c->info.ext = sms ? "sms" : "md";
+    c->info.ext = systems[system].ext;
     c->info.data = c->rom;
     c->info.size = rom_len;
-    c->width = sms ? 256 : 320;
-    c->height = sms ? 192 : 224;
+    c->width = systems[system].width;
+    c->height = systems[system].height;
     current = c;
     retro_set_environment(environment);
     retro_set_video_refresh(video);
@@ -150,11 +170,8 @@ cartivo_t *cartivo_create(const uint8_t *rom, size_t rom_len, unsigned system)
     retro_set_input_state(input_state);
     retro_init();
     struct retro_game_info game = {c->info.full_path, c->rom, rom_len, NULL};
-    /* Refuse anything the extension did not ask for (CD images, Game Gear,
-     * SG-1000): only these two cartridge systems are offered. */
-    if (!retro_load_game(&game) ||
-        (sms ? system_hw != SYSTEM_SMS && system_hw != SYSTEM_SMS2
-             : system_hw != SYSTEM_MD)) {
+    /* Refuse anything the extension did not ask for (CD images, SG-1000). */
+    if (!retro_load_game(&game) || !started(system)) {
         retro_deinit();
         current = NULL;
         free(c->rom);

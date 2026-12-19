@@ -1,4 +1,4 @@
-# H2-SEGA — Master System y Mega Drive (Genesis Plus GX)
+# H2-SEGA — Master System, Game Gear y Mega Drive (Genesis Plus GX)
 
 Estado: **experimental.** Master System y Mega Drive funcionan de extremo a extremo con Genesis Plus GX en WebAssembly ([ADR-014](../adr/014-sms-md-genesis-plus-gx.md)): archivo local o demo → Worker → vídeo, audio, batería del cartucho y Partidas. Mega Drive usa el mando de seis botones.
 
@@ -10,7 +10,7 @@ Estado: **experimental.** Master System y Mega Drive funcionan de extremo a extr
 | Build     | `core-genesis-plus-gx.yml` (run 47278755394), commit del bot `62965f4`; `dist/genesis-plus-gx.wasm` SHA-256 `d0cfe0341834…` (2 348 664 bytes). Primer build: sobre `8cc09ce`, bot `7d354d6`                                                                                   |
 | Vídeo     | Cada modo a su tamaño real (revisión 2026-12-04): Mega Drive H32 a 256 y H40 a 320 de ancho, 224 líneas o 240 en PAL V30; Master System 192, 224 o 240 líneas. Antes H32 se estiraba a 320 y PAL se recortaba a 224. Se muestra a 4:3 (`sega.test.ts`, E2E «Mega Drive H32…») |
 | Firmware  | Ninguno: arranque directo; TMSS y BIOS de Master System nunca se cargan                                                                                                                                                                                                       |
-| Cartuchos | Mega Drive NTSC, PAL (≈ 49,70 Hz) o multirregión ≤ 10 MB (Mega-CD, 32X y SMD intercalado, rechazados); Master System ≤ 4 MB (Game Gear rechazado)                                                                                                                             |
+| Cartuchos | Mega Drive NTSC, PAL (≈ 49,70 Hz) o multirregión ≤ 10 MB (Mega-CD, 32X y SMD intercalado, rechazados); Master System y Game Gear ≤ 4 MB                                                                                                                             |
 | Entrada   | Mega Drive: A/B/C en J/K/L, X/Y/Z en I/U/O, Mode en Select. Master System: 1/2 en K/L, Pause en Start                                                                                                                                                                         |
 
 ## Fixtures originales
@@ -49,3 +49,14 @@ Las dos son programas propios de Cartivo, de 64 KB y con RAM de batería.
 3. Rendimiento en móvil.
 
 **PAL (2026-11-06):** `tests/wasm-host.test.ts` comprueba que el núcleo informa ≈ 59,92 Hz (NTSC) y ≈ 49,70 Hz (fixture con región Europa); `tests/e2e/pal.spec.ts` comprueba que juega a menos de 55 fotogramas/s y muestra «49,7 Hz (PAL)». Falta la QA con un cartucho PAL real.
+
+## Game Gear (2026-12-19)
+
+Estado: **experimental**; **pendiente del build de `core-genesis-plus-gx.yml`**. Hasta que el bot lo añada, abrir un `.gg` falla y sus tres pruebas están en rojo. Todo lo de abajo se comprobó con el mismo puente compilado en local con emsdk 6.0.12 (SHA-256 `323b88798d16…`, sin versionar).
+
+- **Fixture** `ggControlDemo()` (`sms-control-demo.ts`): SHA-256 `a54b3fe1df793b0bbb65a275917d3b5627b4fea2a0a470205e7c3caca207d8e5`. Como la de Master System, pero el botón 1 pinta el sprite de naranja (un color de 12 bits que Master System no tiene) y Start, de cian.
+- `tests/sega.test.ts`: 160×144, color de 12 bits, Start, RAM del cartucho releída al reabrir y 0,23 ms/frame en Node; cartucho en modo Master System a 256×192 con su paleta (la fixture de Master System con el CRC de uno conocido).
+- `tests/core-conformance.test.ts`: contrato completo, con Partidas.
+- **En la app** (navegador integrado, build de desarrollo): abrir un `.gg`, 4:3, botones 1/2 y Start, guardar, salir y volver con la partida conservada.
+- E2E «Game Gear demo» en `tests/e2e/sega.spec.ts`: escrita, sin ejecutar todavía (solo corre en CI).
+- **Pendiente:** juegos reales, incluido alguno con guardado EEPROM (World Series Baseball) y alguno en modo Master System; mando físico.

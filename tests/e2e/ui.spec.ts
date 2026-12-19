@@ -83,7 +83,7 @@ test("Acerca de: consoles, privacy and licences from the header", async ({
   const cores = page.getByRole("list", { name: "Núcleos de emulación" });
   await expect(
     cores.getByRole("listitem").filter({ hasText: "Genesis Plus GX" }),
-  ).toContainText("Master System, Mega Drive");
+  ).toContainText("Master System, Game Gear, Mega Drive");
   // Licence texts are served by the build, also under a sub-path.
   const license = cores.getByRole("link", { name: "Licencia SameBoy" });
   const response = await page.request.get(

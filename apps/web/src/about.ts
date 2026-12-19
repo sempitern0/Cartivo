@@ -28,6 +28,7 @@ export const consoleNotes: Readonly<Record<string, string>> = {
   nds: "Los cartuchos de la portátil de dos pantallas, con su pantalla táctil.",
   snes: "Los cartuchos de la Super Nintendo, también los que traen chips especiales.",
   sms: "Los cartuchos de la consola de 8 bits de Sega.",
+  gg: "Los cartuchos de la portátil en color de Sega.",
   md: "Los cartuchos de la Mega Drive, con el mando de 3 o de 6 botones.",
   ps1: "Los discos de la primera PlayStation, también los juegos de varios discos.",
   n64: "Los cartuchos de la Nintendo 64, con su stick analógico. Necesita un equipo con gráficos 3D.",

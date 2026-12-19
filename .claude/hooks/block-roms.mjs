@@ -12,7 +12,7 @@ try {
 if (!/\bgit\s+(-\S+\s+)*commit\b/.test(command)) process.exit(0);
 
 const forbidden =
-  /(\.(nes|fds|sfc|smc|gb|gbc|gba|nds|sms|md|gen|smd|n64|z64|v64|cue|iso|chd|cso|pbp|bin|rom|sav|srm|state)$)|(^|\/)node_modules\//i;
+  /(\.(nes|fds|sfc|smc|gb|gbc|gba|nds|sms|gg|md|gen|smd|n64|z64|v64|cue|iso|chd|cso|pbp|bin|rom|sav|srm|state)$)|(^|\/)node_modules\//i;
 let staged = [];
 try {
   staged = execSync("git diff --cached --name-only", { encoding: "utf8" }).split("\n").filter(Boolean);

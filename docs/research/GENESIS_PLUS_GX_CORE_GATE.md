@@ -63,7 +63,7 @@ El puente no ofrece directorio de sistema y entrega la ROM en memoria, así que 
 
 Cartivo **rechaza antes de cargar** (`packages/adapters/src/sega-header.ts`):
 - Mega-CD, que necesita BIOS.
-- 32X, Game Gear y SG-1000, fuera del catálogo actual.
+- 32X y SG-1000, fuera del catálogo actual.
 - Volcados SMD intercalados.
 - Cartuchos de Mega Drive solo PAL.
 
@@ -95,4 +95,4 @@ Arnés C nativo (gcc, mismas fuentes y opciones) con las fixtures originales `md
 
 ## 8. Decisión
 
-**accepted (uso privado).** Se integra para Master System y Mega Drive (ADR-014).
+**accepted (uso privado).** Se integra para Master System y Mega Drive (ADR-014) y, desde el 2026-12-19, para Game Gear: mismas fuentes, versión y licencias; la BIOS de Game Gear también es opcional y nunca se carga.

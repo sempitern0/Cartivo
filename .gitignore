@@ -15,6 +15,7 @@ playwright-report/
 *.gba
 *.nds
 *.sms
+*.gg
 *.smd
 *.n64
 *.z64

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   displayLayout,
   GB_VIDEO,
+  GG_VIDEO,
   MD_VIDEO,
   NES_VIDEO,
   pictureAspect,
@@ -41,6 +42,9 @@ test("8:7 pixels: the picture is 256 × 8/7 wide for every mode", () => {
   close(pictureAspect(mode(MD_VIDEO, 320, 240)), LINE / 240, "MD PAL V30");
   close(pictureAspect(SMS_VIDEO), LINE / 192, "SMS 256×192");
   close(pictureAspect(GB_VIDEO), 10 / 9, "square pixels keep their aspect");
+  // The Game Gear's LCD is 4:3 whatever mode the cartridge runs in.
+  close(pictureAspect(GG_VIDEO), 4 / 3, "GG 160×144");
+  close(pictureAspect(mode(GG_VIDEO, 256, 192)), 4 / 3, "GG in SMS mode");
 });
 
 test("«Corregido» lays the NES out at 8:7, not 4:3", () => {

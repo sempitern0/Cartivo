@@ -26,6 +26,7 @@ const DATS = {
   gba: ["no-intro", "Nintendo - Game Boy Advance"],
   nds: ["no-intro", "Nintendo - Nintendo DS"],
   sms: ["no-intro", "Sega - Master System - Mark III"],
+  gg: ["no-intro", "Sega - Game Gear"],
   md: ["no-intro", "Sega - Mega Drive - Genesis"],
   n64: ["no-intro", "Nintendo - Nintendo 64"],
   ps1: ["redump", "Sony - PlayStation"],

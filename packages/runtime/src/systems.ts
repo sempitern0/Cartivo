@@ -4,6 +4,7 @@
 import type { Action } from "../../input/src/nes-input.ts";
 import {
   GBA_VIDEO,
+  GG_VIDEO,
   GB_VIDEO,
   MD_VIDEO,
   N64_VIDEO,
@@ -294,6 +295,18 @@ export const systems: readonly SystemInfo[] = [
     formatNote: "cartuchos de Master System, con o sin mapper de Sega",
   }),
   sega({
+    id: "gg",
+    name: "Game Gear",
+    longName: "Sega Game Gear",
+    extensions: [".gg"],
+    handheld: true,
+    video: GG_VIDEO,
+    buttons: ["b", "a", "start"],
+    labels: { b: "1", a: "2" },
+    formatNote:
+      "cartuchos de Game Gear, también los que llevan dentro un juego de Master System",
+  }),
+  sega({
     id: "md",
     name: "Mega Drive",
     longName: "Sega Mega Drive / Genesis",
@@ -439,7 +452,7 @@ export const systems: readonly SystemInfo[] = [
   },
 ];
 
-/** Master System and Mega Drive share Genesis Plus GX. */
+/** Master System, Game Gear and Mega Drive share Genesis Plus GX. */
 function sega(
   info: Pick<
     SystemInfo,
@@ -447,6 +460,7 @@ function sega(
     | "name"
     | "longName"
     | "extensions"
+    | "handheld"
     | "video"
     | "buttons"
     | "labels"
@@ -455,7 +469,7 @@ function sega(
 ): SystemInfo {
   return {
     ...info,
-    // NTSC: 53 693 175 Hz / (3420 × 262) ≈ 59.92 fps (both consoles).
+    // NTSC: 53 693 175 Hz / (3420 × 262) ≈ 59.92 fps (the three consoles).
     frameRate: 53693175 / (3420 * 262),
     cores: [
       {

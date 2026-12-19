@@ -1,4 +1,4 @@
-// Builds cores/genesis-plus-gx (Master System and Mega Drive) to standalone
+// Builds cores/genesis-plus-gx (Master System, Game Gear and Mega Drive) to standalone
 // WebAssembly and records what was built. Run in CI only, on explicit request
 // (.github/workflows/core-genesis-plus-gx.yml). Needs emcc from
 // cores/genesis-plus-gx/toolchain.json. cores/genesis-plus-gx/sources.txt is
@@ -307,9 +307,9 @@ const manifest = {
   engine: "WebAssembly (standalone)",
   upstream: { name: "Genesis Plus GX", ...pins.genesisPlusGx },
   toolchain: { emcc, emsdk: `${pins.emsdk.version} (${pins.emsdk.commit})` },
-  platforms: ["Master System", "Mega Drive"],
+  platforms: ["Master System", "Game Gear", "Mega Drive"],
   biosRequired: false,
-  bios: "None: cartridges boot directly (TMSS and Master System BIOS are optional and never loaded); Mega-CD, Game Gear and SG-1000 are refused by Cartivo",
+  bios: "None: cartridges boot directly (TMSS and Master System BIOS are optional and never loaded); Mega-CD and SG-1000 are refused by Cartivo",
   sources: sources.length,
   patchedFiles: [],
   exports,

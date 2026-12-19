@@ -9,7 +9,16 @@
  *   background, blue (even) or green (odd), so a reopened game shows it;
  * - holding button 1 paints the sprite yellow.
  */
-export function smsControlDemo(): Uint8Array {
+export const smsControlDemo = (): Uint8Array => controlDemo(false);
+
+/** The same program as a Game Gear cartridge, whose palette has 12 bits and
+ * whose Start button is on the console (port $00). Oracle: as above, but
+ * button 1 paints the sprite orange, a colour the Master System cannot draw,
+ * and holding Start paints it cyan.
+ */
+export const ggControlDemo = (): Uint8Array => controlDemo(true);
+
+function controlDemo(gameGear: boolean): Uint8Array {
   const rom = new Uint8Array(0x10000);
   const code: number[] = [];
   const base = 0x80;
@@ -45,6 +54,54 @@ export function smsControlDemo(): Uint8Array {
     ld(PAD);
     emit(0xcb, 0x47 | (bit << 3)); // BIT bit,A
     emit(0x28, 4, 0x21, address & 255, address >> 8, op); // JR Z,+4; LD HL,nn; INC/DEC (HL)
+  };
+
+  const smsColours = () => {
+    // Background (CRAM 0: colour of tile 0): counter parity.
+    vdpAddress(0xc000);
+    emit(0x3a, 0x00, 0x80, 0xe6, 0x01); // LD A,($8000); AND 1
+    emit(0x3e, 0x30); // LD A,blue (flags kept)
+    jr(0x28, "even");
+    emit(0x3e, 0x0c); // green
+    label("even");
+    emit(0xd3, 0xbe);
+    // Sprite colour (CRAM 17): yellow while button 1 is held, else white.
+    vdpAddress(0xc011);
+    ld(PAD);
+    emit(0xe6, 0x10, 0x3e, 0x3f); // AND $10; LD A,white
+    jr(0x28, "white");
+    emit(0x3e, 0x0f); // yellow
+    label("white");
+    emit(0xd3, 0xbe);
+  };
+  /** Game Gear colours take two bytes: GGGGRRRR, 0000BBBB. */
+  const ggColours = () => {
+    const colour = (gr: number, b: number) => {
+      out(0xbe, gr);
+      out(0xbe, b);
+    };
+    vdpAddress(0xc000);
+    emit(0x3a, 0x00, 0x80, 0xe6, 0x01); // LD A,($8000); AND 1
+    jr(0x28, "even");
+    colour(0xf0, 0x00); // green
+    jr(0x18, "sprite");
+    label("even");
+    colour(0x00, 0x0f); // blue
+    label("sprite");
+    vdpAddress(0xc022); // CRAM 17
+    ld(PAD);
+    emit(0xe6, 0x10); // AND $10: button 1
+    jr(0x20, "orange");
+    emit(0xdb, 0x00, 0xe6, 0x80); // IN A,($00); AND $80: Start, active low
+    jr(0x28, "cyan");
+    colour(0xff, 0x0f); // white
+    jr(0x18, "painted");
+    label("orange");
+    colour(0x8f, 0x00);
+    jr(0x18, "painted");
+    label("cyan");
+    colour(0xf0, 0x0f);
+    label("painted");
   };
 
   label("start");
@@ -112,22 +169,8 @@ export function smsControlDemo(): Uint8Array {
   emit(0x78);
   st(PREV);
 
-  // Background (CRAM 0: colour of tile 0): counter parity.
-  vdpAddress(0xc000);
-  emit(0x3a, 0x00, 0x80, 0xe6, 0x01); // LD A,($8000); AND 1
-  emit(0x3e, 0x30); // LD A,blue (flags kept)
-  jr(0x28, "even");
-  emit(0x3e, 0x0c); // green
-  label("even");
-  emit(0xd3, 0xbe);
-  // Sprite colour (CRAM 17): yellow while button 1 is held, else white.
-  vdpAddress(0xc011);
-  ld(PAD);
-  emit(0xe6, 0x10, 0x3e, 0x3f); // AND $10; LD A,white
-  jr(0x28, "white");
-  emit(0x3e, 0x0f); // yellow
-  label("white");
-  emit(0xd3, 0xbe);
+  if (gameGear) ggColours();
+  else smsColours();
   // Sprite 0 at (x, y), tile 1; $D0 ends the list.
   vdpAddress(0x7f00);
   ld(Y);
@@ -154,10 +197,13 @@ export function smsControlDemo(): Uint8Array {
   rom.set([0xed, 0x45], 0x66); // RETN: the Pause button's NMI
   rom.set(code, base);
   // Header at $7FF0: "TMR SEGA", checksum of the first 32 KiB, product,
-  // Export SMS, 64 KiB.
+  // Export SMS or international Game Gear, 64 KiB.
   rom.set(new TextEncoder().encode("TMR SEGA"), 0x7ff0);
   let sum = 0;
   for (let i = 0; i < 0x7ff0; i++) sum = (sum + rom[i]) & 0xffff;
-  rom.set([sum & 255, sum >> 8, 0x26, 0x20, 0x00, 0x4e], 0x7ffa);
+  rom.set(
+    [sum & 255, sum >> 8, 0x26, 0x20, 0x00, gameGear ? 0x7e : 0x4e],
+    0x7ffa,
+  );
   return rom;
 }

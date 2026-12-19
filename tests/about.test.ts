@@ -16,7 +16,11 @@ test("Acerca de lists each core once, with the consoles it runs", () => {
   const labels = credits.map((c) => c.label);
   assert.equal(new Set(labels).size, labels.length);
   const sega = credits.find((c) => c.label.startsWith("Genesis Plus GX"));
-  assert.deepEqual(sega?.consoles, ["Master System", "Mega Drive"]);
+  assert.deepEqual(sega?.consoles, [
+    "Master System",
+    "Game Gear",
+    "Mega Drive",
+  ]);
   const gameBoy = credits.find((c) => c.label.startsWith("SameBoy"));
   assert.deepEqual(gameBoy?.consoles, ["Game Boy", "Game Boy Color"]);
   // Every available console appears under at least one core.
