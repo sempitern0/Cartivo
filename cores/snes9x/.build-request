@@ -1,2 +1,2 @@
 Bump this file only to build Snes9x once in CI (core-snes9x.yml).
-Reason: overscan "auto" para mostrar las 239 líneas que pide el juego (resolución nativa).
+Reason: Super FX a su velocidad ("snes9x_overclock_superfx"); sin ella sus juegos se quedan en negro.
