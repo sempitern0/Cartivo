@@ -13,10 +13,11 @@
   },
   "platforms": [
     "Master System",
+    "Game Gear",
     "Mega Drive"
   ],
   "biosRequired": false,
-  "bios": "None: cartridges boot directly (TMSS and Master System BIOS are optional and never loaded); Mega-CD, Game Gear and SG-1000 are refused by Cartivo",
+  "bios": "None: cartridges boot directly (TMSS and Master System BIOS are optional and never loaded); Mega-CD and SG-1000 are refused by Cartivo",
   "sources": 82,
   "patchedFiles": [],
   "exports": [
@@ -43,7 +44,7 @@
   "files": [
     {
       "path": "dist/genesis-plus-gx.wasm",
-      "sha256": "d0cfe0341834765f8123e93d8893e998ad735f2922d5f42407b4f8247aec7757"
+      "sha256": "323b88798d16b7af65f3c05a5dbcc20df18968b32de0318e19e4ebd7737e8884"
     }
   ]
 }
