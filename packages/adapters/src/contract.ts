@@ -5,6 +5,7 @@ import type { CoreTiming } from "../../media/src/frame-metrics.ts";
 import type { PictureOptions } from "../../media/src/display-preferences.ts";
 import type { InputState } from "../../input/src/nes-input.ts";
 import type { Analog } from "../../input/src/analog.ts";
+import type { TouchPoint } from "../../input/src/stylus.ts";
 import type { DiscImage } from "./disc.ts";
 
 export type Frame = {
@@ -40,6 +41,11 @@ export interface EmulatorCore {
    * the others leave it out. Called right after input() each batch.
    */
   analog?(sticks: Analog): void;
+  /**
+   * The stylus on the touch screen (DS), or undefined when lifted; the
+   * others leave it out. Called right after input() each batch.
+   */
+  touch?(point?: TouchPoint): void;
   /** Emulates 1–3 frames. */
   advance(count: number): Frame;
   /**

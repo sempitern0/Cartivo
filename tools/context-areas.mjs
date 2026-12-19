@@ -74,8 +74,8 @@ export const areas = [
       "packages/adapters/src/{n64,ps2,ps2-disc,surface}.ts",
       "cores/play/src/cartivo.cpp",
       "experiments/n64/README.md",
-      "tests/{core-conformance,wasm-host,n64,ps2,ps2-disc}.test.ts",
-      "tests/e2e/{nes,gb,gba,snes,sega,pal,ps1,n64,ps2}.spec.ts",
+      "tests/{core-conformance,wasm-host,n64,nds,ps2,ps2-disc}.test.ts",
+      "tests/e2e/{nes,gb,gba,nds,snes,sega,pal,ps1,n64,ps2}.spec.ts",
     ],
   },
   {
@@ -100,10 +100,10 @@ export const areas = [
     start: [
       "packages/media/src/",
       "apps/web/src/{PauseOptions,DisplayOptions,DisplayPreview,GameStage,PerformanceDetails}.svelte",
-      "apps/web/src/{audio.worklet,sound.svelte,gpu,performance-report}.ts",
+      "apps/web/src/{audio.worklet,dual-screen.svelte,sound.svelte,gpu,performance-report}.ts",
     ],
     context: [
-      "tests/{display-scaler,display-preferences,frame-pacer,frame-metrics,performance-report,sound-preferences}.test.ts",
+      "tests/{display-scaler,display-preferences,dual-screen,frame-pacer,frame-metrics,performance-report,sound-preferences}.test.ts",
       "tests/e2e/nes.spec.ts",
       "docs/DESIGN.md",
     ],

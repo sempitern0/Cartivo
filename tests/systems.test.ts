@@ -66,6 +66,7 @@ test("files are routed by extension", () => {
   assert.equal(systemFor("Juego.GB"), "gb");
   assert.equal(systemFor("juego.gbc"), "gbc");
   assert.equal(systemFor("juego.GBA"), "gba");
+  assert.equal(systemFor("Juego.NDS"), "nds");
   assert.equal(systemFor("juego.sfc"), "snes");
   assert.equal(systemFor("Juego.SMC"), "snes");
   assert.equal(systemFor("juego.sms"), "sms");
@@ -116,7 +117,7 @@ test("a disc's .cue is booted with its tracks, whatever the order", () => {
 test("pickers accept every available format and cores have short names", () => {
   assert.equal(
     acceptFor(availableSystems()),
-    ".nes,.gb,.gbc,.gba,.sfc,.smc,.sms,.md,.gen,.bin,.m3u,.cue,.chd,.iso,.exe,.z64,.n64,.v64,.cso,.isz,.elf",
+    ".nes,.gb,.gbc,.gba,.nds,.sfc,.smc,.sms,.md,.gen,.bin,.m3u,.cue,.chd,.iso,.exe,.z64,.n64,.v64,.cso,.isz,.elf",
   );
   assert.equal(coreLabel("md", "genesis-plus-gx"), "Genesis Plus GX");
   assert.equal(coreLabel("snes", "snes9x"), "Snes9x");
@@ -186,8 +187,7 @@ test("each system declares the buttons of its controller", () => {
   assert.deepEqual(controlButtons(["l", "a", "r"]), ["l", "a", "r"]);
   const guide = buttonGuide((a) => a.toUpperCase());
   assert.deepEqual(guide.minority, [
-    "X e Y solo los usan SNES, Mega Drive, PlayStation, N64 y PS2.",
-    "L2 y R2 solo los usan PlayStation, N64 y PS2.",
+    "L2 y R2 solo los usan Nintendo DS, PlayStation, N64 y PS2.",
   ]);
   const where = (name: string) =>
     guide.consoles
@@ -196,9 +196,10 @@ test("each system declares the buttons of its controller", () => {
       .join(" ");
   assert.deepEqual(
     guide.consoles.map((c) => c.name),
-    ["Master System", "Mega Drive", "PlayStation", "N64", "PS2"],
+    ["Nintendo DS", "Master System", "Mega Drive", "PlayStation", "N64", "PS2"],
   );
   assert.equal(where("PS2"), where("PlayStation"));
+  assert.equal(where("Nintendo DS"), "Cambiar pantallas=L2 Tocar=R2");
   assert.equal(where("Master System"), "1=B 2=A Pause=START");
   assert.equal(where("Mega Drive"), "A=Y B=B C=A X=L Y=X Z=R Mode=SELECT");
   assert.equal(

@@ -19,6 +19,7 @@
     renderChoices,
     type RenderChoice,
   } from "../../../packages/runtime/src/render-scale.ts";
+  import type { ScreenLayout } from "../../../packages/media/src/dual-screen.ts";
   import DisplayPreview from "./DisplayPreview.svelte";
   import Switch from "./Switch.svelte";
   let {
@@ -30,6 +31,7 @@
     resolution,
     autoScale = 1,
     picture,
+    screens,
     onchange,
   }: {
     video: VideoDescriptor;
@@ -44,6 +46,8 @@
     autoScale?: number;
     /** Only for a core whose picture can change (PS1): its options. */
     picture?: PictureOptions;
+    /** Only for a console with two screens: how they are laid out. */
+    screens?: ScreenLayout;
     onchange: (patch: Partial<DisplayPreferences>) => void;
   } = $props();
   // A TV console's pixels (8:7) name its look better than its picture's
@@ -67,6 +71,11 @@
     { value: "corrected", label: `${ratio} original`, hint: "Como se veía en su pantalla" },
     { value: "native", label: "Píxeles cuadrados", hint: `Imagen original de ${video.sourceWidth} × ${video.sourceHeight}` },
   ]);
+  const screenOptions: { value: ScreenLayout; label: string; hint: string }[] = [
+    { value: "stacked", label: "Una sobre otra", hint: "Como en la consola" },
+    { value: "side", label: "Lado a lado", hint: "Más grandes en una pantalla ancha" },
+    { value: "large", label: "Una grande", hint: "La otra al lado; se pueden cambiar" },
+  ];
   const size = (scale: number) =>
     `${video.sourceWidth * scale} × ${video.sourceHeight * scale}`;
   const resolutionLabel = (choice: RenderChoice) =>
@@ -78,6 +87,31 @@
 </script>
 
   <DisplayPreview {video} {scaleMode} {aspectMode} {smooth} />
+  {#if screens !== undefined}<fieldset>
+    <legend>Disposición de las pantallas</legend>
+    <div class="options">
+      {#each screenOptions as option}<label
+          class="choice-card option"
+          class:checked={screens === option.value}
+        >
+          <input
+            type="radio"
+            name={`${name}-screens`}
+            value={option.value}
+            checked={screens === option.value}
+            onchange={() => onchange({ screens: option.value })}
+          />
+          <svg class="diagram" viewBox="0 0 80 50" aria-hidden="true">
+            <rect class="screen" x="1" y="1" width="78" height="48" rx="5" />
+            {#if option.value === "stacked"}<rect class="image" x="26" y="4" width="28" height="20" rx="1.5" /><rect class="image" x="26" y="26" width="28" height="20" rx="1.5" />
+            {:else if option.value === "side"}<rect class="image" x="6" y="12" width="33" height="25" rx="1.5" /><rect class="image" x="41" y="12" width="33" height="25" rx="1.5" />
+            {:else}<rect class="image" x="5" y="7" width="46" height="35" rx="1.5" /><rect class="image" x="53" y="25" width="22" height="17" rx="1.5" />{/if}
+          </svg>
+          <span class="name">{option.label}</span>
+          <span class="hint">{option.hint}</span>
+        </label>{/each}
+    </div>
+  </fieldset>{/if}
   <fieldset>
     <legend>Escalado</legend>
     <div class="options" class:two={scaleOptions.length === 2}>

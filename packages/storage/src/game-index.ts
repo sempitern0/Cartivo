@@ -134,6 +134,7 @@ export const THUMB_REPOS: Record<string, string> = {
   gb: "Nintendo_-_Game_Boy",
   gbc: "Nintendo_-_Game_Boy_Color",
   gba: "Nintendo_-_Game_Boy_Advance",
+  nds: "Nintendo_-_Nintendo_DS",
   sms: "Sega_-_Master_System_-_Mark_III",
   md: "Sega_-_Mega_Drive_-_Genesis",
   n64: "Nintendo_-_Nintendo_64",

@@ -562,3 +562,11 @@
 - Los juegos de PS2 en CD volcados como `.cue` con sus `.bin` (MODE1 o MODE2) se abren, sin cambiar el núcleo (ADR-022 §3 bis).
 - Una `.iso` o un `.cue` que puede ser de PlayStation o de PS2 ya no pregunta la consola: se lee de su `SYSTEM.CNF`. Solo se pregunta si el disco no lo dice.
 - El flujo de abrir archivos sale de `App.svelte` a `open-files.ts`, con pruebas.
+
+### Nintendo DS (melonDS)
+
+- Nueva consola, experimental: cartuchos `.nds` descifrados de hasta 256 MB, sin BIOS ni firmware de Nintendo, con batería, Partidas y reconocimiento No-Intro (ADR-028).
+- Dos pantallas en tres disposiciones (una sobre otra, lado a lado o una grande que se intercambia) y pantalla táctil con ratón, dedo o mando (stick derecho y R2).
+- Las copias cifradas, los exclusivos de DSi y los archivos incompletos se rechazan explicando el motivo.
+- La cámara lenta de DS y PS2 ya no se queda activada en navegadores que repintan a menos de 60 Hz si el equipo va sobrado.
+- Del reproductor salen `GameOverlay.svelte` y `game-notices.svelte.ts`, sin cambios a la vista.

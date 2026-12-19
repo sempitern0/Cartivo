@@ -52,3 +52,23 @@ test("slow motion never pauses and runs one frame per step while behind", () => 
   pacer.start(0);
   assert.equal(frames(pacer.step(50)), 3);
 });
+
+test("slow motion is for a slow device, not for a slow screen", () => {
+  // A display at 30 Hz (a browser saving energy) and one stall at the start:
+  // a core that is quick keeps its speed, one that is slow does not.
+  const run = (costMs: number) => {
+    const pacer = new FramePacer(60, undefined, undefined, true);
+    pacer.start(0);
+    let now = 500;
+    let frames = 0;
+    for (let i = 0; i < 300; i++) {
+      const step = pacer.step((now += 1000 / 30));
+      assert.ok("frames" in step);
+      if (step.frames) pacer.worked(costMs * step.frames, step.frames);
+      frames += step.frames;
+    }
+    return frames / 10;
+  };
+  assert.ok(run(4) > 58, `${run(4)}`);
+  assert.ok(run(30) < 35, `${run(30)}`);
+});

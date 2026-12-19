@@ -39,6 +39,10 @@
     rememberGames,
     writeRemember,
   } from "../../../packages/storage/src/library.ts";
+  import {
+    planScreens,
+    planVideo,
+  } from "../../../packages/media/src/dual-screen.ts";
   import { DisplaySettings } from "./display.svelte.ts";
   import {
     availableSystems,
@@ -84,6 +88,14 @@
   const consoles = availableSystems();
   let screenSystem = $state<SystemInfo>(consoles[0]);
   const display = $derived(new DisplaySettings(screenSystem));
+  const screenVideo = $derived(
+    screenSystem.dualScreen
+      ? planVideo(
+          screenSystem.video,
+          planScreens(screenSystem.video, display.screens),
+        )
+      : screenSystem.video,
+  );
 
   // Sonido: the device's level for every game.
   const saved = readSound();
@@ -191,12 +203,13 @@
     </select></label
   >
   <DisplayOptions
-    video={screenSystem.video}
+    video={screenVideo}
     scaleMode={display.scale}
     aspectMode={display.aspect}
     smooth={display.smooth}
     resolution={screenSystem.surface ? display.resolution : undefined}
     picture={screenSystem.picture ? pictureOptions(display) : undefined}
+    screens={screenSystem.dualScreen ? display.screens : undefined}
     autoScale={autoRenderScale(
       screenLines(),
       screenSystem.video.sourceHeight,
@@ -217,6 +230,7 @@
         display.aspect === defaultDisplay.aspect &&
         display.smooth === defaultDisplay.smooth &&
         display.resolution === defaultDisplay.resolution &&
+        display.screens === defaultDisplay.screens &&
         display.dithering === defaultDisplay.dithering &&
         display.internalScale === defaultDisplay.internalScale}
       >Restablecer</button

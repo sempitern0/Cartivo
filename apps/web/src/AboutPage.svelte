@@ -11,6 +11,7 @@
     coreCredits,
     type License,
   } from "./about.ts";
+  import ConsoleIcon from "./ConsoleIcon.svelte";
   import { consoleLogo } from "./console-art.ts";
 
   /** Public files live under the app's base (the root or a sub-path). */
@@ -37,12 +38,12 @@
     <h2 id="about-consoles">Consolas compatibles</h2>
     <ul class="consoles" aria-label="Consolas compatibles">
       {#each consoles as system (system.id)}<li>
-          <img
-            class="logo"
-            src={consoleLogo(system.id)}
-            alt=""
-            draggable="false"
-          />
+          {#if consoleLogo(system.id)}<img
+              class="logo"
+              src={consoleLogo(system.id)}
+              alt=""
+              draggable="false"
+            />{:else}<ConsoleIcon system={system.id} />{/if}
           <span class="name"
             >{system.longName}{#if system.experimental}<span class="badge"
                 >En pruebas</span

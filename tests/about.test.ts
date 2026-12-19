@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   appCredits,
   consoleNotes,
@@ -24,21 +24,24 @@ test("Acerca de lists each core once, with the consoles it runs", () => {
   for (const system of availableSystems()) assert.ok(named.has(system.name));
 });
 
-test("Acerca de explains every console in plain words, with its logo", () => {
+const badges = readFileSync(
+  new URL("../apps/web/src/ConsoleIcon.svelte", import.meta.url),
+  "utf8",
+);
+
+test("Acerca de explains every console in plain words, with its logo or badge", () => {
   for (const system of availableSystems()) {
     const note = consoleNotes[system.id];
     assert.ok(note, system.id);
     // Plain words: no file extensions or chip names.
     assert.doesNotMatch(note, /\.\w{2,4}\b|MBC|mapper|ROM|HLE/i, system.id);
-    assert.ok(
-      existsSync(
-        new URL(
-          `../apps/web/src/assets/consoles/${system.id}.webp`,
-          import.meta.url,
-        ),
-      ),
-      system.id,
+    // The holder's logo or, until there is one, the badge drawn for it.
+    const logo = new URL(
+      `../apps/web/src/assets/consoles/${system.id}.webp`,
+      import.meta.url,
     );
+    const drawn = new RegExp(`^    ${system.id}: `, "m").test(badges);
+    assert.ok(existsSync(logo) || drawn, system.id);
   }
 });
 

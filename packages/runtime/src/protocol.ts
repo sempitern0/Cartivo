@@ -7,6 +7,7 @@ import { isAnalog, type Analog } from "../../input/src/analog.ts";
 
 /** Buttons added after protocol v1 shipped (GBA L/R, SNES X/Y, PS1 L2/R2). */
 const optional: readonly Action[] = ["l", "r", "x", "y", "l2", "r2"];
+import { isTouchPoint, type TouchPoint } from "../../input/src/stylus.ts";
 import { MAX_RENDER_SCALE } from "./render-scale.ts";
 import { system as findSystem } from "./systems.ts";
 import { isProfileId } from "../../storage/src/profiles.ts";
@@ -53,6 +54,8 @@ export type EmuRequest = {
   input?: InputState;
   /** `advance`: player 1's sticks; omitted means centred (older clients). */
   analog?: Analog;
+  /** `advance`: the stylus on the touch screen (DS); omitted means lifted. */
+  touch?: TouchPoint;
   backup?: unknown;
   /** System for `load` (systems.ts id); omitted means NES (protocol v1). */
   system?: string;
@@ -195,6 +198,11 @@ export function parseRequest(value: unknown): EmuRequest {
     throw Error("Disco inválido");
   if (r.analog !== undefined && !isAnalog(r.analog))
     throw Error("Sticks inválidos");
+  if (
+    r.touch !== undefined &&
+    !(r.command === "advance" && isTouchPoint(r.touch))
+  )
+    throw Error("Toque inválido");
   // Protocol v1 clients from before L/R send eight buttons: L/R are released.
   if (r.input) for (const a of optional) r.input[a] ??= false;
   return r;

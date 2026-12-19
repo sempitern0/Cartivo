@@ -27,6 +27,7 @@ test("display preferences round-trip per system", () => {
     aspect: "native",
     smooth: true,
     resolution: 2,
+    screens: "side",
     dithering: true,
     internalScale: 1,
   } as const;

@@ -16,9 +16,9 @@ export const backupFormat = (system: string) =>
 /**
  * PS2's battery RAM is its 8 MiB memory card (cores/play/src/card.h): a copy
  * carries it as base64 without the zeros that pad it, instead of a byte
- * array of millions of numbers.
+ * array of millions of numbers. DS cartridges keep up to 8 MiB too.
  */
-const packed = (system: string) => system === "ps2";
+const packed = (system: string) => system === "ps2" || system === "nds";
 
 function toBase64(bytes: Uint8Array): string {
   let text = "";
@@ -27,7 +27,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-/** The bytes part of an exported copy: `{ bytes }` or, for PS2, `{ data }`. */
+/** The bytes part of an exported copy: `{ bytes }` or, for PS2 and DS, `{ data }`. */
 export function backupBody(
   system: string,
   bytes: Uint8Array,

@@ -128,6 +128,10 @@
       {/each}
     </tbody>
   </table>
+  {#if system.dualScreen}<p class="device">
+      Toca la pantalla inferior con el ratón o el dedo. Con el mando, mueve el
+      cursor con el stick derecho y pulsa «{system.labels?.r2}».
+    </p>{/if}
 
   <footer>
     <a class="button" href="#controles">Cambiar controles</a>

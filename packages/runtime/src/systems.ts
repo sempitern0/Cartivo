@@ -7,6 +7,7 @@ import {
   GB_VIDEO,
   MD_VIDEO,
   N64_VIDEO,
+  NDS_VIDEO,
   NES_VIDEO,
   PS1_VIDEO,
   PS2_VIDEO,
@@ -76,6 +77,12 @@ export type SystemInfo = {
    * slow motion, with the speed on screen, instead of pausing (ADR-022).
    */
   slowMotion?: true;
+  /**
+   * Two screens in one picture, the bottom one touched with a stylus
+   * (EmulatorCore.touch): the page lays them out (dual-screen.ts), and a
+   * pad's R2 and L2, free on the console, press the stylus and swap them.
+   */
+  dualScreen?: true;
   /** Shown as experimental: playable, with the limits its sheet lists. */
   experimental?: true;
   video: VideoDescriptor;
@@ -203,6 +210,47 @@ export const systems: readonly SystemInfo[] = [
     defaultCore: "mgba",
     formatNote:
       "cartuchos de Game Boy Advance con guardado SRAM, Flash o EEPROM, con la BIOS integrada de mGBA",
+    demo: true,
+    available: true,
+  },
+  {
+    id: "nds",
+    name: "Nintendo DS",
+    longName: "Nintendo DS",
+    extensions: [".nds"],
+    handheld: true,
+    dualScreen: true,
+    slowMotion: true,
+    experimental: true,
+    video: NDS_VIDEO,
+    // 33 513 982 Hz clock; 355 dots of 6 cycles, 263 lines ≈ 59.83 fps.
+    frameRate: 33513982 / (355 * 6 * 263),
+    buttons: ["a", "b", "x", "y", "start", "select", "l", "r", "l2", "r2"],
+    labels: { l2: "Cambiar pantallas", r2: "Tocar" },
+    cores: [
+      {
+        id: "melonds",
+        label: "melonDS · WebAssembly",
+        version: "1.1",
+        licenses: [
+          {
+            name: "GPL-3.0 (melonDS)",
+            href: "licenses/melonds-GPL-3.0.txt",
+          },
+          {
+            name: "Avisos de las bibliotecas incluidas (FreeBIOS, Teakra, FatFs, xxHash, tiny-AES-c)",
+            href: "licenses/melonds-NOTICES.txt",
+          },
+          {
+            name: "Licencia blip_buf",
+            href: "licenses/blip_buf-LGPL-2.1.txt",
+          },
+        ],
+      },
+    ],
+    defaultCore: "melonds",
+    formatNote:
+      "cartuchos de Nintendo DS descifrados (.nds) de hasta 256 MB, sin BIOS ni firmware; los exclusivos de DSi, no",
     demo: true,
     available: true,
   },

@@ -55,3 +55,13 @@ test("malformed copies are refused", () => {
   ])
     assert.equal(backupBytes("ps2", body, 8), undefined, JSON.stringify(body));
 });
+
+test("a DS cartridge's copy can be imported again, whatever its size", () => {
+  // 0xFF, an erased chip, is the longest byte in the plain format.
+  for (const size of [512 << 10, 8 << 20]) {
+    const save = new Uint8Array(size).fill(255);
+    const file = JSON.stringify(backupBody("nds", save));
+    assert.ok(file.length < maxBackupFile("nds"), `${size}`);
+    assert.deepEqual(backupBytes("nds", JSON.parse(file), size), save);
+  }
+});

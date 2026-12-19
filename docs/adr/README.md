@@ -31,3 +31,4 @@ La existencia de un ADR no acredita implementación ni elimina un bloqueo de lic
 | [025](025-reconocimiento-y-caratulas.md) | Reconocimiento local de juegos (No-Intro/Redump) y carátulas de libretro-thumbnails solo con conexión | Aceptado |
 | [026](026-mejoras-por-defecto.md) | Mejoras de experiencia activadas por defecto (desactivables); lo que cambia el juego, opcional | Aceptado |
 | [027](027-css-navegadores-y-tokens.md) | CSS: navegadores objetivo, prefijos automáticos con Lightning CSS y tokens de diseño | Aceptado |
+| [028](028-nds-melonds.md) | Nintendo DS con melonDS: dos pantallas en tres disposiciones y lápiz táctil | Aceptado (experimental) |

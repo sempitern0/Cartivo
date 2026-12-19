@@ -80,7 +80,6 @@ export const GB_VIDEO: VideoDescriptor = {
   dynamicResolution: false,
 };
 
-/** Game Boy Advance: square pixels, 3:2. */
 /** Master System: 256×192 (224 or 240 lines in extended modes), at 4:3. */
 export const SMS_VIDEO: VideoDescriptor = {
   sourceWidth: 256,
@@ -143,10 +142,21 @@ export const PS2_VIDEO: VideoDescriptor = {
   dynamicResolution: false,
 };
 
+/** Game Boy Advance: square pixels, 3:2. */
 export const GBA_VIDEO: VideoDescriptor = {
   sourceWidth: 240,
   sourceHeight: 160,
   displayAspect: 3 / 2,
+  pixelArt: true,
+  dynamicResolution: false,
+};
+
+/** Nintendo DS: two screens of 256 × 192 square pixels, the top one over
+ * the bottom one; the page lays them out (dual-screen.ts). */
+export const NDS_VIDEO: VideoDescriptor = {
+  sourceWidth: 256,
+  sourceHeight: 384,
+  displayAspect: 2 / 3,
   pixelArt: true,
   dynamicResolution: false,
 };

@@ -33,7 +33,7 @@ Checklist para integrar un sistema nuevo. Los núcleos en C/C++ reutilizan la pl
   - `id`, `name`, `longName` y `extensions`.
   - `video` con resolución y aspecto: GB/GBC 160×144 (10:9) y GBA 240×160 (3:2); no forzar 4:3.
   - `cores` con versión y licencias, `defaultCore`, `formatNote`, `demo` y `available`.
-  - Opcionales: `analogStick` si el stick es el mando principal (no se repite en la cruceta) y `experimental` (la tarjeta lo indica).
+  - Opcionales: `analogStick` si el stick es el mando principal (no se repite en la cruceta), `experimental` (la tarjeta lo indica) y `dualScreen` si tiene dos pantallas y la inferior es táctil (ADR-028).
 - Añadir las extensiones a `file_handlers` en `apps/web/public/manifest.webmanifest`.
 - La tarjeta de inicio, el selector de archivos, el reproductor, Gráficos, Partidas y la selección de núcleo salen del registro sin más cambios.
 - **Botones:** declarar en `systems.ts` los `buttons` del mando original (acciones de `packages/input/src/nes-input.ts` además de la cruceta). Controles muestra solo los botones que usa alguna consola disponible y genera las notas («L y R solo los usa Game Boy Advance»). Hoy hay catorce acciones (cruceta, A, B, X, Y, L, R, L2, R2, Start y Select); un mando con otros nombres reutiliza las posiciones (Mega Drive: A/B/C sobre Y/B/A) con etiquetas propias. Si el sistema necesita una acción que de verdad no existe, se añade en `packages/input` con migración de perfiles como L/R (lista `later`) y como opcional en el protocolo v1.

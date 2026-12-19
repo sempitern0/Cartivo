@@ -1,5 +1,5 @@
 // Shared host for Cartivo's standalone Emscripten cores (SameBoy, mGBA,
-// Snes9x, Genesis Plus GX, PCSX-ReARMed).
+// Snes9x, Genesis Plus GX, PCSX-ReARMed, melonDS).
 // Each core is a single .wasm built by CI with the same cartivo_* bridge
 // (cores/<id>/src/cartivo.c); this file loads it, supplies its system
 // imports and implements EmulatorCore on top of that bridge.
@@ -129,12 +129,16 @@ const ENOSYS = 52;
  */
 const allowed: Record<string, readonly string[]> = {
   // __syscall_ftruncate64: Snes9x's unused file streams (no files exist);
-  // __syscall_getdents64: libretro-common's unused directory listing.
+  // __syscall_getdents64: libretro-common's unused directory listing;
+  // fchmodat2, unlinkat and rmdir: melonDS's unused SD card folders.
   // cartivo_vfs_*: a disc's files, read on demand (disc.ts).
   env: [
     "emscripten_notify_memory_growth",
     "__syscall_ftruncate64",
     "__syscall_getdents64",
+    "__syscall_fchmodat2",
+    "__syscall_unlinkat",
+    "__syscall_rmdir",
     "cartivo_vfs_open",
     "cartivo_vfs_size",
     "cartivo_vfs_read",
@@ -217,6 +221,9 @@ function hostImports(
     // Emscripten syscalls return a negative errno.
     __syscall_ftruncate64: () => -ENOSYS,
     __syscall_getdents64: () => -ENOSYS,
+    __syscall_fchmodat2: () => -ENOSYS,
+    __syscall_unlinkat: () => -ENOSYS,
+    __syscall_rmdir: () => -ENOSYS,
     ...(disc && vfsImports(disc, memory)),
     environ_sizes_get: empty,
     environ_get: () => 0,

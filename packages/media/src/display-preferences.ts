@@ -1,4 +1,5 @@
 import type { AspectMode, ScaleMode } from "./display-scaler.ts";
+import { screenLayouts, type ScreenLayout } from "./dual-screen.ts";
 import {
   MAX_RENDER_SCALE,
   renderChoices,
@@ -16,6 +17,8 @@ export type DisplayPreferences = {
   smooth: boolean;
   /** Rendering resolution of a console drawn by the GPU (ADR-023). */
   resolution: RenderChoice;
+  /** How a console with two screens (DS) shows them. */
+  screens: ScreenLayout;
 } & PictureOptions;
 
 /**
@@ -50,6 +53,7 @@ export const defaultDisplay: DisplayPreferences = {
   aspect: "corrected",
   smooth: false,
   resolution: "auto",
+  screens: "stacked",
   dithering: true,
   internalScale: 1,
 };
@@ -72,6 +76,8 @@ export function parseDisplay(value: unknown): DisplayPreferences | undefined {
   // Added later: preferences saved before it mean «auto».
   const resolution = v.resolution ?? "auto";
   if (!renderChoices.includes(resolution as RenderChoice)) return;
+  const screens = v.screens ?? defaultDisplay.screens;
+  if (!screenLayouts.includes(screens as ScreenLayout)) return;
   // Added later too: the original picture.
   const picture = {
     dithering: v.dithering ?? defaultDisplay.dithering,
@@ -84,6 +90,7 @@ export function parseDisplay(value: unknown): DisplayPreferences | undefined {
     aspect: v.aspect as AspectMode,
     smooth: v.smooth,
     resolution: resolution as RenderChoice,
+    screens: screens as ScreenLayout,
   };
 }
 

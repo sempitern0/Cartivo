@@ -5,14 +5,15 @@
   import SavePanel from "./SavePanel.svelte";
   import ResumeOffer from "./ResumeOffer.svelte";
   import PerformanceDetails from "./PerformanceDetails.svelte";
+  import GameOverlay from "./GameOverlay.svelte";
+  import { GameNotices } from "./game-notices.svelte.ts";
+  import { DualScreen } from "./dual-screen.svelte.ts";
   import GamePause from "./GamePause.svelte";
   import { whenTooSlow } from "../../../packages/runtime/src/slowness.ts";
   import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
-  import { icons } from "./icons.ts";
   import { playUiCue, setGameRunning } from "./ui-sound.ts";
-  import { ui } from "./input-mode.svelte.ts";
   import BackupPanel from "./BackupPanel.svelte";
   import AboutCore from "./AboutCore.svelte";
   import { DisplaySettings } from "./display.svelte.ts";
@@ -110,26 +111,10 @@
   /** What the pause shows beside its menu (ADR-024). */
   let pauseView = $state<"menu" | "saves" | "options" | "controls">("menu");
   let resumeOffer = $state.raw<StateMeta>();
-  let toast = $state("");
   let hasPlayed = false;
   let exitSaveFailed = $state(false);
-  let toastTimer = 0;
-  /**
-   * A performance notice (ADR-026): not an error, no error sound, the game
-   * goes on; it stays long enough to read.
-   */
-  let advice = $state("");
-  let adviceTimer = 0;
-  function advise(message: string) {
-    advice = message;
-    clearTimeout(adviceTimer);
-    adviceTimer = window.setTimeout(() => (advice = ""), 9000);
-  }
-  function notify(message: string) {
-    toast = message;
-    clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => (toast = ""), 2600);
-  }
+  const notices = new GameNotices();
+  const { notify } = notices;
   /** Why the last saveSlot failed, for the callers that report it themselves. */
   let saveFailure = "";
   async function saveSlot(slot: StateSlot, quiet = false) {
@@ -225,17 +210,6 @@
   let fullscreenAvailable = $state(false);
   /** Select and Start over the game, for mouse-only players (Opciones). */
   let tapButtons = $state(false);
-  /** «Esc (or Select + Start) para pausar», only at the start of a game. */
-  let hint = $state(false);
-  let hintTimer = 0;
-  /** The mouse moved over the game: show the pause button for a moment. */
-  let pointerNear = $state(false);
-  let pointerTimer = 0;
-  function revealPause() {
-    pointerNear = true;
-    clearTimeout(pointerTimer);
-    pointerTimer = window.setTimeout(() => (pointerNear = false), 2000);
-  }
   // svelte-ignore state_referenced_locally
   const display = new DisplaySettings(system);
   let scaleFallback = $state(false);
@@ -248,8 +222,17 @@
   let picture = $state<{ width: number; height: number }>();
   /** The last frame of a core that sends pixels; the stage draws it. */
   let frame = $state.raw<ImageData>();
+  /** Two screens (DS): laid out here, and touched with the pointer or a pad. */
+  // svelte-ignore state_referenced_locally
+  const screens = system.dualScreen
+    ? new DualScreen(system.video, () => display.screens)
+    : undefined;
+  $effect(() => (screens && screen ? screens.listen(screen) : undefined));
+  const shown = $derived(frame && screens ? screens.show(frame) : frame);
   const video = $derived(
-    picture
+    screens
+      ? screens.video
+      : picture
       ? {
           ...system.video,
           sourceWidth: picture.width,
@@ -428,10 +411,7 @@
     phase = "running";
     hasPlayed = true;
     pauseView = "menu";
-    if (!hintTimer) {
-      hint = true;
-      hintTimer = window.setTimeout(() => (hint = false), 4000);
-    }
+    notices.hintOnce();
     await tick();
     screen?.focus({ preventScroll: true });
     loop = requestAnimationFrame(pump);
@@ -442,6 +422,7 @@
     diagnostics = metrics.snapshot();
     cancelAnimationFrame(loop);
     controls.clear();
+    screens?.clear();
     sound.pause();
     busy = true;
     try {
@@ -455,7 +436,7 @@
       saveStatus = "Guardado sin confirmar.";
     } finally {
       busy = false;
-      hint = false;
+      notices.hint = false;
     }
   }
   $effect(() => {
@@ -518,7 +499,7 @@
       if (!verdict.pause) {
         // A performance notice: play goes on, counting stalls afresh.
         loweredThisSession = true;
-        if (verdict.message) advise(verdict.message);
+        if (verdict.message) notices.advise(verdict.message);
         pacer.start(now);
         loop = requestAnimationFrame(pump);
         return;
@@ -538,8 +519,10 @@
         count,
         input,
         analog: reading.analog,
+        touch: screens?.read(reading, count),
       });
       const completedAt = performance.now();
+      pacer.worked(completedAt - requestedAt, count);
       if (active && phase === "running")
         metrics.record(completedAt, completedAt - requestedAt, count, r.timing);
       if (system.slowMotion && completedAt - speedAt > 1000) {
@@ -549,7 +532,7 @@
         speed = samples >= 30 && percent < 95 ? percent : undefined;
         slowSeconds = speed !== undefined && speed < 85 ? slowSeconds + 1 : 0;
         if (slowSeconds >= 5 && lowerResolution())
-          advise(
+          notices.advise(
             whenTooSlow({ lowered: true, slowMotion: true, loweredBefore: false })
               .message,
           );
@@ -798,7 +781,7 @@
     bind:this={frameElement}
     class="frame"
     class:presenting={frames > 0 || !!resumeOffer || phase === "loading"}
-    onpointermove={revealPause}
+    onpointermove={notices.reveal}
   >
     {#if phase === "loading"}
       <LoadingSplash {system} title={sourceTitle(source)} />
@@ -818,7 +801,7 @@
     <div class="game-stage-wrapper">
       <GameStage
         {video}
-        {frame}
+        frame={shown}
         label={system.name}
         bind:screen
         bind:fallback={scaleFallback}
@@ -830,45 +813,28 @@
     </div>
   </div>
   {#if phase === "loading"}<button
-      class="corner cancel"
+      class="cancel"
       onclick={() => close()}>Cancelar carga</button
     >{/if}
-  {#if phase === "running"}
-    {#if hint}<p class="game-hint" role="status">
-        {ui.current === "pad" ? "Select + Start" : "Esc"} para pausar
-      </p>{/if}
-    {#if speed !== undefined}<p
-        class="corner speed"
-        data-testid="game-speed"
-        title="Este dispositivo no alcanza la velocidad del juego: va a cámara lenta en vez de pausarse."
-      >
-        Velocidad {speed} %
-      </p>{/if}
-    <button
-      class="pause-button"
-      class:shown={pointerNear}
-      aria-label="Pausar juego"
-      onclick={() => pause()}
-      onfocus={revealPause}>{@html icons.pause}</button
-    >
-    {#if tapButtons}<div class="taps">
-        <button onclick={() => tapControl("select")}>Select · Q</button>
-        <button onclick={() => tapControl("start")}>Start · Enter</button>
-      </div>{/if}
-  {/if}
-  {#if sound.ready === false && phase === "running"}<button
-      class="corner sound-button"
-      onclick={enableSound}>Activar sonido</button
-    >{/if}
-  {#if noStorage && !pauseOpen}<p class="corner storage" role="status">
-      {noStorage}
-    </p>{/if}
-  {#if advice && !pauseOpen}<p class="advice corner" role="status">
-      {advice}
-    </p>{/if}
-  {#if toast && !pauseOpen}<p class="toast corner" role="status" data-testid="toast">
-      {toast}
-    </p>{/if}
+  <GameOverlay
+    running={phase === "running"}
+    paused={pauseOpen}
+    {notices}
+    {speed}
+    {tapButtons}
+    silent={sound.ready === false}
+    {noStorage}
+    onpause={() => pause()}
+    onswap={screens?.swappable
+      ? () => {
+          screens.swap();
+          // The keys stay the game's, not the button's.
+          screen?.focus({ preventScroll: true });
+        }
+      : undefined}
+    ontap={tapControl}
+    onsound={enableSound}
+  />
   {#if pauseOpen}
     <GamePause
       title={sourceTitle(source)}
@@ -881,7 +847,7 @@
       {problem}
       hint={noStorage ||
         (source.kind === "demo" ? demoHint : undefined)}
-      {toast}
+      toast={notices.toast}
       {saveStatus}
       onresume={resume}
       onsave={() => saveSlot("1")}
@@ -922,6 +888,7 @@
             smooth={display.smooth}
             resolution={system.surface ? display.resolution : undefined}
             picture={system.picture ? pictureOptions(display) : undefined}
+            screens={screens ? display.screens : undefined}
             autoScale={renderScale(
               "auto",
               screenLines(),
@@ -1017,77 +984,16 @@
     color: var(--text);
     overflow-wrap: anywhere;
   }
-  .game-hint {
+  .cancel {
     position: absolute;
     z-index: var(--z-overlay);
-    top: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    padding: 10px 20px;
-    border-radius: var(--radius-pill);
-    background: #111218c7;
-    color: #d6d7de;
-    font-size: 15px;
-    pointer-events: none;
-    animation: hint-out 4s ease both;
-  }
-  @keyframes hint-out {
-    0%, 80% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  .corner {
-    position: absolute;
-    z-index: var(--z-overlay);
-    margin: 0;
+    right: 24px;
+    bottom: 24px;
     padding: 8px 14px;
+    border: 1px solid var(--border);
     border-radius: 10px;
     background: #111218c7;
     color: #d6d7de;
     font-size: 14px;
   }
-  .toast { right: 24px; bottom: 24px; }
-  /* A performance notice: gold like the speed, top centre, never an error. */
-  .advice {
-    left: 50%;
-    top: 24px;
-    translate: -50% 0;
-    max-width: min(560px, calc(100% - 48px));
-    color: var(--gold);
-    line-height: 1.4;
-  }
-  .speed { left: 24px; bottom: 24px; color: var(--gold); }
-  .storage { left: 24px; top: 24px; max-width: min(520px, calc(100% - 48px)); color: var(--gold); }
-  .sound-button { right: 24px; top: 24px; border: 1px solid var(--border); }
-  .cancel { right: 24px; bottom: 24px; border: 1px solid var(--border); }
-  /* The only control drawn over the game: it appears when the mouse moves
-     and leaves two seconds later (keyboard: Esc; pad: Select + Start). */
-  .pause-button {
-    position: absolute;
-    z-index: var(--z-overlay);
-    top: 20px;
-    right: 20px;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: #111218c7;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-  .pause-button.shown,
-  .pause-button:focus-visible { opacity: 1; }
-  .pause-button :global(svg) { width: 22px; height: 22px; }
-  .taps {
-    position: absolute;
-    z-index: var(--z-overlay);
-    right: 24px;
-    bottom: 72px;
-    display: flex;
-    gap: 8px;
-  }
-  .taps button { background: #111218c7; }
 </style>

@@ -9,6 +9,8 @@ import { controlDemo } from "../../fixtures/src/control-demo.ts";
 import { gbControlDemo } from "../../fixtures/src/gb-control-demo.ts";
 import { MAX_GB_ROM_BYTES, validateGbRom } from "./gb-header.ts";
 import { MAX_GBA_ROM_BYTES, validateGbaRom } from "./gba-header.ts";
+import { MAX_NDS_ROM_BYTES, validateNdsRom } from "./nds-header.ts";
+import { ndsControlDemo } from "../../fixtures/src/nds-control-demo.ts";
 import { gbaControlDemo } from "../../fixtures/src/gba-control-demo.ts";
 import { MAX_SNES_ROM_BYTES, validateSnesRom } from "./snes-header.ts";
 import { snesControlDemo } from "../../fixtures/src/snes-control-demo.ts";
@@ -63,6 +65,11 @@ const mgba = onDemand(
   "mGBA",
   () => import("./mgba.ts"),
   (lib) => lib.prepareMgba(),
+);
+const melonds = onDemand(
+  "melonDS",
+  () => import("./melonds.ts"),
+  (lib) => lib.prepareMelonDs(),
 );
 const snes9x = onDemand(
   "Snes9x",
@@ -161,6 +168,18 @@ export const coreModules: readonly CoreModule[] = [
     demo: gbaControlDemo,
     prepare: mgba.prepare,
     create: (rom, save) => new (mgba.get().MgbaAdapter)(rom, save),
+  },
+  {
+    system: "nds",
+    id: "melonds",
+    version: "1.1",
+    // Both screens, the top one over the bottom one (dual-screen.ts).
+    video: { width: 256, height: 384 },
+    maxRomBytes: MAX_NDS_ROM_BYTES,
+    validate: validateNdsRom,
+    demo: ndsControlDemo,
+    prepare: melonds.prepare,
+    create: (rom, save) => new (melonds.get().MelonDsAdapter)(rom, save),
   },
   {
     system: "snes",

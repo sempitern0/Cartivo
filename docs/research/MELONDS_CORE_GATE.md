@@ -121,4 +121,4 @@ Variante local con `-pthread` y el hilo de dibujo que trae melonDS, frente al bu
 
 ## 8. Decisión
 
-**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable; el rendimiento queda por confirmar en el navegador y con más juegos. Se integraría como **experimental**. `LICENSES.md` y los textos de `apps/web/public/licenses/` se actualizan al integrar, con la petición expresa del titular.
+**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable; el rendimiento queda por confirmar en el navegador y con más juegos. Se integraría como **experimental**. Integrada en el [ADR-028](../adr/028-nds-melonds.md), con los textos en `apps/web/public/licenses/`; la entrada de `LICENSES.md` espera la petición expresa del titular.

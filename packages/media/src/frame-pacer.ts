@@ -17,6 +17,8 @@ export class FramePacer {
   #remainder = 0;
   #stalls: number[] = [];
   #slowMotion: boolean;
+  /** What the core takes for a frame, in ms; unknown until it has run. */
+  #cost = Infinity;
 
   /**
    * @param frameRate emulated frames per second.
@@ -43,6 +45,13 @@ export class FramePacer {
     this.#stalls = [];
   }
 
+  /** How long the core took for a batch: a slow screen is not a slow core. */
+  worked(ms: number, frames: number) {
+    this.#cost = Number.isFinite(this.#cost)
+      ? this.#cost + (ms / frames - this.#cost) / 8
+      : ms / frames;
+  }
+
   /** Frames to emulate now (at most 3 per call), or `tooSlow`. */
   // In slow motion the owed frames beyond the batch are kept until the
   // backlog is dropped as a stall; they never speed the game up.
@@ -60,9 +69,11 @@ export class FramePacer {
       return { frames: 1 };
     }
     // Behind in slow motion: catching up in batches would only make each
-    // request longer and the picture choppier.
+    // request longer and the picture choppier. A core quicker than the game
+    // is not the one behind (a screen at 30 Hz), and batches keep its speed.
     const behind =
       this.#slowMotion &&
+      this.#cost * this.#rate > 0.8 &&
       now - (this.#stalls.at(-1) ?? -Infinity) < this.#tooSlow.windowMs;
     const frames = Math.min(behind ? 1 : 3, Math.floor(this.#remainder));
     this.#remainder -= frames;

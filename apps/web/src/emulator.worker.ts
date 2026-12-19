@@ -334,6 +334,7 @@ async function run(r: EmuRequest): Promise<EmuResult> {
   if (r.command === "advance") {
     core.input(r.input!);
     core.analog?.(r.analog ?? centered());
+    core.touch?.(r.touch);
     const library = copied;
     copied = undefined;
     return {
@@ -375,6 +376,7 @@ async function run(r: EmuRequest): Promise<EmuResult> {
   }
   core.input(neutral());
   core.analog?.(centered());
+  core.touch?.();
   if (r.command === "state-list")
     return { states: (await states?.list()) ?? [] };
   if (r.command === "state-save") {

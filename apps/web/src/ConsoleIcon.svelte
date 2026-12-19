@@ -17,6 +17,7 @@
     gb: `${handheld}<rect x="17" y="9.5" width="14" height="12.5" rx="1.2"/>`,
     gbc: `${handheld}<rect x="17" y="9.5" width="14" height="12.5" rx="1.2"/><path class="tint coral" d="M19 13h10"/><path class="tint teal" d="M19 16h10"/><path class="tint gold" d="M19 19h10"/>`,
     gba: '<rect x="3.5" y="13" width="41" height="22" rx="8"/><rect x="15" y="17" width="18" height="14" rx="1.5"/><path d="M7.5 24h6M10.5 21v6"/><circle cx="38" cy="22.25" r="1.7" class="dot"/><circle cx="34.75" cy="26" r="1.7" class="dot"/>',
+    nds: '<rect x="8" y="4" width="32" height="19" rx="2.5"/><rect x="8" y="25" width="32" height="19" rx="2.5"/><rect x="16" y="7.5" width="16" height="12" rx="1"/><rect x="16" y="28.5" width="16" height="12" rx="1"/><path d="M10.5 34.5h3M12 33v3"/><circle cx="36" cy="34.5" r="1.6" class="dot"/>',
     snes: '<path d="M14 16h20a8.5 8.5 0 0 1 0 17c-2.6 0-4.4-1.3-6-3.2h-8c-1.6 1.9-3.4 3.2-6 3.2a8.5 8.5 0 0 1 0-17z"/><path d="M10 24.5h7M13.5 21v7"/><circle cx="35" cy="20.75" r="1.6" class="dot"/><circle cx="38.75" cy="24.5" r="1.6" class="dot"/><circle cx="35" cy="28.25" r="1.6" class="dot"/><circle cx="31.25" cy="24.5" r="1.6" class="dot"/>',
     sms: pad,
     md: '<path d="M9 18.5c6.5-3.2 23.5-3.2 30 0 4.5 2.2 5.5 8.5 3.3 12.4-2 3.6-6 3.9-8.8 1.1H14.5c-2.8 2.8-6.8 2.5-8.8-1.1C3.5 27 4.5 20.7 9 18.5z"/><path d="M10.5 25h6.5M13.75 21.75v6.5"/><circle cx="29.5" cy="27" r="1.8" class="dot"/><circle cx="33.75" cy="25" r="1.8" class="dot"/><circle cx="38" cy="23" r="1.8" class="dot"/>',

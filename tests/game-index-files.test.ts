@@ -11,6 +11,7 @@ const SYSTEMS = [
   "gb",
   "gbc",
   "gba",
+  "nds",
   "sms",
   "md",
   "n64",

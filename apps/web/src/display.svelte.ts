@@ -11,6 +11,7 @@ import type {
   AspectMode,
   ScaleMode,
 } from "../../../packages/media/src/display-scaler.ts";
+import type { ScreenLayout } from "../../../packages/media/src/dual-screen.ts";
 import type { RenderChoice } from "../../../packages/runtime/src/render-scale.ts";
 import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
 
@@ -19,6 +20,7 @@ export class DisplaySettings implements DisplayPreferences {
   aspect = $state<AspectMode>(defaultDisplay.aspect);
   smooth = $state(defaultDisplay.smooth);
   resolution = $state<RenderChoice>(defaultDisplay.resolution);
+  screens = $state<ScreenLayout>(defaultDisplay.screens);
   dithering = $state(defaultDisplay.dithering);
   internalScale = $state<1 | 2>(defaultDisplay.internalScale);
   /** Says whether the last change will be remembered. */
@@ -35,6 +37,7 @@ export class DisplaySettings implements DisplayPreferences {
     this.aspect = prefs.aspect;
     this.smooth = prefs.smooth;
     this.resolution = prefs.resolution;
+    this.screens = prefs.screens;
     this.dithering = prefs.dithering;
     this.internalScale = prefs.internalScale;
   }
@@ -45,6 +48,7 @@ export class DisplaySettings implements DisplayPreferences {
       aspect: this.aspect,
       smooth: this.smooth,
       resolution: this.resolution,
+      screens: this.screens,
       dithering: this.dithering,
       internalScale: this.internalScale,
       ...patch,

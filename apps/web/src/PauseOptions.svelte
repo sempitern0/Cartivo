@@ -13,6 +13,7 @@
     ScaleMode,
     VideoDescriptor,
   } from "../../../packages/media/src/display-scaler.ts";
+  import type { ScreenLayout } from "../../../packages/media/src/dual-screen.ts";
   import type { RenderChoice } from "../../../packages/runtime/src/render-scale.ts";
   import type { DiscTrayState } from "../../../packages/runtime/src/protocol.ts";
   // «Opciones» of the pause (ADR-024): everything that used to sit in the
@@ -26,6 +27,7 @@
     resolution,
     autoScale,
     picture,
+    screens,
     fallback,
     note,
     busy,
@@ -53,6 +55,7 @@
     resolution?: RenderChoice;
     autoScale?: number;
     picture?: PictureOptions;
+    screens?: ScreenLayout;
     fallback: boolean;
     note: string;
     busy: boolean;
@@ -138,6 +141,7 @@
     {resolution}
     {autoScale}
     {picture}
+    {screens}
     name="graphics"
     onchange={ondisplay}
   />
@@ -152,6 +156,7 @@
       aspectMode === defaultDisplay.aspect &&
       smooth === defaultDisplay.smooth &&
       resolution === defaultDisplay.resolution &&
+      (!screens || screens === defaultDisplay.screens) &&
       (!picture ||
         (picture.dithering === defaultDisplay.dithering &&
           picture.internalScale === defaultDisplay.internalScale))}

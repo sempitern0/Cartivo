@@ -24,6 +24,7 @@ const DATS = {
   gb: ["no-intro", "Nintendo - Game Boy"],
   gbc: ["no-intro", "Nintendo - Game Boy Color"],
   gba: ["no-intro", "Nintendo - Game Boy Advance"],
+  nds: ["no-intro", "Nintendo - Nintendo DS"],
   sms: ["no-intro", "Sega - Master System - Mark III"],
   md: ["no-intro", "Sega - Mega Drive - Genesis"],
   n64: ["no-intro", "Nintendo - Nintendo 64"],
