@@ -43,7 +43,7 @@
   "files": [
     {
       "path": "dist/snes9x.wasm",
-      "sha256": "d2589eb302dc6ecdc3f3d82f691be5f8435ea3fc30434ad17445a1617165141c"
+      "sha256": "e61150bf57057966320ae285f0e7a9c6bad5c9fabe521ef1f41ce69d05034448"
     }
   ]
 }
