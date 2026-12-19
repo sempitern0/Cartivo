@@ -573,6 +573,7 @@
 
 ### Fallos vistos con juegos reales
 
-- SNES: los juegos con chip Super FX ya no se quedan en negro (el puente no decía al núcleo a qué velocidad iba el chip). Necesita el build de `core-snes9x.yml`.
+- SNES: los juegos con chip Super FX ya no se quedan en negro (el puente no decía al núcleo a qué velocidad iba el chip).
 - NES: se abren los archivos con cabecera NES 2.0 de los cartuchos ya admitidos.
 - N64: unos tirones al empezar ya no bajan la resolución de las siguientes partidas si el equipo va sobrado.
+- Logo de Nintendo DS en «Acerca de», el inicio y la carga; preparados los de Dreamcast, GameCube, Game Gear y PSP, que no se muestran hasta que exista su consola.
