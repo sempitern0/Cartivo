@@ -1,0 +1,80 @@
+[
+  {
+    "name": "melonDS (core)",
+    "version": "1.1",
+    "license": "GPL-3.0-or-later",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "FreeBIOS / DraStic BIOS replacement (src/FreeBIOS.cpp)",
+    "version": "1.1",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "Teakra (src/teakra)",
+    "version": "1.1",
+    "license": "MIT",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "FatFs (src/fatfs)",
+    "version": "1.1",
+    "license": "LicenseRef-FatFs",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "blip_buf (src/blip-buf)",
+    "version": "1.1",
+    "license": "LGPL-2.1-or-later",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "xxHash (src/xxhash)",
+    "version": "1.1",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "tiny-AES-c (src/tiny-AES-c)",
+    "version": "1.1",
+    "license": "Unlicense",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "SHA-1 (src/sha1)",
+    "version": "1.1",
+    "license": "LicenseRef-public-domain",
+    "repository": "https://github.com/melonDS-emu/melonDS"
+  },
+  {
+    "name": "Emscripten system libraries",
+    "version": "6.0.12",
+    "license": "MIT OR NCSA",
+    "repository": "https://github.com/emscripten-core/emscripten"
+  },
+  {
+    "name": "musl libc (Emscripten)",
+    "version": "6.0.12",
+    "license": "MIT",
+    "repository": "https://github.com/emscripten-core/emscripten"
+  },
+  {
+    "name": "libc++ and libc++abi (Emscripten)",
+    "version": "6.0.12",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "repository": "https://github.com/emscripten-core/emscripten"
+  },
+  {
+    "name": "compiler-rt (Emscripten)",
+    "version": "6.0.12",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "repository": "https://github.com/emscripten-core/emscripten"
+  },
+  {
+    "name": "dlmalloc (Emscripten)",
+    "version": "6.0.12",
+    "license": "CC0-1.0",
+    "repository": "https://github.com/emscripten-core/emscripten"
+  }
+]
