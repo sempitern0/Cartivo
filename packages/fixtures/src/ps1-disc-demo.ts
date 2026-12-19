@@ -6,6 +6,7 @@
  * the core reading SYSTEM.CNF) without a commercial disc. No Sony licence
  * text, logo or code is included. Same oracle as ps1-control-demo.
  */
+import { cdTrack } from "./cd-track.ts";
 import { ps1ControlDemo } from "./ps1-control-demo.ts";
 
 const SECTOR = 2048;
@@ -25,7 +26,6 @@ const CUE = [
   "    INDEX 01 00:00:00",
   "",
 ].join("\n");
-const RAW = 2352;
 
 const both16 = (view: DataView, at: number, value: number) => {
   view.setUint16(at, value, true);
@@ -120,32 +120,12 @@ export function ps1DiscIso(
   return iso;
 }
 
-/** 0–99 as binary-coded decimal (12 → 0x12). */
-const bcd = (n: number) => parseInt(String(n), 16);
-
-/** The same volume as a raw MODE2/2352 track: sync, header, subheader and
- * user data per sector (EDC/ECC left zero: the core does not check them). */
+/** The same volume as a raw MODE2/2352 track. */
 export function ps1DiscDemo(
   idle?: number,
   boot?: string,
 ): { cue: string; bin: Uint8Array } {
-  const iso = ps1DiscIso(idle, boot);
-  const count = iso.length / SECTOR;
-  const bin = new Uint8Array(count * RAW);
-  for (let lba = 0; lba < count; lba++) {
-    const at = lba * RAW;
-    bin.fill(0xff, at + 1, at + 11); // sync: 00 FF×10 00
-    const msf = lba + 150;
-    const minute = bcd(Math.floor(msf / 4500));
-    const second = bcd(Math.floor(msf / 75) % 60);
-    bin.set([minute, second, bcd(msf % 75), 2], at + 12);
-    bin.set([0, 0, 8, 0, 0, 0, 8, 0], at + 16); // form 1, data
-    bin.set(iso.subarray(lba * SECTOR, (lba + 1) * SECTOR), at + 24);
-  }
-  return {
-    cue: CUE,
-    bin,
-  };
+  return { cue: CUE, bin: cdTrack(ps1DiscIso(idle, boot), 2) };
 }
 
 /** Dark green (BGR): the second disc's colour with no button pressed. */

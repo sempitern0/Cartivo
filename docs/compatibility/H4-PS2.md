@@ -10,7 +10,7 @@ Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola
 | Build      | `core-play.yml` (run 43295621238) sobre `363edf7`, emsdk 6.0.12; commit del bot `d07ffee`; `dist/play.wasm` SHA-256 `5394f26248e7…` (2 495 983 bytes) y `dist/play.js` `5e71231ed45a…` (136 267 bytes). Builds anteriores: runs 43278203709 (`9bb3810`) y 43109997432 (`2bbb8f7`) |
 | Firmware   | BIOS por HLE del núcleo (kernel del EE y módulos del IOP). Sin BIOS de Sony                                                                                                                                                                                                       |
 | Requisitos | Página aislada (COOP/COEP, [ADR-020](../adr/020-cross-origin-isolation.md)), WebGL2 y `OffscreenCanvas` en Workers; se comprueban antes de descargar el núcleo y, si faltan, se explica el motivo                                                                                 |
-| Formatos   | Imágenes de un solo archivo: `.iso`, `.chd`, `.cso` e `.isz`, leídas bajo demanda; ejecutables `.elf`. Fuera: `.cue`/`.bin` y multidisco                                                                                                                                          |
+| Formatos   | `.iso`, `.chd`, `.cso`, `.isz` y `.cue` con sus `.bin` (MODE1 o MODE2/2352), leídas bajo demanda; ejecutables `.elf`. Fuera: multidisco y música de pistas de CD                                                                                                                  |
 | Vídeo      | 640×448 a 4:3; un juego PAL (512 líneas) se ajusta a esa superficie. Dibujado de ×1 a ×4: automático para la pantalla del equipo y ajustable (ADR-023)                                                                                                                            |
 | Cadencia   | 59,94 Hz; 50 Hz para discos europeos (`SLES`, `SCES`, `SLED`, `SCED`)                                                                                                                                                                                                             |
 | Entrada    | DualShock 2 por posición, como PlayStation: Cruz/Círculo en B/A, Cuadrado/Triángulo en Y/X, L1/R1, L2/R2 y los dos sticks. Sin L3/R3 ni vibración                                                                                                                                 |
@@ -26,6 +26,10 @@ Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola
   - la demo como imagen `.iso` arranca con 9 lecturas del archivo y a 50 Hz (región PAL);
   - un segundo juego sobre el mismo lienzo cierra el primero;
   - un archivo que no es un disco de PS2 se rechaza con un mensaje.
+- **`.cue`/`.bin` (2026-12-19, mismo build del núcleo):**
+  - unitarias `tests/ps2-disc.test.ts` (sectores MODE1 y MODE2, varias pistas, lectura acotada) y `tests/open-files.test.ts` (consola por `SYSTEM.CNF`, pistas que faltan);
+  - con Play! real en el navegador integrado (Chromium, `pnpm dev`, i5-1235U): la fixture arranca en MODE1, MODE2, con la pista renombrada y desde la biblioteca tras recargar, con el color del oráculo (33, 33, 99);
+  - E2E nuevas en `ps2.spec.ts`, pendientes de su primera ronda de CI.
 - **E2E** (`tests/e2e/ps2.spec.ts`): demo, colores por captura de pantalla, F5/F9 con miniatura y la imagen `.iso` abierta desde el selector de archivos. En un motor sin WebGL2 en Workers se salta con el motivo.
   - CI: Foundation CI 43115390468 sobre `7f72d57`, en verde: `verify` y las seis tandas E2E. Las tres pruebas de PS2 pasan en Chromium, en dev y en preview (bajo la CSP de ADR-021); Firefox y WebKit las saltan por no ofrecer WebGL2 en Workers. El run anterior (`6faade5`) ya las pasaba y falló por tipos del adaptador, la tarjeta sin portada y dos textos de otras E2E.
 
@@ -35,3 +39,4 @@ Estado: **experimental.** PlayStation 2 funciona en la app con Play!: la consola
 - Juegos comerciales propios: qué arranca, a qué velocidad y con qué fallos gráficos, en una GPU real.
 - Audio en un juego real (la demo no suena).
 - Salir y volver con una Partida de un juego real.
+- Un juego propio en CD (`.cue`/`.bin`): solo se ha probado la fixture.

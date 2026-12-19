@@ -38,13 +38,13 @@ export const areas = [
     id: "load",
     title: "Carga de ROM y discos: Worker, preparación y biblioteca",
     start: [
-      "apps/web/src/{emulator.worker,game-source}.ts",
+      "apps/web/src/{emulator.worker,game-source,open-files}.ts",
       "packages/runtime/src/{prepare-rom,client,protocol}.ts",
       "packages/adapters/src/disc.ts",
       "packages/storage/src/{library,sram,states,disc-identity}.ts",
     ],
     context: [
-      "tests/{prepare-rom,library,client,disc,disc-identity}.test.ts",
+      "tests/{prepare-rom,library,client,disc,disc-identity,open-files}.test.ts",
       "tests/e2e/{library,faults}.spec.ts",
       "docs/adr/{012,015}-*.md",
     ],
@@ -71,10 +71,10 @@ export const areas = [
     context: [
       "docs/ADDING_A_SYSTEM.md",
       "docs/research/",
-      "packages/adapters/src/{n64,ps2,surface}.ts",
+      "packages/adapters/src/{n64,ps2,ps2-disc,surface}.ts",
       "cores/play/src/cartivo.cpp",
       "experiments/n64/README.md",
-      "tests/{core-conformance,wasm-host,n64,ps2}.test.ts",
+      "tests/{core-conformance,wasm-host,n64,ps2,ps2-disc}.test.ts",
       "tests/e2e/{nes,gb,gba,snes,sega,pal,ps1,n64,ps2}.spec.ts",
     ],
   },

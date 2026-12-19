@@ -82,11 +82,7 @@ test("a PS2 disc image boots from the player's file, read on demand", async ({
     mimeType: "application/octet-stream",
     buffer: Buffer.from(ps2DiscDemo()),
   });
-  // A small .iso may be PlayStation or PS2: the player picks.
-  await page
-    .getByRole("dialog", { name: "¿Para qué consola es?" })
-    .getByRole("button", { name: "PS2" })
-    .click();
+  // Small enough for PlayStation, but its SYSTEM.CNF says PS2: no question.
   await playing(page, 30);
   await expect(
     page.getByRole("heading", { name: "Demo original.iso" }),
@@ -96,6 +92,36 @@ test("a PS2 disc image boots from the player's file, read on demand", async ({
   await expect.poll(() => shows(page, [255, 0, 0])).toBe(true);
   await page.keyboard.up("KeyK");
 });
+
+for (const mode of [1, 2] as const)
+  test(`a PS2 CD dump (.cue and .bin, MODE${mode}) boots without asking`, async ({
+    page,
+  }) => {
+    const { ps2CueDemo } = await import(
+      "../../packages/fixtures/src/ps2-control-demo.ts"
+    );
+    const { cue, bin } = ps2CueDemo(mode);
+    await page.goto("/");
+    test.skip(!(await demoStarts(page)), "No WebGL2 in a Worker here.");
+    await page.goto("/");
+    await page.locator("input[type=file]").setInputFiles([
+      {
+        name: "Demo original.cue",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from(cue),
+      },
+      {
+        name: "Cartivo PS2.bin",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from(bin),
+      },
+    ]);
+    await playing(page, 30);
+    await expect.poll(() => shows(page, [33, 33, 99])).toBe(true);
+    await page.keyboard.down("KeyK");
+    await expect.poll(() => shows(page, [255, 0, 0])).toBe(true);
+    await page.keyboard.up("KeyK");
+  });
 
 test("PS2 drawn at twice its resolution fills a canvas of that size", async ({
   page,

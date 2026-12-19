@@ -32,6 +32,8 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 
 **3. El disco se lee bajo demanda, sin sistema de archivos.** Bajo Emscripten, Play! lee su imagen por `Module.discImageDevice`; el adaptador responde con lecturas síncronas del archivo del jugador (`DiscImage`, ADR-015). Solo imágenes de **un archivo** (`.iso`, `.chd`, `.cso`, `.isz`); un `.elf` se copia a la memoria del módulo.
 
+**3 bis. `.cue` con sus `.bin`, sin tocar el núcleo** (revisión 2026-12-19). Play! solo tiene una imagen bajo Emscripten, así que no puede abrir una hoja y sus pistas por nombre: `packages/adapters/src/ps2-disc.ts` lee el `.cue` y le da las pistas una tras otra como un único `/disc.iso`. `COpticalMedia::CreateAuto` reconoce los sectores de 2352 bytes como CD-ROM XA (MODE2) y solo entonces dice al juego que es un CD (`CdGetDiskTypeDirect`); por eso los sectores MODE1 se reescriben a esa forma al leerlos, en vez de reducirlos a 2048 bytes, que pasarían por un DVD. Un `.bin` suelto sigue el mismo camino.
+
 **4. Vídeo fijo de 640 × 448 a 4:3.** El GS presenta cualquier modo de vídeo ajustado a esa superficie; un juego PAL (512 líneas) se reduce. Resolución 1x.
 
 **5. PAL por la región del disco.** El anfitrión necesita la cadencia al cargar, antes de que el juego fije su modo: los discos europeos (`SLES`, `SCES`, `SLED`, `SCED`) van a 50 Hz y el resto a 59,94.
@@ -52,7 +54,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 
 **9. Build:** `tools/build-play.mjs` con CMake, bajo petición (`core-play.yml`). El cargador se nombra a sí mismo para crear sus hilos, porque el empaquetador de la app renombra los archivos.
 
-**10. `.iso` y `.chd` los comparten PlayStation y PS2.** Sin elegir consola, una imagen de más de 900 MiB solo puede ser un DVD de PS2; hasta ese tamaño se abre como PlayStation. Un juego de PS2 en CD se abre desde la tarjeta de PS2.
+**10. `.iso` y `.chd` los comparten PlayStation y PS2.** Una imagen de más de 900 MiB solo puede ser un DVD de PS2. Por debajo (y en `.cue`/`.bin`), la app lee `SYSTEM.CNF` (revisión 2026-12-19, `identifyGame` en `apps/web/src/open-files.ts`): `BOOT2` es PS2 y `BOOT` o `PSX.EXE`, PlayStation. Solo se pregunta si el disco no lo dice, como un `.chd` comprimido.
 
 ## Alternativas descartadas
 
@@ -71,7 +73,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 - **Plazos en la consola** (revisión 2026-11-12). Arrancar, guardar o cargar una Partida y cerrar esperan a la consola 30 s como mucho; antes, una consola parada fuera de un fotograma colgaba el Worker.
 - **Arreglos por juego de Play!** (revisión 2026-11-12). Su `GameConfig.xml` (parches, bucles de espera y redondeo para 47 títulos) va dentro del módulo, donde `GameConfig.cpp` lo busca; la versión web de upstream no lo incluye.
 - **Una memory card por juego:** cada juego tiene la suya (identidad del disco), no una tarjeta compartida entre juegos; `mc1` queda vacía.
-- **Sin multidisco, sin `.cue`/`.bin`, sin mejoras de resolución, sin L3/R3** (no tienen acción en Cartivo) **ni vibración.**
+- **Sin multidisco, sin música de pistas de CD** (Play! recibe las pistas como un solo disco de datos)**, sin mejoras de resolución, sin L3/R3** (no tienen acción en Cartivo) **ni vibración.**
 - **Un PAL a 60 Hz** (los que ofrecen ese modo) se sigue marcando a 50.
 - **Memoria:** el módulo reserva 768 MiB por juego de una vez y no crece (revisión 2026-11-29); antes reservaba 256 MiB y crecía bajo demanda.
 - **Rendimiento en equipos modestos** (revisión 2026-11-29, ADR-026; el titular prueba en un i5-1235U con Iris Xe y 8 GB). Primer paso, para medir antes de cambiar el emulador:

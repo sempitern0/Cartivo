@@ -557,3 +557,8 @@
 - Si «Automático» baja la resolución de N64 o PS2 por falta de velocidad, ya no sale como error ni pausa la partida: un aviso dorado avisa de que la próxima vez se verá a una resolución menor y el juego sigue (ADR-026).
 - La build y `vite preview` ya no imprimen el informe de tiempos de Rolldown ni el aviso de `svelte.config.js` (`apps/web/svelte.config.js` deja explícita la configuración por defecto).
 
+### PS2: discos `.cue`/`.bin` y consola detectada por el disco
+
+- Los juegos de PS2 en CD volcados como `.cue` con sus `.bin` (MODE1 o MODE2) se abren, sin cambiar el núcleo (ADR-022 §3 bis).
+- Una `.iso` o un `.cue` que puede ser de PlayStation o de PS2 ya no pregunta la consola: se lee de su `SYSTEM.CNF`. Solo se pregunta si el disco no lo dice.
+- El flujo de abrir archivos sale de `App.svelte` a `open-files.ts`, con pruebas.

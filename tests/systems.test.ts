@@ -18,8 +18,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 test("system ids and extensions are unique", () => {
   assert.equal(new Set(systems.map((s) => s.id)).size, systems.length);
   // Shared, and told apart by gameForFiles: .bin (Mega Drive cartridge or
-  // CD track) and the disc images of both PlayStations (.iso, .chd).
-  const shared = [".bin", ".iso", ".chd"];
+  // CD track) and the disc images of both PlayStations.
+  const shared = [".bin", ".iso", ".chd", ".cue"];
   const extensions = systems
     .flatMap((s) => s.extensions)
     .filter((e) => !shared.includes(e));
@@ -243,7 +243,7 @@ test("a cartridge chosen with a file the console does not read still opens", () 
   );
 });
 
-test("a cartridge-sized .bin is only Mega Drive; a .cue only PlayStation", () => {
+test("a cartridge-sized .bin is only Mega Drive; a .cue, PlayStation or PS2", () => {
   assert.deepEqual(
     gameCandidates([{ name: "s.bin", size: 2 << 20 }]).map((g) => g.system.id),
     ["md"],
@@ -252,8 +252,11 @@ test("a cartridge-sized .bin is only Mega Drive; a .cue only PlayStation", () =>
     gameCandidates([
       { name: "d.cue", size: 200 },
       { name: "d.bin", size: 300 << 20 },
-    ]).map((g) => g.system.id),
-    ["ps1"],
+    ]).map((g) => [g.system.id, g.file.name]),
+    [
+      ["ps1", "d.cue"],
+      ["ps2", "d.cue"],
+    ],
   );
 });
 

@@ -32,7 +32,6 @@
     acceptFor,
     availableSystems,
     system as findSystem,
-    detectGame,
     type GameFiles,
     type SystemInfo,
   } from "../../../packages/runtime/src/systems.ts";
@@ -43,10 +42,7 @@
     initials,
     type Profile,
   } from "../../../packages/storage/src/profiles.ts";
-  import {
-    resolveDisc,
-    sheetText,
-  } from "../../../packages/storage/src/cue.ts";
+  import { identifyGame } from "./open-files.ts";
   /** Screens without a router: the hash names the page (#ajustes, #acerca). */
   type Page = "inicio" | "ajustes" | "juegos" | "acerca";
   let page = $state<Page>("inicio");
@@ -168,7 +164,7 @@
     if (incomplete)
       return {
         kind: "missing",
-        file: incomplete.game.file.name,
+        file: incomplete.file.name,
         tracks: incomplete.missing,
       };
     if (pending) return { kind: "pending", file: pending.file.name };
@@ -183,41 +179,37 @@
   const sourceOf = ({ file, extra }: GameFiles<File>): GameSource =>
     extra.length ? { kind: "file", file, extra } : { kind: "file", file };
   /** A .cue or .m3u opened without the files it names: asked for in the dialog. */
-  let incomplete = $state.raw<{ game: GameFiles<File>; missing: string[] }>();
+  let incomplete = $state.raw<{
+    file: File;
+    missing: string[];
+    files: readonly File[];
+    /** The console «Añadir» was for, kept for the next attempt. */
+    preferred?: SystemInfo;
+  }>();
   /** The next pick adds tracks to `incomplete` instead of replacing it. */
   let addingTracks = false;
-  /** The files a .cue or .m3u names that were not opened with it (tiny reads). */
-  async function missingTracks({ file, extra }: GameFiles<File>) {
-    if (!/\.(cue|m3u)$/i.test(file.name)) return [];
-    try {
-      return (await resolveDisc(file, extra, (f) => sheetText(f.name, f))).missing;
-    } catch {
-      return []; // unreadable or not a sheet: the Worker reports it
-    }
-  }
   /**
    * Detects the console by the files, always; a console's «Añadir» (or a
    * choice in the dialog) only settles a file two consoles could read.
    */
   async function openFiles(files: readonly File[], preferred?: SystemInfo) {
     ambiguous = undefined;
-    const detected = detectGame(files, preferred);
-    if (detected?.ambiguous) {
-      openError = "";
-      ambiguous = { files: [...files], options: detected.ambiguous };
-      return;
-    }
-    const found = detected?.found;
-    if (!found) {
+    incomplete = undefined;
+    const opened = await identifyGame(files, preferred);
+    if (opened.kind === "unknown") {
       openError = `No se reconoce «${files.map((f) => f.name).join("», «")}». Formatos admitidos: ${acceptFor(consoles)}.`;
       return;
     }
-    const missing = await missingTracks(found);
-    incomplete = missing.length ? { game: found, missing } : undefined;
-    if (incomplete) {
-      openError = "";
+    openError = "";
+    if (opened.kind === "ambiguous") {
+      ambiguous = { files: [...files], options: opened.options };
       return;
     }
+    if (opened.kind === "missing") {
+      incomplete = { ...opened, files, preferred };
+      return;
+    }
+    const found = opened.game;
     // One active game: never replace a running session without the player
     // closing it first (its SRAM flush is confirmed on close). Before a
     // profile is picked, the files wait in the add dialog.
@@ -239,7 +231,7 @@
   function pickTracks() {
     if (!incomplete) return;
     addingTracks = true;
-    pick(incomplete.game.system);
+    pick(incomplete.preferred);
   }
   function chooseGame(event: Event) {
     const input = event.target as HTMLInputElement;
@@ -249,10 +241,7 @@
     addingTracks = false;
     if (!files.length) return;
     if (adding)
-      void openFiles(
-        [adding.game.file, ...adding.game.extra, ...files],
-        adding.game.system,
-      );
+      void openFiles([...adding.files, ...files], adding.preferred);
     else void openFiles(files, pickerSystem);
   }
   // Window-level so a dropped file never makes the browser navigate away

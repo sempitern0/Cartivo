@@ -8,10 +8,10 @@
 import { AudioPace } from "./audio-pace.ts";
 import type { EmulatorCore } from "./contract.ts";
 import type { DiscImage } from "./disc.ts";
+import { ps2DiscDevice } from "./ps2-disc.ts";
 import { surfaceFrame, useSurface, type EmscriptenGl } from "./surface.ts";
 import { compileFrom, libretroInputBits } from "./wasm-host.ts";
 import type { InputState } from "../../input/src/nes-input.ts";
-import type { DiscPart } from "../../storage/src/disc-identity.ts";
 import { centered, toInt16, type Analog } from "../../input/src/analog.ts";
 
 /** The parts of the Emscripten module this adapter uses. */
@@ -314,10 +314,6 @@ class Ps2Core implements EmulatorCore {
   }
 }
 
-/** The file's extension, lower-case with its dot. */
-const extension = (part: DiscPart) =>
-  part.name.slice(part.name.lastIndexOf(".")).toLowerCase();
-
 /** Requires preparePs2() to have finished. */
 export async function createPs2(
   disc: DiscImage,
@@ -345,19 +341,20 @@ export async function createPs2(
   try {
     useSurface(em.GL, canvas, "PlayStation 2", false, { ...PICTURE, scale });
     const image = disc.primary;
-    // Play! takes the format from the extension; the name is not a real path.
-    const name = `/${image.name.toLowerCase().endsWith(".elf") ? "game.elf" : `disc${extension(image)}`}`;
-    if (name === "/game.elf") {
+    let name = "/game.elf";
+    if (image.name.toLowerCase().endsWith(".elf")) {
       if (image.blob.size > MAX_ELF_BYTES)
         throw Error("Este ejecutable es demasiado grande para ser un .elf.");
       em.FS.writeFile(name, disc.read(image, 0, image.blob.size));
     } else {
       // Sectors on demand, straight from the player's file into the
       // module's memory; nothing else of the disc is ever loaded.
+      const device = ps2DiscDevice(disc);
+      name = device.path;
       em.discImageDevice = {
-        getFileSize: () => image.blob.size,
+        getFileSize: () => device.size,
         read(pointer, position, size) {
-          const bytes = disc.read(image, position, size);
+          const bytes = device.read(position, size);
           new Uint8Array(em.wasmMemory.buffer, pointer, bytes.length).set(
             bytes,
           );
@@ -374,7 +371,7 @@ export async function createPs2(
     em._free(path);
     if (!game)
       throw Error(
-        "El núcleo de PS2 no ha podido arrancar este juego. Comprueba que sea una imagen de disco de PlayStation 2 en un solo archivo (.iso, .chd, .cso o .isz).",
+        "El núcleo de PS2 no ha podido arrancar este juego. Comprueba que sea una imagen de disco de PlayStation 2 (.iso, .chd, .cso, .isz o .cue con su .bin).",
       );
   } catch (error) {
     em.PThread.terminateAllThreads();

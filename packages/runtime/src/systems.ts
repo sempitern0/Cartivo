@@ -352,8 +352,8 @@ export const systems: readonly SystemInfo[] = [
     id: "ps2",
     name: "PS2",
     longName: "Sony PlayStation 2",
-    // Single-file images: Play! reads one image per game (ADR-022).
-    extensions: [".iso", ".chd", ".cso", ".isz", ".elf"],
+    // One disc per game (ADR-022); a .cue boots before its tracks.
+    extensions: [".cue", ".iso", ".chd", ".cso", ".isz", ".elf", ".bin"],
     disc: true,
     surface: "webgl2",
     threads: true,
@@ -385,7 +385,7 @@ export const systems: readonly SystemInfo[] = [
     ],
     defaultCore: "play",
     formatNote:
-      "imágenes de disco en un solo archivo (.iso, .chd, .cso o .isz) y ejecutables .elf, sin BIOS (la emula el núcleo); la memory card de cada juego se guarda sola, y también Partidas",
+      "imágenes de disco .iso, .chd, .cso o .isz, discos .cue con sus pistas .bin y ejecutables .elf, sin BIOS (la emula el núcleo); la memory card de cada juego se guarda sola, y también Partidas",
     demo: true,
     available: true,
   },
@@ -484,9 +484,9 @@ export type GameFiles<F> = {
  * The game among files opened together: a disc's boot file with the rest,
  * or a cartridge. Disc systems are tried first, so a .cue wins over its .bin
  * tracks; `preferred` (the card whose picker opened them) limits the choice.
- * Without it, an image two consoles accept (.iso, .chd) goes to the first
- * whose discs can be that large: PlayStation up to a CD, PlayStation 2
- * beyond. A PS2 game on CD is opened from its card.
+ * Without it, an image two consoles accept (.iso, .chd, .cue) goes to the
+ * first whose discs can be that large: PlayStation up to a CD, PlayStation 2
+ * beyond. The app reads the disc to settle it (identifyGame, open-files.ts).
  */
 export function gameForFiles<F extends { name: string; size: number }>(
   files: readonly F[],

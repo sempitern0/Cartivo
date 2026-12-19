@@ -8,6 +8,7 @@
  * - Cross: red; Circle: green; Start: yellow (checked in that order).
  * It makes no sound.
  */
+import { cdTrack } from "./cd-track.ts";
 import { mipsEmitter } from "./mips.ts";
 
 const BASE = 0x00100000;
@@ -323,4 +324,17 @@ export function ps2DiscDemo(): Uint8Array {
     iso.set(bytes, lba * SECTOR);
   }
   return iso;
+}
+
+/** The same disc as a CD dump: one raw track, MODE1 or MODE2, and its .cue. */
+export function ps2CueDemo(mode: 1 | 2): { cue: string; bin: Uint8Array } {
+  return {
+    cue: [
+      'FILE "Cartivo PS2.bin" BINARY',
+      `  TRACK 01 MODE${mode}/2352`,
+      "    INDEX 01 00:00:00",
+      "",
+    ].join("\n"),
+    bin: cdTrack(ps2DiscDemo(), mode),
+  };
 }
