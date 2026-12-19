@@ -2,7 +2,9 @@
 // The game never speeds up to catch up: after a stall (a slow first frame
 // while the browser compiles WebAssembly, garbage collection, a busy device)
 // the backlog is dropped and play continues. Only stalls that keep coming
-// mean the device cannot hold the speed, and the player pauses.
+// mean the device cannot hold the speed, and the player pauses: a few with a
+// core that is slow, more with one that is quick (shaders being compiled, a
+// busy page), since then only the rest of the page can be the slow part.
 // A demanding console (PS2) is paced in slow motion instead: it is never
 // paused for being slow, and while it cannot keep up it runs one frame per
 // step, so every frame is shown and requests stay short.
@@ -17,13 +19,14 @@ export class FramePacer {
   #remainder = 0;
   #stalls: number[] = [];
   #slowMotion: boolean;
-  /** What the core takes for a frame, in ms; unknown until it has run. */
-  #cost = Infinity;
+  /** What the core took per frame in the last batches, in ms. */
+  #costs: number[] = [];
 
   /**
    * @param frameRate emulated frames per second.
    * @param maxBacklog frames behind that count as a stall (12 ≈ 200 ms).
-   * @param tooSlow stalls within `windowMs` that mean the device is too slow.
+   * @param tooSlow stalls within `windowMs` that mean the device is too slow
+   *   (twice as many if the core itself is quick).
    * @param slowMotion never `tooSlow`: a slow game runs below its speed.
    */
   constructor(
@@ -47,9 +50,18 @@ export class FramePacer {
 
   /** How long the core took for a batch: a slow screen is not a slow core. */
   worked(ms: number, frames: number) {
-    this.#cost = Number.isFinite(this.#cost)
-      ? this.#cost + (ms / frames - this.#cost) / 8
-      : ms / frames;
+    this.#costs.push(ms / frames);
+    if (this.#costs.length > 31) this.#costs.shift();
+  }
+
+  /**
+   * The core alone nearly fills the time of a frame, or has not run yet. The
+   * median: one batch held up for half a second says nothing of the others.
+   */
+  #slowCore() {
+    const sorted = [...this.#costs].sort((a, b) => a - b);
+    const median = sorted[sorted.length >> 1] ?? Infinity;
+    return median * this.#rate > 0.8;
   }
 
   /** Frames to emulate now (at most 3 per call), or `tooSlow`. */
@@ -64,7 +76,11 @@ export class FramePacer {
         (t) => now - t < this.#tooSlow.windowMs,
       );
       this.#stalls.push(now);
-      if (!this.#slowMotion && this.#stalls.length >= this.#tooSlow.stalls)
+      const { stalls } = this.#tooSlow;
+      if (
+        !this.#slowMotion &&
+        this.#stalls.length >= (this.#slowCore() ? stalls : 2 * stalls)
+      )
         return { tooSlow: true };
       return { frames: 1 };
     }
@@ -73,8 +89,8 @@ export class FramePacer {
     // is not the one behind (a screen at 30 Hz), and batches keep its speed.
     const behind =
       this.#slowMotion &&
-      this.#cost * this.#rate > 0.8 &&
-      now - (this.#stalls.at(-1) ?? -Infinity) < this.#tooSlow.windowMs;
+      now - (this.#stalls.at(-1) ?? -Infinity) < this.#tooSlow.windowMs &&
+      this.#slowCore();
     const frames = Math.min(behind ? 1 : 3, Math.floor(this.#remainder));
     this.#remainder -= frames;
     return { frames };

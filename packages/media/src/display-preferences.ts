@@ -128,7 +128,8 @@ export function writeDisplay(
  * The highest resolution this device held at full speed for a system: set
  * when «auto» proved too much, so the next game opens lower.
  */
-const ceilingKey = (system: string) => `cartivo:render-ceiling:${system}:v1`;
+// v2: ceilings noted before hiccups stopped counting (ADR-023) are dropped.
+const ceilingKey = (system: string) => `cartivo:render-ceiling:${system}:v2`;
 
 export function readRenderCeiling(
   system: string,

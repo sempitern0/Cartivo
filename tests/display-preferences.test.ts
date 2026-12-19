@@ -85,7 +85,7 @@ test("the resolution ceiling of a system is remembered", () => {
   writeRenderCeiling("ps2", 2, store);
   assert.equal(readRenderCeiling("ps2", store), 2);
   assert.equal(readRenderCeiling("n64", store), 4);
-  store.setItem("cartivo:render-ceiling:n64:v1", "9");
+  store.setItem("cartivo:render-ceiling:n64:v2", "9");
   assert.equal(readRenderCeiling("n64", store), 4, "an invalid value");
 });
 

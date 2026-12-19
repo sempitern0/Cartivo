@@ -22,7 +22,7 @@ Cuando se tomó, la regla general era «fidelidad original por defecto; mejoras 
 - PS2 (cámara lenta, ADR-022): cinco segundos seguidos por debajo del 85 % de velocidad;
 - N64: la pausa por «dispositivo lento».
 
-En ambos casos se recuerda un techo un paso menor para ese sistema en este dispositivo (`cartivo:render-ceiling:<sistema>:v1`) y se avisa de que el juego se verá a menor resolución la próxima vez. Una resolución fijada por el jugador no se toca.
+En ambos casos se recuerda un techo un paso menor para ese sistema en este dispositivo (`cartivo:render-ceiling:<sistema>:v2`) y se avisa de que el juego se verá a menor resolución la próxima vez. Una resolución fijada por el jugador no se toca.
 
 **4. El jugador puede fijarla** en «Ajustes del juego» y en Ajustes › Pantalla: Automática, Original, ×2, ×3 o ×4, junto a las demás opciones de pantalla (`DisplayPreferences.resolution`, por sistema). Las preferencias guardadas antes de existir el campo valen como «Automática».
 
@@ -54,3 +54,7 @@ En ambos casos se recuerda un techo un paso menor para ese sistema en este dispo
 - **Unitarias:** `tests/render-scale.test.ts`, `tests/display-preferences.test.ts` (campo nuevo, compatibilidad y techo) y el protocolo en `tests/n64.test.ts`.
 - **N64 no tiene banco local:** su comprobación es la E2E de la CI.
 - **Pendiente de QA del titular:** aspecto y velocidad con juegos reales a pantalla completa, y la bajada automática en su equipo.
+
+## Revisión 2026-12-19: un tirón no es un equipo lento
+
+Super Mario 64 bajaba a ×1 por tres parones de 200 ms al empezar, con el núcleo a 7 ms por fotograma. `FramePacer` mira ahora la mediana de los últimos lotes: con un núcleo que no llega bastan tres parones en cinco segundos; con uno rápido hacen falta seis, que es lo que se ve cuando la lenta es la GPU. La clave del techo pasa a `v2` para olvidar las bajadas anotadas con la regla anterior.

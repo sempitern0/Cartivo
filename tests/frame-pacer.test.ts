@@ -41,6 +41,45 @@ test("stalls that keep coming mean the device is too slow", () => {
   assert.equal(frames(pacer.step(12000)), 1);
 });
 
+/** 60 frames of play at 60 Hz with a core that takes `costMs` a frame. */
+function play(pacer: FramePacer, from: number, costMs: number) {
+  let now = from;
+  for (let i = 0; i < 60; i++) {
+    const step = pacer.step((now += 1000 / 60));
+    assert.ok("frames" in step);
+    if (step.frames) pacer.worked(costMs * step.frames, step.frames);
+  }
+  return now;
+}
+
+test("a few hiccups with a quick core do not mean a slow device", () => {
+  // N64 compiling shaders: the batch itself is slow, the rest take 7 ms.
+  const pacer = new FramePacer(60);
+  pacer.start(0);
+  let now = play(pacer, 0, 7);
+  for (let i = 0; i < 4; i++) {
+    pacer.worked(600, 3);
+    assert.equal(frames(pacer.step((now += 600))), 1, `hiccup ${i + 1}`);
+    now = play(pacer, now, 7);
+  }
+  // The same hiccups with a core that cannot keep up do.
+  const slow = new FramePacer(60);
+  slow.start(0);
+  now = play(slow, 0, 20);
+  assert.equal(frames(slow.step((now += 600))), 1);
+  assert.equal(frames(slow.step((now += 600))), 1);
+  assert.equal(frames(slow.step((now += 600))), "tooSlow");
+});
+
+test("a page that stalls all the time is too slow, however quick the core", () => {
+  // The GPU can be the slow one, and the core does not see it.
+  const pacer = new FramePacer(60);
+  pacer.start(0);
+  let now = play(pacer, 0, 4);
+  for (let i = 0; i < 5; i++) assert.equal(frames(pacer.step((now += 400))), 1);
+  assert.equal(frames(pacer.step((now += 400))), "tooSlow");
+});
+
 test("slow motion never pauses and runs one frame per step while behind", () => {
   const pacer = new FramePacer(60, undefined, undefined, true);
   pacer.start(0);
