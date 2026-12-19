@@ -98,7 +98,7 @@ jobs:
           node tools/build-melonds.mjs ${{ env.MODE == 'verify' && '--verify' || '' }}
           if [ "$MODE" = build ]; then
             # Committed notices must match the pinned upstream licences.
-            M=cores/melonds/build/melonDS
+            M=cores/melonds/build/melonds
             cmp $M/LICENSE apps/web/public/licenses/melonds-GPL-3.0.txt
             cmp $M/src/blip-buf/license.txt apps/web/public/licenses/blip_buf-LGPL-2.1.txt
             node tools/verify-core.mjs melonds
