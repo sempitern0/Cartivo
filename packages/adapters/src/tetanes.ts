@@ -3,7 +3,7 @@
 // built and committed by CI (ADR-008); this file never touches its internals.
 import { Core } from "../../../cores/tetanes/dist/tetanes.js";
 import type { Action, InputState } from "../../input/src/nes-input.ts";
-import { validateRom } from "./ines.ts";
+import { inesRom, validateRom } from "./ines.ts";
 
 /** Battery RAM exchanged with Cartivo's store and backups: always 8 KB. */
 export const SRAM_BYTES = 8192;
@@ -38,7 +38,7 @@ export class TetanesAdapter {
     this.battery = validateRom(rom).battery;
     if (save && save.length !== SRAM_BYTES)
       throw Error("Partida SRAM incompatible");
-    this.core = new Core(rom, 48000);
+    this.core = new Core(inesRom(rom), 48000);
     if (save && this.core.battery) this.core.set_sram(save);
   }
   input(state: InputState) {

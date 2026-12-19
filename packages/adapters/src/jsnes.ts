@@ -12,7 +12,7 @@ const buttons: Partial<Record<Action, 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7>> = {
   right: Controller.BUTTON_RIGHT,
 };
 export { MAX_ROM_BYTES, acceptedMappers, validateRom } from "./ines.ts";
-import { validateRom } from "./ines.ts";
+import { inesRom, validateRom } from "./ines.ts";
 /** Private pinned ABI: mapper0.js uses cpu.mem[$6000..$7fff]. Never exposed to UI. */
 type SramABI = { cpu: { mem: Uint8Array | number[] } };
 export class NesAdapter {
@@ -41,7 +41,7 @@ export class NesAdapter {
         if (this.audio.length < 48000) this.audio.push((l + r) / 2);
       },
     });
-    this.core.loadROM(rom);
+    this.core.loadROM(inesRom(rom));
     const memory = (this.core as unknown as SramABI).cpu.mem;
     if (memory.length !== 65536) throw Error("ABI SRAM inesperada");
     if (save && save.length !== 8192) throw Error("Partida SRAM incompatible");

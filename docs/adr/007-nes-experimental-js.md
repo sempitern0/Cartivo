@@ -48,3 +48,7 @@ El commit periódico de cada 120 frames ya no se espera dentro de `advance`. `Ba
   - `SramStore.commit` sigue confirmando solo con `oncomplete` y con dos generaciones.
 - **Órdenes que esperan:** pausa, Partidas, reinicio, importar, exportar y cualquier otra orden de la sesión esperan (`settle`) a la escritura en curso antes de leer, escribir o sustituir el núcleo.
 - **Si un commit falla:** se informa y se reintenta, y el reproductor pausa con el error, como antes.
+
+## Revisión 2026-12-19: cabeceras NES 2.0
+
+Los volcados actuales suelen llevar cabecera NES 2.0, y se rechazaban aunque el cartucho fuera de los admitidos. Ahora `ines.ts` comprueba sus campos y entrega a los núcleos una copia con cabecera iNES; el archivo del jugador no cambia. Los límites son los mismos: mappers 0–4, NTSC, 8 KB de RAM como máximo. Se rechazan con su motivo PAL y Dendy, MMC6, otras consolas y RAM de gráficos adicional.

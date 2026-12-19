@@ -2,10 +2,55 @@
 // cartridge subset whatever core runs it (ADR-007 limits, ADR-008).
 export const MAX_ROM_BYTES = 16 + 512 * 1024 + 256 * 1024;
 export const acceptedMappers = [0, 1, 2, 3, 4] as const;
-export function validateRom(bytes: Uint8Array): {
+
+const isNes2 = (bytes: Uint8Array) => (bytes[7] & 0x0c) === 8;
+
+/**
+ * Checks what only an NES 2.0 header says, for the cartridges that iNES can
+ * describe too; the rest of the limits are the common ones (validateRom).
+ * https://www.nesdev.org/wiki/NES_2.0
+ */
+function checkNes2(bytes: Uint8Array) {
+  const fail = (reason: string): never => {
+    throw Error(`Cabecera NES 2.0: ${reason}`);
+  };
+  if (bytes[7] & 3) fail("es de otra consola (VS System, PlayChoice…).");
+  const mapper = (bytes[6] >> 4) | (bytes[7] & 0xf0) | ((bytes[8] & 0x0f) << 8);
+  if (mapper > 255) fail(`Mapper ${mapper} todavía no admitido.`);
+  if (mapper === 4 && bytes[8] >> 4 === 1)
+    fail("el chip MMC6 todavía no está admitido.");
+  if (bytes[9]) fail("tamaño fuera de los límites experimentales.");
+  if (bytes[12] === 1 || bytes[12] === 3)
+    fail("solo se admiten cartuchos NTSC, no PAL ni Dendy.");
+  // Sizes are 64 << n bytes, 0 for none: work RAM low, battery RAM high.
+  const size = (shift: number) => (shift ? 64 << shift : 0);
+  const saved = size(bytes[10] >> 4);
+  if (saved + size(bytes[10] & 15) > 8192)
+    fail("más de 8 KB de RAM en el cartucho.");
+  if (!!(bytes[6] & 2) !== saved > 0)
+    fail("no concuerda si el cartucho tiene batería.");
+  // iNES means 8 KB of CHR RAM without a CHR ROM, and none with it.
+  if (bytes[11] !== (bytes[5] ? 0 : 7))
+    fail("RAM de gráficos (CHR) no admitida.");
+}
+
+/**
+ * The same cartridge with an iNES header, the one every NES core reads: an
+ * NES 2.0 file comes back as a copy with its extra fields cleared.
+ */
+export function inesRom(bytes: Uint8Array): Uint8Array {
+  if (!isNes2(bytes)) return bytes;
+  const rom = bytes.slice();
+  rom[7] &= 0xf0;
+  rom.fill(0, 8, 16);
+  return rom;
+}
+
+export function validateRom(file: Uint8Array): {
   battery: boolean;
   mapper: number;
 } {
+  let bytes = file;
   if (
     bytes.length < 16 ||
     bytes[0] !== 0x4e ||
@@ -14,7 +59,10 @@ export function validateRom(bytes: Uint8Array): {
     bytes[3] !== 0x1a
   )
     throw Error("Archivo NES inválido: falta una cabecera iNES válida.");
-  if ((bytes[7] & 0x0c) === 8) throw Error("NES 2.0 todavía no está admitido.");
+  if (isNes2(bytes)) {
+    checkNes2(bytes);
+    bytes = inesRom(bytes);
+  }
   const mapper = (bytes[6] >> 4) | (bytes[7] & 0xf0);
   if (!(acceptedMappers as readonly number[]).includes(mapper))
     throw Error(

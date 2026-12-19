@@ -56,6 +56,45 @@ test("strict format gate rejects truncation, unsupported mapper, NES2 and traine
   }
   assert.throws(() => new NesAdapter(controlDemo(), new Uint8Array(4)));
 });
+/** The demo with an NES 2.0 header: NTSC, 8 KB of battery RAM. */
+function nes2(changes: Record<number, number> = {}) {
+  const rom = controlDemo();
+  rom[7] = 0x08;
+  rom[10] = 0x70;
+  rom[15] = 1; // standard pads
+  for (const [at, value] of Object.entries(changes)) rom[Number(at)] = value;
+  return rom;
+}
+test("NES 2.0 headers of the same cartridges are accepted and play", () => {
+  const rom = nes2();
+  const before = rom.slice();
+  assert.deepEqual(validateRom(rom), validateRom(controlDemo()));
+  const core = new NesAdapter(rom);
+  const plain = new NesAdapter(controlDemo());
+  for (const c of [core, plain]) {
+    c.advance(3);
+    c.input({ ...neutral(), a: true });
+    c.advance(3);
+  }
+  assert.deepEqual(core.lastFrame(), plain.lastFrame());
+  assert.equal(core.save()[0], 1);
+  assert.deepEqual(rom, before, "the player's file is not touched");
+});
+test("NES 2.0 headers outside the admitted cartridges say why", () => {
+  for (const [changes, reason] of [
+    [{ 8: 0x01 }, /Mapper 256/], // mapper bits 8–11
+    [{ 6: 0x42, 8: 0x10 }, /MMC6/], // MMC3's submapper 1
+    [{ 9: 0x01 }, /tamaño/], // more than 4 MB of PRG
+    [{ 10: 0x80 }, /8 KB/], // 16 KB of battery RAM
+    [{ 10: 0x77 }, /8 KB/], // 8 + 8 KB
+    [{ 10: 0x00 }, /batería/], // a battery, but nothing to keep
+    [{ 11: 0x07 }, /CHR/], // CHR RAM beside the CHR ROM
+    [{ 12: 0x01 }, /PAL/],
+    [{ 7: 0x09 }, /consola/], // VS System
+  ] as [Record<number, number>, RegExp][])
+    assert.throws(() => validateRom(nes2(changes)), reason);
+  assert.doesNotThrow(() => validateRom(nes2({ 12: 0x02 })), "multi-region");
+});
 test("worker protocol rejects malformed input and unbounded frame batches", () => {
   const r = {
     v: 1,
