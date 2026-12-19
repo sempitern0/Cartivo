@@ -1,6 +1,6 @@
 # Expediente CORE-LEGAL-01 — melonDS (Nintendo DS) en WebAssembly
 
-Fecha: 2026-12-19. Responsable de la decisión: titular de Cartivo. Resultado: **accepted (uso privado)**. El conjunto es GPL-3.0-or-later, admitido por la política de uso privado (ADR-005). Si se publicara Cartivo habría que cumplir las obligaciones del apartado 3. No es asesoramiento jurídico. El núcleo **no está integrado** en la aplicación: lo medido aquí es una prueba técnica local.
+Fecha: 2026-12-19. Responsable de la decisión: titular de Cartivo. Resultado: **accepted (uso privado)**. El conjunto es GPL-3.0-or-later, admitido por la política de uso privado (ADR-005). Si se publicara Cartivo habría que cumplir las obligaciones del apartado 3. No es asesoramiento jurídico. Integrado después en el [ADR-028](../adr/028-nds-melonds.md); lo medido aquí es la prueba técnica local previa.
 
 ## 1. Identificación
 
@@ -121,4 +121,4 @@ Variante local con `-pthread` y el hilo de dibujo que trae melonDS, frente al bu
 
 ## 8. Decisión
 
-**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable; el rendimiento queda por confirmar en el navegador y con más juegos. Se integraría como **experimental**. Integrada en el [ADR-028](../adr/028-nds-melonds.md), con los textos en `apps/web/public/licenses/`; la entrada de `LICENSES.md` espera la petición expresa del titular.
+**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable; el rendimiento queda por confirmar en el navegador y con más juegos. Se integraría como **experimental**. Integrada en el [ADR-028](../adr/028-nds-melonds.md), con los textos en `apps/web/public/licenses/` y la entrada en `LICENSES.md`, autorizada por el titular el 2026-12-19.

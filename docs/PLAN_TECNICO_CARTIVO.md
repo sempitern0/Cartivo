@@ -79,7 +79,7 @@ Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está te
 1. **Nintendo DS (fase 2, decisión del titular).** melonDS (GPL-3.0) con FreeBIOS (BSD-2) para arrancar sin BIOS de Nintendo.
    - _Hecho:_ gate, adaptador, tres disposiciones de pantalla, táctil con ratón, dedo o mando, batería, Partidas y reconocimiento No-Intro ([ADR-028](adr/028-nds-melonds.md), [H5-NDS](compatibility/H5-NDS.md)). _Pokémon HeartGold_ va a velocidad completa en el navegador del equipo del titular.
    - _Empieza por:_ subir la rama: `cores/melonds/.build-request` lanza `core-melonds.yml` y el bot añade `dist/`, `manifest.json` y `sbom.json`. Hasta entonces, un clon limpio no pasa `verify:core`, las pruebas ni la build.
-   - _Terminado cuando:_ el artefacto del bot está en la rama, `tests/e2e/nds.spec.ts` pasa en los tres navegadores y el titular autoriza la entrada de melonDS en `LICENSES.md`.
+   - _Terminado cuando:_ el artefacto del bot está en la rama y `tests/e2e/nds.spec.ts` pasa en los tres navegadores.
 2. **PS2 · rendimiento del JIT.** El cuello es la CPU emulada (40–63 ms por fotograma frente a 20), no la gráfica. Upstream no trae mejoras de velocidad después de `1f27232` (comprobado el 2026-12-19: solo tres correcciones de límites de memoria, hasta `d331fea`, que conviene incorporar en el mismo build).
    - _Empieza por:_ un build con `--profiling-funcs` y un perfil de un juego real del titular que separe EE, VU, IOP, compilación de bloques y saltos entre bloques; sin ese reparto no se elige qué optimizar. `cores/play/`, `tools/build-play.mjs` y ADR-022.
    - _Terminado cuando:_ el perfil está en H4-PS2 y, si señala un coste evitable, el cambio mejora «Copiar informe» en el mismo juego y equipo; si no, queda registrado como límite.
