@@ -78,13 +78,13 @@ Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está te
 
 1. **Nintendo DS (fase 2, decisión del titular).** melonDS (GPL-3.0) con FreeBIOS (BSD-2) para arrancar sin BIOS de Nintendo.
    - _Hecho:_ gate, adaptador, tres disposiciones de pantalla, táctil con ratón, dedo o mando, batería, Partidas y reconocimiento No-Intro ([ADR-028](adr/028-nds-melonds.md), [H5-NDS](compatibility/H5-NDS.md)). _Pokémon HeartGold_ va a velocidad completa en el navegador del equipo del titular.
-   - _Empieza por:_ subir la rama: `cores/melonds/.build-request` lanza `core-melonds.yml` y el bot añade `dist/`, `manifest.json` y `sbom.json`. Hasta entonces, un clon limpio no pasa `verify:core`, las pruebas ni la build.
-   - _Terminado cuando:_ el artefacto del bot está en la rama y `tests/e2e/nds.spec.ts` pasa en los tres navegadores.
+   - _Empieza por:_ el resultado de Foundation CI en `main`, donde las E2E de la DS corren por primera vez.
+   - _Terminado cuando:_ `tests/e2e/nds.spec.ts` pasa en los tres navegadores.
 2. **PS2 · rendimiento del JIT.** El cuello es la CPU emulada (40–63 ms por fotograma frente a 20), no la gráfica. Upstream no trae mejoras de velocidad después de `1f27232` (comprobado el 2026-12-19: solo tres correcciones de límites de memoria, hasta `d331fea`, que conviene incorporar en el mismo build).
    - _Empieza por:_ un build con `--profiling-funcs` y un perfil de un juego real del titular que separe EE, VU, IOP, compilación de bloques y saltos entre bloques; sin ese reparto no se elige qué optimizar. `cores/play/`, `tools/build-play.mjs` y ADR-022.
    - _Terminado cuando:_ el perfil está en H4-PS2 y, si señala un coste evitable, el cambio mejora «Copiar informe» en el mismo juego y equipo; si no, queda registrado como límite.
 3. **PS1 · mejoras automáticas.** Los interruptores (resolución ×2 y tramado), la pantalla encendida y la prueba de resistencia ya están. Faltan activar el ×2 solo en equipos con margen y el salto de fotogramas automático.
-   - _Bloqueado por:_ el «Copiar informe» del titular con un juego 3D real ([H4-PS1](compatibility/H4-PS1.md), ADR-026 punto 4).
+   - _Bloqueado por:_ decisión del titular. Medido con Gran Turismo ([pruebas](compatibility/QA-JUEGOS-REALES.md)): en el i5-1235U el ×2 llega a 20 ms en el peor segundo, justo el presupuesto, así que ahí no hay margen para activarlo solo ([H4-PS1](compatibility/H4-PS1.md), ADR-026 punto 4).
    - _Empieza por:_ `packages/adapters/src/pcsx-rearmed.ts`, `apps/web/src/Player.svelte` y ADR-026.
    - _Terminado cuando:_ cada mejora se desactiva en Opciones, tiene prueba y la QA del titular confirma rendimiento con un juego real.
 4. **N64 · pulido tras la QA en la app.** N64 ya está en la app como experimental ([ADR-017](adr/017-n64-gpu-surface.md), [H4-N64](compatibility/H4-N64.md)).
@@ -100,6 +100,7 @@ Cada entrada dice por dónde empezar (área de `pnpm context`), cuándo está te
 
 ### 3.3 Deuda técnica conocida (cuando toque su área)
 
+- **Fallos vistos con juegos reales** ([detalle](compatibility/QA-JUEGOS-REALES.md)): SNES con Super FX en negro (prioritario), cabeceras NES 2.0 rechazadas y bajada de resolución de N64 sin motivo.
 - **App.svelte (≈965 líneas, cerca del límite de 1000):** antes de añadir nada, extraer los avisos de carátulas con la ficha (`recognizedNote`, `artProblem`, `infoHash`) a un componente. La detección de juegos ya vive en `open-files.ts`.
 - Sincronía A/V fina; ajustes de núcleo declarados por schema; P2–P4 (varios mandos en una partida); GBA RTC y sensores; paletas DMG opcionales; presupuestos de rendimiento medidos por núcleo (§7).
 - **H3 · biblioteca y experiencia:** carátulas del jugador, ajustes por juego e inglés.

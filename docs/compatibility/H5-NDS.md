@@ -1,13 +1,13 @@
 # H5-NDS — Nintendo DS (melonDS)
 
-Estado: **experimental, pendiente del build versionado.** La DS funciona de extremo a extremo en local ([ADR-028](../adr/028-nds-melonds.md)), con el núcleo compilado por la receta del repositorio. Falta el artefacto del workflow `core-melonds.yml`.
+Estado: **experimental.** La DS funciona de extremo a extremo en local ([ADR-028](../adr/028-nds-melonds.md)), y el núcleo versionado es idéntico al que se probó.
 
 ## Expediente
 
 | Campo | Evidencia |
 |---|---|
 | Núcleo | melonDS 1.1 (`b86390e`), GPL-3.0-or-later; expediente [MELONDS_CORE_GATE](../research/MELONDS_CORE_GATE.md) |
-| Build | Local con `tools/build-melonds.mjs` y emsdk 6.0.12 (Docker), SHA-256 `09f8d4b56c13…`, idéntico en dos compilaciones. **Run y commit del bot: pendientes** |
+| Build | `core-melonds.yml` sobre `ab15fe2`: emsdk 6.0.12; commit del bot `2dc9467`, SHA-256 `09f8d4b56c13…`, idéntico a las compilaciones locales |
 | Firmware | FreeBIOS (BSD-2-Clause) y ajustes generados; sin BIOS ni firmware de Nintendo |
 | Cartuchos | Descifrados, ≤ 256 MB, con CRC de cabecera (`packages/adapters/src/nds-header.ts`) |
 | Fixture | `packages/fixtures/src/nds-control-demo.ts`, SHA-256 `d409b2062fb4075c0499000089df379c903bacb2c5f01ba9c15221c944cdbb4a` (131072 bytes) |
