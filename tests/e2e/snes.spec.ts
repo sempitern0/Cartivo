@@ -159,7 +159,7 @@ test("Controles shows X and Y and says which consoles use them", async ({
   ).toContainText("J");
   await expect(
     page.getByText(
-      "X e Y solo los usan SNES, Mega Drive, PlayStation, N64 y PS2.",
+      "X e Y solo los usan Nintendo DS, SNES, Mega Drive, PlayStation, N64 y PS2.",
     ),
   ).toBeVisible();
 });
