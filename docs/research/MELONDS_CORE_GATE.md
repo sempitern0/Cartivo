@@ -77,7 +77,25 @@ Build local (contenedor oficial `emscripten/emsdk:6.0.12`), Node 24.22.1 y la fi
 | Las dos CPU al 100 %, 1000 cuadriláteros | 20–35 |
 | Las dos CPU al 100 %, 1500 cuadriláteros con textura | 22–38 |
 
-Lectura: un juego que duerme las CPU mientras espera cabe en el presupuesto; uno que las tenga ocupadas no mantendrá la velocidad completa en este equipo. El coste dominante es el intérprete de ARM, no el dibujo. Dónde cae un juego real **no está medido**. En el peor caso la carga de fondo del equipo casi duplicó el tiempo.
+Lectura: un juego que duerme las CPU mientras espera cabe en el presupuesto; uno que las tenga ocupadas no mantendrá la velocidad completa en este equipo. El coste dominante es el intérprete de ARM, no el dibujo. En el peor caso la carga de fondo del equipo casi duplicó el tiempo.
+
+### Juego real (2026-12-19)
+
+*Pokémon HeartGold* (USA), copia privada del titular, descifrada; se ejecutó en local y nada suyo entra en el repositorio. Mismo equipo, mismo build y Node, con otros programas abiertos:
+
+| Escena | ms por fotograma (media) | p95 |
+|---|---|---|
+| Presentación, menús y diálogos 2D | 3–7 | 4–16 |
+| Interior de la casa (3D) | 11–13 | 14–20 |
+| Pueblo Primavera, exterior (3D) | 14–18 | 18–24 |
+| Pueblo, con la pantalla de guardar abierta | 18–23 | 24–31 |
+
+- Arranca, se ve correctamente, genera audio y responde a botones y táctil desde la presentación hasta el exterior.
+- El juego guarda en su batería de 512 KB; al abrirlo de cero solo con ella, «Continue» devuelve la partida al mismo sitio.
+- La instantánea (19,8 MB; 1,9 MB con zlib nivel 1) se restaura en otra ejecución.
+- Perfil del exterior: cerca del 45 % es CPU y memoria emuladas, el 21 % dibujo 3D, el 14 % dibujo 2D, el 2 % audio y el resto sin clasificar.
+
+Lectura: los interiores caben con holgura escasa y los exteriores quedan **en el límite, sin margen** para la aplicación. Upstream sabe dibujar el 3D en otro hilo, y Cartivo ya ofrece página aislada e hilos para PS2; podría recortar hasta ese 21 %, pero es una **hipótesis sin medir**. Es un solo juego y no se ha medido en navegador.
 
 ## 7. Trazabilidad
 
@@ -88,4 +106,4 @@ Lectura: un juego que duerme las CPU mientras espera cabe en el presupuesto; uno
 
 ## 8. Decisión
 
-**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica es viable con reserva de rendimiento. Se integraría como **experimental**. `LICENSES.md` y los textos de `apps/web/public/licenses/` se actualizan al integrar, con la petición expresa del titular.
+**accepted (uso privado).** La licencia y el firmware no bloquean la integración, y la prueba técnica, con un juego real incluido, es viable con reserva de rendimiento. Se integraría como **experimental**. `LICENSES.md` y los textos de `apps/web/public/licenses/` se actualizan al integrar, con la petición expresa del titular.
