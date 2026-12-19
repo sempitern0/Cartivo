@@ -580,5 +580,5 @@
 
 ### Game Gear
 
-- Nueva consola, experimental: cartuchos `.gg` de hasta 4 MB con el núcleo de Master System y Mega Drive, sin BIOS. Imagen a 4:3 como su pantalla, batería, Partidas, reconocimiento No-Intro y su logo (ADR-014). Necesita el build de `core-genesis-plus-gx.yml`.
+- Nueva consola, experimental: cartuchos `.gg` de hasta 4 MB con el núcleo de Master System y Mega Drive, sin BIOS. Imagen a 4:3 como su pantalla, batería, Partidas, reconocimiento No-Intro y su logo (ADR-014).
 - También se abren los cartuchos de Game Gear que llevan dentro un juego de Master System.

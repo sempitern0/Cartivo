@@ -7,7 +7,7 @@ Estado: **experimental.** Master System y Mega Drive funcionan de extremo a extr
 | Campo     | Evidencia                                                                                                                                                                                                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Núcleo    | Genesis Plus GX `a5834b3`, licencia no comercial propia; expediente [GENESIS_PLUS_GX_CORE_GATE](../research/GENESIS_PLUS_GX_CORE_GATE.md)                                                                                                                                     |
-| Build     | `core-genesis-plus-gx.yml` (run 47278755394), commit del bot `62965f4`; `dist/genesis-plus-gx.wasm` SHA-256 `d0cfe0341834…` (2 348 664 bytes). Primer build: sobre `8cc09ce`, bot `7d354d6`                                                                                   |
+| Build     | Vigente: el de «Game Gear», más abajo. Anterior: `core-genesis-plus-gx.yml` (run 47278755394), commit del bot `62965f4`; `dist/genesis-plus-gx.wasm` SHA-256 `d0cfe0341834…` (2 348 664 bytes). Primer build: sobre `8cc09ce`, bot `7d354d6`                                                                                   |
 | Vídeo     | Cada modo a su tamaño real (revisión 2026-12-04): Mega Drive H32 a 256 y H40 a 320 de ancho, 224 líneas o 240 en PAL V30; Master System 192, 224 o 240 líneas. Antes H32 se estiraba a 320 y PAL se recortaba a 224. Se muestra a 4:3 (`sega.test.ts`, E2E «Mega Drive H32…») |
 | Firmware  | Ninguno: arranque directo; TMSS y BIOS de Master System nunca se cargan                                                                                                                                                                                                       |
 | Cartuchos | Mega Drive NTSC, PAL (≈ 49,70 Hz) o multirregión ≤ 10 MB (Mega-CD, 32X y SMD intercalado, rechazados); Master System y Game Gear ≤ 4 MB                                                                                                                             |
@@ -52,7 +52,7 @@ Las dos son programas propios de Cartivo, de 64 KB y con RAM de batería.
 
 ## Game Gear (2026-12-19)
 
-Estado: **experimental**; **pendiente del build de `core-genesis-plus-gx.yml`**. Hasta que el bot lo añada, abrir un `.gg` falla y sus tres pruebas están en rojo. Todo lo de abajo se comprobó con el mismo puente compilado en local con emsdk 6.0.12 (SHA-256 `323b88798d16…`, sin versionar).
+Estado: **experimental**. Build de `core-genesis-plus-gx.yml` sobre `9cad9de`, commit del bot `410828a`; `dist/genesis-plus-gx.wasm` SHA-256 `323b88798d16…` (2 348 729 bytes), idéntico al compilado en local con el que se probó en la app.
 
 - **Fixture** `ggControlDemo()` (`sms-control-demo.ts`): SHA-256 `a54b3fe1df793b0bbb65a275917d3b5627b4fea2a0a470205e7c3caca207d8e5`. Como la de Master System, pero el botón 1 pinta el sprite de naranja (un color de 12 bits que Master System no tiene) y Start, de cian.
 - `tests/sega.test.ts`: 160×144, color de 12 bits, Start, RAM del cartucho releída al reabrir y 0,23 ms/frame en Node; cartucho en modo Master System a 256×192 con su paleta (la fixture de Master System con el CRC de uno conocido).
