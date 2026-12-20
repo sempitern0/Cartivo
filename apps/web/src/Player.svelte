@@ -9,7 +9,7 @@
   import { GameNotices } from "./game-notices.svelte.ts";
   import { DualScreen } from "./dual-screen.svelte.ts";
   import GamePause from "./GamePause.svelte";
-  import { whenTooSlow } from "../../../packages/runtime/src/slowness.ts";
+  import { slowNotice } from "../../../packages/runtime/src/slowness.ts";
   import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
@@ -271,8 +271,6 @@
    * «Automática» was too much for this device: the next game opens one
    * step lower. Says so once; a resolution the player fixed is theirs.
    */
-  /** «auto» lowered the next session's resolution during this one. */
-  let loweredThisSession = false;
   function lowerResolution() {
     if (display.resolution !== "auto" || drawnScale <= 1) return false;
     writeRenderCeiling(system.id, drawnScale - 1);
@@ -337,7 +335,6 @@
       if (isolation) throw Error(isolation);
       const canvas = system.surface ? surfaceFor(screen) : undefined;
       // Rendered for the screen, not the window: full screen needs no change.
-      loweredThisSession = false;
       drawnScale = canvas
         ? renderScale(
             display.resolution,
@@ -491,21 +488,12 @@
     }
     const step = pacer.step(now);
     if ("tooSlow" in step) {
-      const verdict = whenTooSlow({
-        loweredBefore: loweredThisSession,
-        lowered: lowerResolution(),
-        slowMotion: false,
-      });
-      if (!verdict.pause) {
-        // A performance notice: play goes on, counting stalls afresh.
-        loweredThisSession = true;
-        if (verdict.message) notices.advise(verdict.message);
-        pacer.start(now);
-        loop = requestAnimationFrame(pump);
-        return;
-      }
-      problem = verdict.message;
-      await pause();
+      // Said once: from here on the game runs as fast as it can.
+      notices.advise(
+        slowNotice({ lowered: lowerResolution(), slowMotion: false }),
+      );
+      pacer.slowDown(now);
+      loop = requestAnimationFrame(pump);
       return;
     }
     const count = step.frames;
@@ -532,10 +520,7 @@
         speed = samples >= 30 && percent < 95 ? percent : undefined;
         slowSeconds = speed !== undefined && speed < 85 ? slowSeconds + 1 : 0;
         if (slowSeconds >= 5 && lowerResolution())
-          notices.advise(
-            whenTooSlow({ lowered: true, slowMotion: true, loweredBefore: false })
-              .message,
-          );
+          notices.advise(slowNotice({ lowered: true, slowMotion: true }));
       }
       if (!active) return;
       if (r.pixels && screen) {

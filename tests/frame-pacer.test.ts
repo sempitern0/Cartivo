@@ -92,6 +92,17 @@ test("slow motion never pauses and runs one frame per step while behind", () => 
   assert.equal(frames(pacer.step(50)), 3);
 });
 
+test("a game found too slow goes on in slow motion, told only once", () => {
+  const pacer = new FramePacer(60);
+  pacer.start(0);
+  pacer.step(300);
+  pacer.step(600);
+  assert.equal(frames(pacer.step(900)), "tooSlow");
+  pacer.slowDown(900);
+  for (const now of [1200, 1500, 1800, 2100, 2400])
+    assert.equal(frames(pacer.step(now)), 1);
+});
+
 test("slow motion is for a slow device, not for a slow screen", () => {
   // A display at 30 Hz (a browser saving energy) and one stall at the start:
   // a core that is quick keeps its speed, one that is slow does not.

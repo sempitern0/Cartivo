@@ -6,7 +6,7 @@ import { join } from "node:path";
 /**
  * Heavy tests (N64 drawing with WebGL2 in software, PS1 discs, the 100
  * cycles) run alone: on a CI runner, anything emulating beside them slows
- * them until the player pauses itself («no consigue mantener la velocidad»).
+ * them until the player goes into slow motion (ADR-026).
  * A file uses `test.use({ heavy: true })`, a single test the tag `@heavy`.
  *
  * A readers-writer lock across workers, on the file system: a heavy test

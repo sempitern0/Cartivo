@@ -1,44 +1,22 @@
 /**
- * When the device cannot keep a game's speed (ADR-026). Lowering the
- * resolution of a console drawn by the GPU is the answer, and it is a
- * performance notice, not an error: the game goes on and the next session
- * opens at the lower resolution (the core sets it when it starts). Only
- * when there was nothing to lower does the game pause and say why.
+ * What the player reads when the device cannot keep a game's speed
+ * (ADR-026). It is a performance notice, said once a session, never an error
+ * and never a pause: the game goes on, slower if need be. A console drawn by
+ * the GPU can also open at a lower resolution the next time (the core sets
+ * it when it starts).
  */
-export type SlowVerdict = {
-  pause: boolean;
-  tone: "notice" | "problem";
-  message: string;
-};
-
-export function whenTooSlow({
+export function slowNotice({
   lowered,
   slowMotion,
-  loweredBefore,
 }: {
   /** The resolution ceiling was just lowered for the next session. */
   lowered: boolean;
-  /** PS2: it runs below its speed instead of pausing. */
+  /** PS2 and Nintendo DS: paced in slow motion from the start. */
   slowMotion: boolean;
-  /**
-   * Lowered earlier in this session: the device stays slow until the next
-   * one, so play goes on quietly (the notice was already given).
-   */
-  loweredBefore: boolean;
-}): SlowVerdict {
-  if (loweredBefore) return { pause: false, tone: "notice", message: "" };
-  if (lowered)
-    return {
-      pause: false,
-      tone: "notice",
-      message: slowMotion
-        ? "Va por debajo de su velocidad a esta resolución. La próxima vez que abras el juego se verá a una resolución menor y más fluida."
-        : "Este equipo va justo a esta resolución. Sigue jugando: la próxima vez que abras el juego se verá a una resolución menor y más fluida.",
-    };
-  return {
-    pause: true,
-    tone: "problem",
-    message:
-      "Este dispositivo no consigue mantener la velocidad del juego. Reanuda para seguir; el juego nunca se acelera para recuperar.",
-  };
+}): string {
+  if (!lowered)
+    return "Este equipo va justo con este juego: puede ir más lento de lo normal. Cerrar otras pestañas y programas ayuda.";
+  return slowMotion
+    ? "Va por debajo de su velocidad a esta resolución. La próxima vez que abras el juego se verá a una resolución menor y más fluida."
+    : "Este equipo va justo a esta resolución. Sigue jugando: la próxima vez que abras el juego se verá a una resolución menor y más fluida.";
 }

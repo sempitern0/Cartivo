@@ -2,12 +2,12 @@
 // The game never speeds up to catch up: after a stall (a slow first frame
 // while the browser compiles WebAssembly, garbage collection, a busy device)
 // the backlog is dropped and play continues. Only stalls that keep coming
-// mean the device cannot hold the speed, and the player pauses: a few with a
+// mean the device cannot hold the speed, and the player says so: a few with a
 // core that is slow, more with one that is quick (shaders being compiled, a
 // busy page), since then only the rest of the page can be the slow part.
-// A demanding console (PS2) is paced in slow motion instead: it is never
-// paused for being slow, and while it cannot keep up it runs one frame per
-// step, so every frame is shown and requests stay short.
+// From then on (from the start for a demanding console, PS2) the game is paced
+// in slow motion: while it cannot keep up it runs one frame per step, so
+// every frame is shown and requests stay short.
 
 export type PacerStep = { frames: number } | { tooSlow: true };
 
@@ -46,6 +46,12 @@ export class FramePacer {
     this.#time = now;
     this.#remainder = 0;
     this.#stalls = [];
+  }
+
+  /** The device is too slow for the game: paced in slow motion from `now`. */
+  slowDown(now: number) {
+    this.#slowMotion = true;
+    this.start(now);
   }
 
   /** How long the core took for a batch: a slow screen is not a slow core. */
