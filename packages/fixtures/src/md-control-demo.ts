@@ -254,3 +254,15 @@ export function mdControlDemo({ pal = false } = {}): Uint8Array {
   rom.set([sum >> 8, sum & 255], 0x18e);
   return rom;
 }
+
+/** A cartridge as a Super Magic Drive copier writes it (.smd). */
+export function smd(rom: Uint8Array): Uint8Array {
+  const out = new Uint8Array(512 + rom.length);
+  out.set([rom.length / 0x4000, 3, 0, 0, 0, 0, 0, 0, 0xaa, 0xbb, 6]);
+  for (let block = 0; block < rom.length; block += 0x4000)
+    for (let i = 0; i < 0x2000; i++) {
+      out[512 + block + 0x2000 + i] = rom[block + i * 2];
+      out[512 + block + i] = rom[block + i * 2 + 1];
+    }
+  return out;
+}

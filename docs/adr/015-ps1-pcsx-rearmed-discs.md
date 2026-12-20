@@ -89,3 +89,9 @@ El titular prioriza un MVP jugable hasta PS2. Tras Mega Drive tocaba N64 o PS1, 
   - **Límite:** una Partida guarda el estado de la consola, no qué disco hay en la bandeja: antes de cargar una de otro disco hay que poner ese disco.
 - **CHD:** compilado con `HAVE_CHD` (libchdr y sus decodificadores LZMA, Zstandard y FLAC), leído por la misma VFS. Licencias: libchdr BSD-3-Clause, LZMA SDK dominio público, Zstandard BSD-3-Clause o GPL-2.0, dr_flac Unlicense o MIT-0; todas en el SBOM y admitidas por la política de uso privado y, a diferencia del núcleo, también publicables.
 - **Pruebas:** fixtures propios de dos discos (`ps1TwoDiscDemo`, el segundo en verde) y CHD v5 sin comprimir (`ps1DiscChd`), en Node (`tests/ps1.test.ts`) y E2E (`tests/e2e/ps1.spec.ts`).
+
+## Revisión 2026-12-20: más formas de abrir un disco
+
+- **Imágenes `.img`** (CloneCD) y archivos que acompañan al disco (`.sbi`, `.sub`, `.ccd`, con su mismo nombre): se entregan al núcleo y se copian a la biblioteca, sin entrar en la identidad del juego.
+- **Varios discos sin `.m3u`:** si todos los archivos abiertos son discos del mismo juego, Cartivo genera la lista.
+- **`.pbp` descartado:** el núcleo no abrió la fixture generada (fallaba al leer el primer bloque comprimido, sin causa determinada). No se anuncia.

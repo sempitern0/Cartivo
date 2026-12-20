@@ -15,6 +15,9 @@ const supported: Record<number, Cartridge> = {
   0x06: { name: "MBC2+BATTERY", battery: true },
   0x08: { name: "ROM+RAM", battery: false },
   0x09: { name: "ROM+RAM+BATTERY", battery: true },
+  0x0b: { name: "MMM01", battery: false },
+  0x0c: { name: "MMM01+RAM", battery: false },
+  0x0d: { name: "MMM01+RAM+BATTERY", battery: true },
   0x0f: { name: "MBC3+TIMER+BATTERY", battery: true },
   0x10: { name: "MBC3+TIMER+RAM+BATTERY", battery: true },
   0x11: { name: "MBC3", battery: false },
@@ -26,19 +29,17 @@ const supported: Record<number, Cartridge> = {
   0x1c: { name: "MBC5+RUMBLE", battery: false },
   0x1d: { name: "MBC5+RUMBLE+RAM", battery: false },
   0x1e: { name: "MBC5+RUMBLE+RAM+BATTERY", battery: true },
+  // No camera here: SameBoy takes its pictures of noise.
+  0xfc: { name: "Pocket Camera", battery: true },
+  0xfe: { name: "HuC3", battery: true },
+  0xff: { name: "HuC1+RAM+BATTERY", battery: true },
 };
 
 /** Known but unsupported hardware, named in the error message. */
 const unsupported: Record<number, string> = {
-  0x0b: "MMM01",
-  0x0c: "MMM01",
-  0x0d: "MMM01",
   0x20: "MBC6",
   0x22: "MBC7 (sensor de inclinación)",
-  0xfc: "Pocket Camera",
   0xfd: "Bandai TAMA5",
-  0xfe: "HuC3",
-  0xff: "HuC1",
 };
 
 export type GbCartridge = {
@@ -56,7 +57,7 @@ export function validateGbRom(rom: Uint8Array): GbCartridge {
     );
   if (rom.length > MAX_GB_ROM_BYTES)
     throw Error("El cartucho supera los 8 MB admitidos.");
-  if (headerChecksum(rom) !== rom[0x14d])
+  if (!isGbHeader(rom))
     throw Error(
       "La cabecera del cartucho está dañada o no es un juego de Game Boy.",
     );
@@ -77,6 +78,14 @@ export function validateGbRom(rom: Uint8Array): GbCartridge {
     mapper: cartridge.name,
   };
 }
+
+/** The first bytes of the logo every licensed cartridge carries. */
+export const hasGbLogo = (rom: Uint8Array) =>
+  [0xce, 0xed, 0x66, 0x66].every((byte, i) => rom[0x104 + i] === byte);
+
+/** Translations and hacks often break the checksum, never the logo. */
+const isGbHeader = (rom: Uint8Array) =>
+  headerChecksum(rom) === rom[0x14d] || hasGbLogo(rom);
 
 /** Cartridge header checksum over $0134–$014C. */
 export function headerChecksum(rom: Uint8Array): number {

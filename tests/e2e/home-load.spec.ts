@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures.ts";
+import { zipArchive } from "../zip-archive.ts";
 import { leaveGame } from "./play.ts";
 
 // Inicio is one place for a game (DESIGN.md): drop a ROM anywhere or click
@@ -117,6 +118,64 @@ test("with games, Inicio has no load zone: «Añadir juego» stays in the header
   await expect(
     page.getByRole("button", { name: /^Añadir un juego de/ }),
   ).toHaveCount(0);
+});
+
+test("a .zip with several games asks which one, from any page", async ({
+  page,
+}) => {
+  const bytes = new Uint8Array(await rom());
+  await page.goto("/#juegos");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "juegos.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      zipArchive([
+        { name: "leeme.txt", bytes: new Uint8Array(20) },
+        { name: "uno.nes", bytes },
+        { name: "dos.nes", bytes },
+      ]),
+    ),
+  });
+  const dialog = page.getByRole("dialog", { name: "¿Cuál quieres jugar?" });
+  await dialog.getByRole("button", { name: /dos\.nes/ }).click();
+  await running(page);
+  await expect(page.getByRole("heading", { name: "dos.nes" })).toBeVisible();
+});
+
+test("files that cannot be opened say why on the page they were opened", async ({
+  page,
+}) => {
+  await page.goto("/#juegos");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "juego.7z",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.alloc(64),
+  });
+  await expect(page.getByRole("alert")).toContainText("Descomprime");
+});
+
+test("a device too slow for the game: one notice, and the game goes on", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "lento.nes",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(await rom()),
+  });
+  await running(page);
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate(() => {
+      const until = performance.now() + 400;
+      while (performance.now() < until);
+    });
+    await page.waitForTimeout(60);
+  }
+  await expect(
+    page.getByRole("status").filter({ hasText: "más lento de lo normal" }),
+  ).toBeVisible();
+  await running(page);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test.describe("on a touch screen", () => {

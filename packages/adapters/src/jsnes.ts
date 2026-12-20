@@ -11,8 +11,7 @@ const buttons: Partial<Record<Action, 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7>> = {
   left: Controller.BUTTON_LEFT,
   right: Controller.BUTTON_RIGHT,
 };
-export { MAX_ROM_BYTES, acceptedMappers, validateRom } from "./ines.ts";
-import { inesRom, validateRom } from "./ines.ts";
+import { inesRom, validateJsnesRom } from "./ines.ts";
 /** Private pinned ABI: mapper0.js uses cpu.mem[$6000..$7fff]. Never exposed to UI. */
 type SramABI = { cpu: { mem: Uint8Array | number[] } };
 export class NesAdapter {
@@ -24,7 +23,7 @@ export class NesAdapter {
   readonly saveBytes = 8192;
   frames = 0;
   constructor(rom: Uint8Array, save?: Uint8Array) {
-    this.battery = validateRom(rom).battery;
+    this.battery = validateJsnesRom(rom).battery;
     this.core = new NES({
       sampleRate: 48000,
       onFrame: (buffer) => {

@@ -25,7 +25,8 @@ export type GameSource =
 export const demo: GameSource = { kind: "demo" };
 
 export function sourceTitle(source: GameSource): string {
-  if (source.kind === "file") return source.file.name;
+  if (source.kind === "file")
+    return displayName({ name: source.file.name }).title;
   if (source.kind === "library") return displayName(source.entry).title;
   return "Demo de controles";
 }

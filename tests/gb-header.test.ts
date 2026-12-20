@@ -38,13 +38,20 @@ test("damaged, truncated or unsupported cartridges are rejected", () => {
   const big = gbControlDemo();
   big[0x148] = 0x01; // claims 64 KiB
   assert.throws(() => validateGbRom(fix(big)), /incompleto/);
-  const camera = gbControlDemo();
-  camera[0x147] = 0xfc;
-  assert.throws(() => validateGbRom(fix(camera)), /Pocket Camera/);
+  const tilt = gbControlDemo();
+  tilt[0x147] = 0x22;
+  assert.throws(() => validateGbRom(fix(tilt)), /MBC7/);
   const unknown = gbControlDemo();
   unknown[0x147] = 0x42;
   assert.throws(() => validateGbRom(fix(unknown)), /desconocido \(\$42\)/);
   const rtc = gbControlDemo();
   rtc[0x147] = 0x10;
   assert.equal(validateGbRom(fix(rtc)).mapper, "MBC3+TIMER+RAM+BATTERY");
+});
+
+test("a translation that left the checksum wrong is still a cartridge", () => {
+  const rom = gbControlDemo();
+  rom[0x134] ^= 1;
+  rom.set([0xce, 0xed, 0x66, 0x66], 0x104); // how the logo starts
+  assert.equal(validateGbRom(rom).battery, true);
 });

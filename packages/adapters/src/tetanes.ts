@@ -3,9 +3,10 @@
 // built and committed by CI (ADR-008); this file never touches its internals.
 import { Core } from "../../../cores/tetanes/dist/tetanes.js";
 import type { Action, InputState } from "../../input/src/nes-input.ts";
-import { inesRom, validateRom } from "./ines.ts";
+import { cleanHeader, validateRom } from "./ines.ts";
 
-/** Battery RAM exchanged with Cartivo's store and backups: always 8 KB. */
+/** Battery RAM exchanged with Cartivo's store and backups: 8 KB but for the
+ * few boards that keep more. */
 export const SRAM_BYTES = 8192;
 
 // Bit order must match BUTTONS in cores/tetanes/src/lib.rs.
@@ -31,14 +32,23 @@ export function inputBits(state: InputState): number {
 export class TetanesAdapter {
   private core: Core;
   readonly battery: boolean;
-  readonly saveBytes = SRAM_BYTES;
+  readonly saveBytes: number;
   frames = 0;
   /** Requires the wasm module to be initialised (see core.ts). */
   constructor(rom: Uint8Array, save?: Uint8Array) {
-    this.battery = validateRom(rom).battery;
-    if (save && save.length !== SRAM_BYTES)
+    const { battery, mapper, largeSave } = validateRom(rom);
+    this.battery = battery;
+    this.core = new Core(cleanHeader(rom), 48000);
+    // MMC1 gets 32 KB from TetaNES whatever the cartridge had: those saves
+    // stay at 8 KB, shared with JSNES, unless the header asks for more.
+    this.saveBytes =
+      battery && (mapper > 4 || largeSave)
+        ? Math.max(SRAM_BYTES, this.core.sram().length)
+        : SRAM_BYTES;
+    if (save && save.length !== this.saveBytes) {
+      this.core.free();
       throw Error("Partida SRAM incompatible");
-    this.core = new Core(inesRom(rom), 48000);
+    }
     if (save && this.core.battery) this.core.set_sram(save);
   }
   input(state: InputState) {
@@ -58,8 +68,9 @@ export class TetanesAdapter {
     };
   }
   save() {
-    const out = new Uint8Array(SRAM_BYTES);
-    if (this.core.battery) out.set(this.core.sram().subarray(0, SRAM_BYTES));
+    const out = new Uint8Array(this.saveBytes);
+    if (this.core.battery)
+      out.set(this.core.sram().subarray(0, this.saveBytes));
     return out;
   }
   /** Copy of the last presented frame (RGBA 256×240; empty before any frame). */

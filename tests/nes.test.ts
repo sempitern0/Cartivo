@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { NesAdapter, validateRom } from "../packages/adapters/src/jsnes.ts";
+import { NesAdapter } from "../packages/adapters/src/jsnes.ts";
+import {
+  validateJsnesRom,
+  validateRom,
+} from "../packages/adapters/src/ines.ts";
 import { controlDemo } from "../packages/fixtures/src/control-demo.ts";
 import { neutral } from "../packages/input/src/nes-input.ts";
 import { parseRequest as parseNesRequest } from "../packages/runtime/src/protocol.ts";
@@ -40,21 +44,35 @@ test("real NES fixture renders, responds to input, produces audio and restores S
   for (let i = 0; i < 20; i++) restored.advance(3);
   assert.equal(restored.save()[0], 2);
 });
-test("strict format gate rejects truncation, unsupported mapper, NES2 and trainer", () => {
+test("only what keeps a cartridge from running is refused", () => {
   assert.equal(validateRom(controlDemo()).battery, true);
-  assert.throws(() => validateRom(controlDemo().subarray(0, 20)));
-  for (const [offset, value] of [
-    [6, 0x52],
-    [7, 8],
-    [6, 6],
-    [9, 1],
-    [8, 2],
-  ]) {
-    const bytes = controlDemo();
-    bytes[offset] = value;
-    assert.throws(() => validateRom(bytes));
-  }
+  assert.throws(() => validateRom(controlDemo().subarray(0, 20)), /incompleto/);
+  const header = (changes: Record<number, number>) => {
+    const rom = controlDemo();
+    for (const [at, value] of Object.entries(changes)) rom[Number(at)] = value;
+    return rom;
+  };
+  assert.throws(() => validateRom(header({ 6: 0x62 })), /mapper 6/);
+  assert.throws(() => validateRom(header({ 6: 6 })), /trainer/);
+  assert.throws(() => validateRom(header({ 7: 1 })), /recreativa/);
+  // PAL, RAM size, four-screen: the core knows what to do with them.
+  for (const changes of [{ 9: 1 }, { 8: 2 }, { 6: 0x4a }] as Record<
+    number,
+    number
+  >[])
+    assert.doesNotThrow(() => validateRom(header(changes)));
   assert.throws(() => new NesAdapter(controlDemo(), new Uint8Array(4)));
+});
+test("a header signed by an old tool and padding after the game are harmless", () => {
+  const signed = controlDemo();
+  signed.set(new TextEncoder().encode("DiskDude!"), 7);
+  const padded = new Uint8Array(signed.length + 512);
+  padded.set(signed);
+  assert.deepEqual(validateRom(padded), validateRom(controlDemo()));
+  const core = new NesAdapter(padded);
+  const plain = new NesAdapter(controlDemo());
+  for (const c of [core, plain]) for (let i = 0; i < 20; i++) c.advance(3);
+  assert.deepEqual(core.lastFrame(), plain.lastFrame());
 });
 /** The demo with an NES 2.0 header: NTSC, 8 KB of battery RAM. */
 function nes2(changes: Record<number, number> = {}) {
@@ -82,19 +100,24 @@ test("NES 2.0 headers of the same cartridges are accepted and play", () => {
 });
 test("NES 2.0 headers outside the admitted cartridges say why", () => {
   for (const [changes, reason] of [
-    [{ 8: 0x01 }, /Mapper 256/], // mapper bits 8–11
-    [{ 6: 0x42, 8: 0x10 }, /MMC6/], // MMC3's submapper 1
-    [{ 9: 0x01 }, /tamaño/], // more than 4 MB of PRG
-    [{ 10: 0x80 }, /8 KB/], // 16 KB of battery RAM
-    [{ 10: 0x77 }, /8 KB/], // 8 + 8 KB
-    [{ 10: 0x00 }, /batería/], // a battery, but nothing to keep
-    [{ 11: 0x07 }, /CHR/], // CHR RAM beside the CHR ROM
-    [{ 12: 0x01 }, /PAL/],
-    [{ 7: 0x09 }, /consola/], // VS System
+    [{ 8: 0x01 }, /mapper 256/], // mapper bits 8–11
+    [{ 9: 0x01 }, /incompleto/], // more than 4 MB of PRG
+    [{ 9: 0x0f }, /tamaño/], // exponent notation
+    [{ 7: 0x09 }, /recreativa/], // VS System
   ] as [Record<number, number>, RegExp][])
     assert.throws(() => validateRom(nes2(changes)), reason);
-  assert.doesNotThrow(() => validateRom(nes2({ 12: 0x02 })), "multi-region");
+  for (const changes of [{ 12: 1 }, { 12: 2 }, { 10: 0x77 }, { 11: 7 }])
+    assert.doesNotThrow(() => validateRom(nes2(changes)));
+  assert.equal(validateRom(nes2({ 10: 0x90 })).largeSave, 32768);
 });
+test("JSNES keeps to the boards it was tested with and points to TetaNES", () => {
+  const rom = controlDemo();
+  rom[6] = 0x72;
+  assert.equal(validateRom(rom).mapper, 7);
+  assert.throws(() => validateJsnesRom(rom), /mapper 7.*TetaNES/);
+  assert.throws(() => validateJsnesRom(nes2({ 10: 0x90 })), /TetaNES/);
+});
+
 test("worker protocol rejects malformed input and unbounded frame batches", () => {
   const r = {
     v: 1,

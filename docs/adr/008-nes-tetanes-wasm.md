@@ -11,7 +11,7 @@ ADR-007 dejó abierto el gate WASM porque el entorno no tenía toolchain Rust. L
 - **Núcleo:** crate publicado `tetanes-core = "=0.17.0"` (MIT OR Apache-2.0), sin parches, envuelto por `cores/tetanes` (`wasm-bindgen`). El envoltorio solo emula: sin sistema de archivos, `localStorage` ni hilos; la SRAM entra y sale como bytes para que `SramStore` siga siendo el único escritor. Vídeo `Pixellate` (un píxel RGBA por píxel PPU, aspecto original; el filtro NTSC compuesto no se activa), región NTSC y RAM inicial a ceros.
 - **Build reproducible:** Rust 1.90.0 fijado (`rust-toolchain.toml`), `Cargo.lock` versionado, `wasm-bindgen-cli` de la misma versión que el lock, rutas reasignadas (`--remap-path-prefix`), LTO y `codegen-units = 1`. `tools/build-tetanes.mjs` produce `dist/`, `manifest.json` (SHA-256, toolchain, versión upstream) y `sbom.json`. El workflow `core-tetanes.yml` aplica `cargo deny` (licencias y fuentes), compila, versiona los artefactos en la rama y lanza una recompilación independiente que debe dar los mismos hashes. `pnpm verify:core` comprueba en cada CI que `dist/` coincide con el manifiesto y que el SBOM solo contiene licencias admitidas.
 - **Licencias:** solo permisivas, salvo la excepción del titular para `option-ext 0.2.0` (MPL-2.0, sin modificar, vía `dirs` → `dirs-sys`). Expediente: `docs/research/TETANES_CORE_GATE.md`.
-- **Integración:** `packages/adapters/src/tetanes.ts` ofrece la misma superficie que el adaptador JSNES (`input`, `advance`, `save`, `dispose`). `packages/adapters/src/ines.ts` comparte la validación iNES: mismos mappers (0–4) y límites que ADR-007, sea cual sea el núcleo. El Worker recibe `core` en `load` (protocolo v1, campo opcional validado; ausente = JSNES). La preferencia se guarda por sistema (`cartivo:core:nes:v1`, por defecto `tetanes`) y se cambia en **Acerca de esta prueba**; se aplica al siguiente arranque.
+- **Integración:** `packages/adapters/src/tetanes.ts` ofrece la misma superficie que el adaptador JSNES (`input`, `advance`, `save`, `dispose`). `packages/adapters/src/ines.ts` comparte la validación iNES: cada núcleo con sus mappers (ADR-007, revisión 2026-12-20). El Worker recibe `core` en `load` (protocolo v1, campo opcional validado; ausente = JSNES). La preferencia se guarda por sistema (`cartivo:core:nes:v1`, por defecto `tetanes`) y se cambia en **Acerca de esta prueba**; se aplica al siguiente arranque.
 - **Partidas:** SRAM de 8 KB por hash de ROM, compartida entre núcleos. Las copias exportadas siguen el formato `cartivo-nrom-sram-v1`.
 - **Fallos:** si el WASM no se instancia, el error lo dice y sugiere JSNES; no hay cambio silencioso de núcleo.
 
@@ -19,7 +19,7 @@ ADR-007 dejó abierto el gate WASM porque el entorno no tenía toolchain Rust. L
 
 - El desarrollo local no necesita Rust; cambiar el envoltorio sí requiere pasar por el CI de núcleo.
 - Cada actualización de `tetanes-core` vuelve a pasar el gate CORE-LEGAL-01 y la recompilación reproducible.
-- Pendiente: QA física (mando, audio), Firefox/Safari, rendimiento real en dispositivos, ampliar mappers con pruebas, 100 ciclos. No se anuncian save states, rewind, threads ni SIMD.
+- Pendiente: QA física (mando, audio), Firefox/Safari, rendimiento real en dispositivos, 100 ciclos. No se anuncian save states, rewind, threads ni SIMD.
 
 
 ## Política de cuota de GitHub Actions (2026-11-01)

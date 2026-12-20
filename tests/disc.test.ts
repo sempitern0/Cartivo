@@ -281,3 +281,18 @@ test("picture options go with a PS1 load and change while it runs", () => {
     /Opciones de imagen/,
   );
 });
+
+test("copy-protection data travels with the disc but is not its identity", async () => {
+  const module = { prepare: async () => {} };
+  const cue = new File(['FILE "Juego.bin" BINARY\n'], "Juego.cue");
+  const bin = new File([new Uint8Array(2352)], "Juego.bin");
+  const sbi = new File([new Uint8Array(14)], "juego.SBI");
+  const notes = new File(["hola"], "leeme.txt");
+  const plain = await prepareDisc(module, cue, [bin], read);
+  const full = await prepareDisc(module, cue, [notes, sbi, bin], read);
+  assert.equal(full.hash, plain.hash, "the same saves with or without it");
+  assert.deepEqual(
+    full.parts.map((p) => p.name),
+    ["Juego.cue", "Juego.bin", "juego.SBI"],
+  );
+});

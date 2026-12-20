@@ -115,20 +115,20 @@
     act(
       () => setHidden(entry, value, profiles.id),
       value
-        ? `${entry.name} ya no aparece para ti. Los demás perfiles lo siguen viendo; lo tienes en «Ocultos».`
-        : `${entry.name} vuelve a tu lista.`,
+        ? `${displayName(entry).title} ya no aparece para ti. Los demás perfiles lo siguen viendo; lo tienes en «Ocultos».`
+        : `${displayName(entry).title} vuelve a tu lista.`,
       "No se pudo cambiar la lista. Inténtalo de nuevo.",
     );
   const erase = (entry: GameCard) =>
     act(
       () => eraseProgress(entry.system, entry.hash, profiles.id),
-      `Tus partidas y tu guardado de ${entry.name} se han borrado.`,
+      `Tus partidas y tu guardado de ${displayName(entry).title} se han borrado.`,
       "No se pudo borrar tu progreso. Inténtalo de nuevo.",
     );
   const remove = (entry: GameCard) =>
     act(
       () => deleteTitle(entry.hash),
-      `${entry.name} se ha eliminado del dispositivo. Las partidas se conservan.`,
+      `${displayName(entry).title} se ha eliminado del dispositivo. Las partidas se conservan.`,
       "No se pudo eliminar el juego. Inténtalo de nuevo.",
     );
   /** What each irreversible action says and does in its dialog. */
@@ -137,15 +137,15 @@
     (entry: GameCard) => { title: string; text: string; confirm: string; run: () => void }
   > = {
     erase: (entry) => ({
-      title: `¿Borrar tu progreso en ${entry.name}?`,
+      title: `¿Borrar tu progreso en ${displayName(entry).title}?`,
       text: "Se borrarán tus partidas y tu guardado de este juego. No se puede deshacer.",
-      confirm: `Borrar mi progreso en ${entry.name}`,
+      confirm: `Borrar mi progreso en ${displayName(entry).title}`,
       run: () => void erase(entry),
     }),
     delete: (entry) => ({
-      title: `¿Eliminar ${entry.name} del dispositivo?`,
+      title: `¿Eliminar ${displayName(entry).title} del dispositivo?`,
       text: "Se eliminará para todos los perfiles y se liberará su espacio. Las partidas se conservan.",
-      confirm: `Eliminar ${entry.name}`,
+      confirm: `Eliminar ${displayName(entry).title}`,
       run: () => void remove(entry),
     }),
   };
@@ -300,8 +300,8 @@
       <ul class="plain">
         {#each hidden as entry (entry.hash)}
           <li>
-            <span>{entry.name}</span><button
-              aria-label={`Mostrar ${entry.name}`}
+            <span>{displayName(entry).title}</span><button
+              aria-label={`Mostrar ${displayName(entry).title}`}
               onclick={() => hide(entry, false)}>Mostrar</button
             >
           </li>

@@ -53,6 +53,21 @@ export async function prepareRom(
   return { rom, hash };
 }
 
+const baseName = (name: string) => name.replace(/\.[^.]+$/, "").toLowerCase();
+
+/**
+ * The files a disc image needs beside it, which no sheet names: the
+ * copy-protection data of many PAL games (.sbi), subchannels and the .ccd.
+ * The library copies them; the identity leaves them out, so adding one later
+ * keeps the game's saves.
+ */
+const companions = (layout: readonly DiscPart[], others: readonly DiscPart[]) =>
+  others.filter(
+    (p) =>
+      /\.(sbi|sub|ccd)$/i.test(p.name) &&
+      layout.some((part) => baseName(part.name) === baseName(p.name)),
+  );
+
 type DiscLoader = Pick<DiscModule, "demo" | "prepare">;
 
 /**
@@ -113,6 +128,10 @@ export async function prepareDisc(
     discIdentity(identified),
     module.prepare(),
   ]);
-  // `parts`: the files of its identity, as the library copies them.
-  return { disc, hash, parts: identified };
+  // `parts`: what the library copies, the boot file first.
+  return {
+    disc,
+    hash,
+    parts: [...identified, ...companions(identified, others)],
+  };
 }

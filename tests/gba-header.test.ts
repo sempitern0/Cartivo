@@ -22,7 +22,9 @@ test("the original GBA fixture has a valid header and no artwork", () => {
 test("damaged or foreign files are rejected", () => {
   assert.throws(() => validateGbaRom(new Uint8Array(64)), /demasiado pequeño/);
   const bad = gbaControlDemo();
-  bad[0xa0] ^= 1;
+  bad[0xa0] ^= 1; // a translation's title, over an unfixed checksum
+  assert.equal(validateGbaRom(bad).battery, true);
+  bad[3] = 0; // …and nothing that starts a cartridge
   assert.throws(() => validateGbaRom(bad), /cabecera del cartucho está dañada/);
   const fixed = gbaControlDemo();
   fixed[0xb2] = 0;

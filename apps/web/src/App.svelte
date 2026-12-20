@@ -9,13 +9,13 @@
   import HomePage from "./HomePage.svelte";
   import AboutPage from "./AboutPage.svelte";
   import PageHead from "./PageHead.svelte";
-  import AddGameDialog, { type AddState } from "./AddGameDialog.svelte";
+  import Notices from "./Notices.svelte";
+  import AddGameDialog from "./AddGameDialog.svelte";
   import { demo, hasFiles, type GameSource } from "./game-source.ts";
   import { sharedGames, pruneSharedRoms, type GameSort } from "../../../packages/storage/src/library.ts";
   import { resumeIndex } from "../../../packages/storage/src/state-index.ts";
-  import { catchUp, hold, onArtProblem, onRecognized } from "./recognizer.ts";
+  import { catchUp, hold, onRecognized } from "./recognizer.ts";
   import GameInfo from "./GameInfo.svelte";
-  import { artNotice, displayName } from "./game-name.ts";
   import { chooseResume, type GameCard } from "./library-view.ts";
   import { applyUpdate, install, pwa, startPwa } from "./pwa.svelte.ts";
   import {
@@ -29,10 +29,10 @@
   import { motion } from "./motion.svelte.ts";
   import PadHints from "./PadHints.svelte";
   import {
+    type GameFiles,
     acceptFor,
     availableSystems,
     system as findSystem,
-    type GameFiles,
     type SystemInfo,
   } from "../../../packages/runtime/src/systems.ts";
   import "./theme.css";
@@ -42,7 +42,8 @@
     initials,
     type Profile,
   } from "../../../packages/storage/src/profiles.ts";
-  import { identifyGame } from "./open-files.ts";
+  import { droppedFiles } from "./open-files.ts";
+  import { GameOpener } from "./game-opener.svelte.ts";
   /** Screens without a router: the hash names the page (#ajustes, #acerca). */
   type Page = "inicio" | "ajustes" | "juegos" | "acerca";
   let page = $state<Page>("inicio");
@@ -76,7 +77,7 @@
     openSaves = false,
   ) => {
     if (pwa.applyingUpdate) return;
-    openError = "";
+    opener.error = "";
     const from = document.activeElement;
     if (!game) launcher = from instanceof HTMLElement ? from.dataset.launch : undefined;
     playUiCue("start");
@@ -145,104 +146,43 @@
   let fileInput = $state.raw<HTMLInputElement>();
   /** The console «Añadir» was for (a console's row), or any. */
   let pickerSystem = $state.raw<SystemInfo>();
-  /** Files opened from the OS while another game was running. */
-  let pending = $state.raw<GameFiles<File>>();
-  let openError = $state("");
+  const playFiles = ({ system, file, extra }: GameFiles<File>) =>
+    startGame(
+      system,
+      extra.length ? { kind: "file", file, extra } : { kind: "file", file },
+    );
+  const opener = new GameOpener(playFiles, () => !game && !!profiles.active);
   let dragging = $state(false);
-  /** Files that may be for several consoles: the player picks one. */
-  let ambiguous = $state.raw<{ files: File[]; options: SystemInfo[] }>();
-  /** What the add dialog asks, if anything (ADR-024). */
-  const addState = $derived.by((): AddState | undefined => {
-    if (game || !profiles.active || page !== "inicio") return undefined;
-    if (ambiguous)
-      return {
-        kind: "ambiguous",
-        name: ambiguous.files[0].name,
-        size: ambiguous.files.reduce((sum, f) => sum + f.size, 0),
-        options: ambiguous.options,
-      };
-    if (incomplete)
-      return {
-        kind: "missing",
-        file: incomplete.file.name,
-        tracks: incomplete.missing,
-      };
-    if (pending) return { kind: "pending", file: pending.file.name };
-    return undefined;
-  });
-  function closeAdd() {
-    ambiguous = undefined;
-    incomplete = undefined;
-    pending = undefined;
-  }
-  /** The game among the files opened together (a disc may be several). */
-  const sourceOf = ({ file, extra }: GameFiles<File>): GameSource =>
-    extra.length ? { kind: "file", file, extra } : { kind: "file", file };
-  /** A .cue or .m3u opened without the files it names: asked for in the dialog. */
-  let incomplete = $state.raw<{
-    file: File;
-    missing: string[];
-    files: readonly File[];
-    /** The console «Añadir» was for, kept for the next attempt. */
-    preferred?: SystemInfo;
-  }>();
-  /** The next pick adds tracks to `incomplete` instead of replacing it. */
+  /** The next pick adds tracks to a disc instead of replacing it. */
   let addingTracks = false;
-  /**
-   * Detects the console by the files, always; a console's «Añadir» (or a
-   * choice in the dialog) only settles a file two consoles could read.
-   */
-  async function openFiles(files: readonly File[], preferred?: SystemInfo) {
-    ambiguous = undefined;
-    incomplete = undefined;
-    const opened = await identifyGame(files, preferred);
-    if (opened.kind === "unknown") {
-      openError = `No se reconoce «${files.map((f) => f.name).join("», «")}». Formatos admitidos: ${acceptFor(consoles)}.`;
-      return;
-    }
-    openError = "";
-    if (opened.kind === "ambiguous") {
-      ambiguous = { files: [...files], options: opened.options };
-      return;
-    }
-    if (opened.kind === "missing") {
-      incomplete = { ...opened, files, preferred };
-      return;
-    }
-    const found = opened.game;
-    // One active game: never replace a running session without the player
-    // closing it first (its SRAM flush is confirmed on close). Before a
-    // profile is picked, the files wait in the add dialog.
-    if (game || !profiles.active) pending = found;
-    else {
-      pending = undefined;
-      startGame(found.system, sourceOf(found));
-    }
-  }
   /** «Añadir»: the system's file picker, for one console or for any. */
   function pick(system?: SystemInfo) {
     pickerSystem = system;
     if (!fileInput) return;
     // Any game can be chosen from any «Añadir»: it goes to its console's row.
-    fileInput.accept = acceptFor(consoles);
-    fileInput.multiple = true;
+    // Phones and tablets do not know these extensions and would grey out
+    // every game, so there the picker shows all files.
+    fileInput.accept = matchMedia("(pointer: coarse)").matches
+      ? ""
+      : acceptFor(consoles);
     fileInput.click();
   }
   function pickTracks() {
-    if (!incomplete) return;
+    if (opener.question?.kind !== "missing") return;
     addingTracks = true;
-    pick(incomplete.preferred);
+    pick(opener.question.preferred);
   }
   function chooseGame(event: Event) {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = "";
-    const adding = addingTracks ? incomplete : undefined;
+    const { question } = opener;
+    const adding = addingTracks && question?.kind === "missing";
     addingTracks = false;
     if (!files.length) return;
     if (adding)
-      void openFiles([...adding.files, ...files], adding.preferred);
-    else void openFiles(files, pickerSystem);
+      void opener.open([...question.files, ...files], question.preferred);
+    else void opener.open(files, pickerSystem);
   }
   // Window-level so a dropped file never makes the browser navigate away
   // from the app (which would end an active session without its flush).
@@ -256,14 +196,14 @@
     dragging = false;
     if (!hasFiles(e) || e.defaultPrevented) return;
     e.preventDefault();
-    const files = Array.from(e.dataTransfer?.files ?? []);
-    if (!files.length || game || !profiles.active) return;
+    if (!e.dataTransfer || game || !profiles.active) return;
+    const files = droppedFiles(e.dataTransfer);
     // Its errors are said on Inicio, where the game would have started.
     if (page !== "inicio") {
       history.pushState(null, "", home);
       void showPage();
     }
-    void openFiles(files);
+    void opener.open(files);
   }
   /**
    * `#demo/<console>` starts that console's original demo ROM. The demos left
@@ -283,6 +223,7 @@
       page = "inicio";
       return;
     }
+    opener.error = "";
     page = pageFromHash(location.hash);
     settingsTab = tabFromHash(location.hash);
     await tick();
@@ -319,7 +260,7 @@
   // `data-ui` picks the presentation (modo consola); `data-input` the focus
   // ring of the device actually in use.
   $effect(() => {
-    if (openError) playUiCue("error");
+    if (opener.error) playUiCue("error");
   });
   $effect(() => {
     const root = document.documentElement;
@@ -340,28 +281,9 @@
     const system = entry && findSystem(entry.system);
     return entry && system && !game ? { entry, system } : undefined;
   });
-  /** One general notice per visit when covers cannot be fetched. */
-  let artProblem = $state("");
-  let artProblemShown = false;
-  onMount(() =>
-    onArtProblem((problem) => {
-      if (artProblemShown) return;
-      artProblemShown = true;
-      artProblem = artNotice(problem);
-    }),
-  );
   let refreshTimer = 0;
-  /** «Reconocido: …», said once when a game added is first looked up. */
-  let recognizedNote = $state("");
   onMount(() =>
-    onRecognized((_hash, info, first) => {
-      if (first)
-        recognizedNote =
-          info.status === "recognized"
-            ? `Reconocido: ${displayName({ name: info.fileName, info }).title}`
-            : info.status === "compressed"
-              ? `${info.fileName}: formato comprimido, aún no se puede reconocer.`
-              : `No reconocido: ${info.fileName}`;
+    onRecognized(() => {
       clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
         if (profiles.active) void refreshLibrary();
@@ -375,9 +297,9 @@
     // "Open with Cartivo" from the operating system (installed PWA).
     const queue = (window as Window & { launchQueue?: LaunchQueue })
       .launchQueue;
-    queue?.setConsumer(async ({ files }) => {
+    queue?.setConsumer(({ files }) => {
       if (files.length)
-        void openFiles(await Promise.all(files.map((h) => h.getFile())));
+        void opener.open(Promise.all(files.map((h) => h.getFile())));
     });
     void showPage();
     const sync = () => void showPage();
@@ -462,27 +384,7 @@
         >{/if}
     </nav>
   </header>
-  <!-- Notices about covers float in a corner: the page never jumps for them. -->
-  {#if profiles.active && !game && (recognizedNote || artProblem)}<div class="notices">
-      {#if recognizedNote}<p
-          class="notice"
-          class:warn={!recognizedNote.startsWith("Reconocido")}
-          role="status"
-        >
-          {@html recognizedNote.startsWith("Reconocido") ? icons.check : icons.info}<span>{recognizedNote}</span><button
-            class="icon-button"
-            aria-label="Cerrar aviso"
-            onclick={() => (recognizedNote = "")}>{@html icons.close}</button
-          >
-        </p>{/if}
-      {#if artProblem}<p class="notice warn" role="status">
-          {@html icons.info}<span>{artProblem}</span><button
-            class="icon-button"
-            aria-label="Cerrar aviso"
-            onclick={() => (artProblem = "")}>{@html icons.close}</button
-          >
-        </p>{/if}
-    </div>{/if}
+  <Notices visible={!!profiles.active && !game} opening={opener.working} />
   <GameInfo
     game={infoGame}
     onplay={(entry, system) => {
@@ -496,6 +398,8 @@
     onclose={() => (infoHash = undefined)}
   />
   {#if libraryProblem && profiles.active && !game}<p class="storage-note" role="status">{libraryProblem} <button onclick={refreshLibrary}>Reintentar</button></p>{/if}
+  <!-- «Añadir juego» is on every page, so its answer is too. -->
+  {#if opener.error && profiles.active && !game}<p class="open-error" role="alert">{opener.error}</p>{/if}
   {#if page === "acerca" && !game}
     <section class="controls-page">
       <PageHead title="Acerca de" bind:heading={pageHeading} />
@@ -545,7 +449,6 @@
             ? "Este navegador no permite guardar: puedes jugar, pero el progreso no se conservará."
             : "Este navegador no guarda copias de tus juegos (ventana privada o almacenamiento restringido): «Continuar» no estará disponible y tus partidas podrían borrarse al cerrarlo."}
         </p>{/if}
-      {#if openError}<p class="open-error" role="alert">{openError}</p>{/if}
       <HomePage
         games={games}
         loading={libraryLoading}
@@ -560,25 +463,20 @@
   {#if !game}<input
       bind:this={fileInput}
       type="file"
-      accept={acceptFor(consoles)}
       multiple
       onchange={chooseGame}
       hidden
     />{/if}
   <AddGameDialog
-    state={addState}
-    onchoose={(system) => {
-      const files = ambiguous?.files ?? [];
-      ambiguous = undefined;
-      void openFiles(files, system);
-    }}
+    question={game || !profiles.active ? undefined : opener.question}
+    onsystem={(files, system) => void opener.open(files, system)}
+    ongame={(choice) => void opener.choose(choice)}
     onpicktracks={pickTracks}
-    onplay={() => {
-      const waiting = pending;
-      pending = undefined;
-      if (waiting) startGame(waiting.system, sourceOf(waiting));
+    onplay={(files) => {
+      opener.close();
+      playFiles(files);
     }}
-    onclose={closeAdd}
+    onclose={() => opener.close()}
   />
   {#if game}<div hidden={page === "ajustes"}>
       {#key game.id}
@@ -672,47 +570,6 @@
     width: 24px;
     height: 24px;
     stroke-width: 2;
-  }
-  .notices {
-    position: fixed;
-    z-index: var(--z-notice);
-    left: 24px;
-    bottom: 24px;
-    display: grid;
-    gap: 10px;
-    max-width: min(420px, calc(100vw - 48px));
-  }
-  .notice {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0;
-    padding: 10px 8px 10px 16px;
-    border-radius: var(--radius-m);
-    background: #1f222dee;
-    box-shadow: var(--shadow-float);
-    backdrop-filter: blur(8px);
-    font-size: 15px;
-  }
-  .notice > :global(svg) {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    color: var(--teal);
-  }
-  .notice.warn > :global(svg) {
-    color: var(--gold);
-  }
-  .notice span {
-    flex: 1;
-  }
-  .notice .icon-button {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
   }
   .nav-link {
     display: inline-flex;
@@ -962,5 +819,4 @@
     }
   }
   :global(:root[data-ui="pad"]) main { padding-bottom: 96px; }
-  :global(:root[data-ui="pad"]) .notices { bottom: 96px; }
 </style>

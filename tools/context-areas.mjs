@@ -38,10 +38,10 @@ export const areas = [
     id: "load",
     title: "Carga de ROM y discos: Worker, preparación y biblioteca",
     start: [
-      "apps/web/src/{emulator.worker,game-source,open-files}.ts",
-      "packages/runtime/src/{prepare-rom,client,protocol}.ts",
+      "apps/web/src/{emulator.worker,game-source,open-files,game-opener.svelte}.ts",
+      "packages/runtime/src/{prepare-rom,client,protocol,sniff}.ts",
       "packages/adapters/src/disc.ts",
-      "packages/storage/src/{library,sram,states,disc-identity}.ts",
+      "packages/storage/src/{zip,library,sram,states,disc-identity}.ts",
     ],
     context: [
       "tests/{prepare-rom,library,client,disc,disc-identity,open-files}.test.ts",

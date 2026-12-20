@@ -126,8 +126,8 @@ test("mappers 1–4 run on TetaNES with the same validation gate", () => {
     core.dispose();
   }
   const bad = controlDemo();
-  bad[6] = 0x52;
-  assert.throws(() => new TetanesAdapter(bad), /Mapper 5/);
+  bad[6] = 0x62;
+  assert.throws(() => new TetanesAdapter(bad), /mapper 6/);
   assert.throws(() => new TetanesAdapter(controlDemo(), new Uint8Array(4)));
 });
 
@@ -170,4 +170,37 @@ test("frame cost of both cores (informative, not a benchmark)", () => {
     `ms/frame (Node, CI runner): TetaNES ${t.toFixed(3)} · JSNES ${j.toFixed(3)}`,
   );
   assert.ok(t > 0 && j > 0);
+});
+
+test("the other boards TetaNES has start and keep their whole battery", () => {
+  const demo = controlDemo();
+  const cartridge = (mapper: number) => {
+    const rom = new Uint8Array(16 + 131072 + 32768);
+    rom.set(demo.subarray(0, 16));
+    rom.set([8, 4, ((mapper & 15) << 4) | 2, mapper & 0xf0], 4);
+    for (let bank = 0; bank < 8; bank++)
+      rom.set(demo.subarray(16, 16 + 16384), 16 + bank * 16384);
+    for (let c = 0; c < 4; c++)
+      rom.set(demo.subarray(16 + 16384), 16 + 131072 + c * 8192);
+    return rom;
+  };
+  // Battletoads, Punch-Out!!, Castlevania III, Gimmick!, Micro Machines…
+  for (const mapper of [
+    5, 7, 9, 10, 11, 16, 18, 19, 21, 22, 23, 24, 25, 26, 33, 34, 48, 66, 69, 71,
+    76, 79, 88, 95, 105, 113, 144, 146, 153, 154, 155, 157, 159, 176, 206,
+  ]) {
+    const rom = cartridge(mapper);
+    const core = new TetanesAdapter(rom);
+    for (let i = 0; i < 10; i++) core.advance(3);
+    assert.equal(core.lastFrame().length, 256 * 240 * 4, `mapper ${mapper}`);
+    // No byte of the battery is lost between one console and the next.
+    const save = core.save().map((_, i) => (i * 7) & 255);
+    const again = new TetanesAdapter(rom, save);
+    assert.deepEqual(again.save(), save, `mapper ${mapper} battery`);
+    core.dispose();
+    again.dispose();
+  }
+  const mmc5 = new TetanesAdapter(cartridge(5));
+  assert.equal(mmc5.saveBytes, 65536, "MMC5 banks more than 8 KB");
+  mmc5.dispose();
 });

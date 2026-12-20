@@ -68,3 +68,38 @@ test("MBC3 clock is saved with the battery RAM and keeps time while closed", asy
   assert.ok(hours >= 2 && hours <= 3, `clock advanced ~3 h (got ${hours})`);
   assert.equal(later[0], save[0], "the A counter in RAM survives too");
 });
+
+test("cartridges with rarer chips start and keep their battery", async () => {
+  await prepareSameBoy();
+  for (const type of [0x0d, 0xfc, 0xfe, 0xff]) {
+    const rom = gbControlDemo();
+    rom[0x147] = type;
+    rom[0x14d] = headerChecksum(rom);
+    const core = new SameBoyAdapter(rom);
+    boot(core);
+    assert.ok(core.battery, `type ${type}`);
+    const save = core.save().fill(0x5a, 0, 8192);
+    core.dispose();
+    const again = new SameBoyAdapter(rom, save);
+    assert.deepEqual(
+      again.save().subarray(0, 8192),
+      save.subarray(0, 8192),
+      `type ${type} battery`,
+    );
+    again.dispose();
+  }
+});
+
+test("a wrong header checksum does not stop the console", async () => {
+  await prepareSameBoy();
+  const rom = gbControlDemo();
+  const fine = new SameBoyAdapter(rom);
+  const expected = boot(fine);
+  fine.dispose();
+  const hacked = rom.slice();
+  hacked.set([0xce, 0xed, 0x66, 0x66], 0x104);
+  hacked[0x14d] ^= 1;
+  const core = new SameBoyAdapter(hacked);
+  assert.deepEqual(boot(core), expected);
+  core.dispose();
+});

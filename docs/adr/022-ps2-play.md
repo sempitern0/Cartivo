@@ -54,7 +54,7 @@ El primer intento, sobre el frontend libretro de Play!, compiló pero no funcion
 
 **9. Build:** `tools/build-play.mjs` con CMake, bajo petición (`core-play.yml`). El cargador se nombra a sí mismo para crear sus hilos, porque el empaquetador de la app renombra los archivos.
 
-**10. `.iso` y `.chd` los comparten PlayStation y PS2.** Una imagen de más de 900 MiB solo puede ser un DVD de PS2. Por debajo (y en `.cue`/`.bin`), la app lee `SYSTEM.CNF` (revisión 2026-12-19, `identifyGame` en `apps/web/src/open-files.ts`): `BOOT2` es PS2 y `BOOT` o `PSX.EXE`, PlayStation. Solo se pregunta si el disco no lo dice, como un `.chd` comprimido.
+**10. `.iso` y `.chd` los comparten PlayStation y PS2.** Una imagen de más de 900 MiB solo puede ser un DVD de PS2. Por debajo (y en `.cue`/`.bin`), la app lee `SYSTEM.CNF` (revisión 2026-12-19, `identifyGame` en `apps/web/src/open-files.ts`): `BOOT2` es PS2 y `BOOT` o `PSX.EXE`, PlayStation. Solo se pregunta si el disco no lo dice, como un `.chd` comprimido. Un disco de Sega Saturn, Mega-CD o Dreamcast se reconoce por su primer sector y se rechaza con su nombre (`foreignDisc`).
 
 ## Alternativas descartadas
 

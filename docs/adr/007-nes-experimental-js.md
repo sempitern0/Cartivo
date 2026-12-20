@@ -52,3 +52,14 @@ El commit periódico de cada 120 frames ya no se espera dentro de `advance`. `Ba
 ## Revisión 2026-12-19: cabeceras NES 2.0
 
 Los volcados actuales suelen llevar cabecera NES 2.0, y se rechazaban aunque el cartucho fuera de los admitidos. Ahora `ines.ts` comprueba sus campos y entrega a los núcleos una copia con cabecera iNES; el archivo del jugador no cambia. Los límites son los mismos: mappers 0–4, NTSC, 8 KB de RAM como máximo. Se rechazan con su motivo PAL y Dendy, MMC6, otras consolas y RAM de gráficos adicional.
+
+## Revisión 2026-12-20: se admite lo que el núcleo sabe jugar
+
+Los límites anteriores rechazaban cartuchos que TetaNES sí implementa. Ahora `ines.ts` solo rechaza lo que ningún núcleo puede arrancar:
+
+- **TetaNES:** todos los mappers que declara el crate `0.17.0` (unos 40), con cabecera iNES o NES 2.0 tal cual. Un volcado con «trainer» se rechaza diciendo por qué. Los cartuchos PAL se abren a velocidad NTSC, unos un 20 % más rápidos que el original.
+- **JSNES:** sigue en los mappers 0–4; con otro, el error indica que se cambie a TetaNES.
+- **Cabeceras sucias** («DiskDude!»): se limpian en memoria; el archivo del jugador no cambia.
+- **Batería:** 8 KB, salvo las placas con más RAM, que guardan la suya (64 KB en MMC5). Las copias existentes valen igual.
+
+Evidencia: arranque de fixtures generadas por mapper en Node. Con juegos reales solo se ha probado Kirby's Adventure (mapper 4).

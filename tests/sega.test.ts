@@ -14,7 +14,10 @@ import {
   prepareGenesis,
   provideGenesisBinary,
 } from "../packages/adapters/src/genesis-plus-gx.ts";
-import { mdControlDemo } from "../packages/fixtures/src/md-control-demo.ts";
+import {
+  mdControlDemo,
+  smd,
+} from "../packages/fixtures/src/md-control-demo.ts";
 import {
   ggControlDemo,
   smsControlDemo,
@@ -62,7 +65,7 @@ test("unsupported or damaged Sega cartridges are refused with a reason", () => {
   };
   assert.throws(() => validateMdRom(new Uint8Array(0x100)), /pequeño/);
   assert.throws(() => validateMdRom(new Uint8Array(0x8000)), /cabecera/);
-  assert.throws(() => validateMdRom(new Uint8Array(0x8000 + 512)), /SMD/);
+  assert.throws(() => validateMdRom(new Uint8Array(0x8000 + 512)), /cabecera/);
   assert.throws(() => validateMdRom(md(0x100, "SEGA 32X        ")), /32X/);
   assert.throws(() => validateMdRom(md(0, "SEGADISCSYSTEM")), /Mega-CD/);
   // PAL-only (Europe) is accepted: the core runs it at 50 Hz.
@@ -259,4 +262,26 @@ test("Mega Drive modes come at their own size: H32, H40 and PAL V30", async () =
   assert.deepEqual(pal.video, { width: 320, height: 240 }, "V30");
   assert.equal(frame.pixels.length, 320 * 240 * 4);
   pal.dispose();
+});
+
+test("Mega Drive: a .smd dump plays like the cartridge it copies", async () => {
+  await prepareGenesis();
+  const plain = new GenesisPlusGxAdapter("md", mdControlDemo());
+  for (let i = 0; i < 20; i++) plain.advance(3);
+  const expected = plain.lastFrame();
+  plain.dispose(); // one game at a time in the core
+  const copy = new GenesisPlusGxAdapter("md", smd(mdControlDemo()));
+  for (let i = 0; i < 20; i++) copy.advance(3);
+  assert.deepEqual(copy.lastFrame(), expected);
+  copy.dispose();
+});
+
+test("Mega Drive: a cartridge without «SEGA» in its header still starts", async () => {
+  await prepareGenesis();
+  const rom = mdControlDemo();
+  rom.fill(0x20, 0x100, 0x110);
+  const core = new GenesisPlusGxAdapter("md", rom);
+  for (let i = 0; i < 20; i++) core.advance(3);
+  assert.ok(spriteAt(core.lastFrame(), 320, 224), "the program runs");
+  core.dispose();
 });

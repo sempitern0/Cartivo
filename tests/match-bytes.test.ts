@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchBytes } from "../packages/storage/src/match-bytes.ts";
+import { smd } from "../packages/fixtures/src/md-control-demo.ts";
 
 const bytes = (...values: number[]) => Uint8Array.from(values);
 
@@ -53,4 +54,10 @@ test("other consoles are hashed as they are", () => {
   const rom = new Uint8Array(1536).fill(3);
   for (const system of ["gb", "gbc", "gba", "sms", "md"])
     assert.equal(matchBytes(system, rom), rom);
+});
+
+test("Mega Drive: a .smd dump becomes the plain cartridge", () => {
+  const plain = Uint8Array.from({ length: 0x8000 }, (_, i) => (i * 31) >> 3);
+  assert.deepEqual(matchBytes("md", smd(plain)), plain);
+  assert.equal(matchBytes("md", plain), plain);
 });

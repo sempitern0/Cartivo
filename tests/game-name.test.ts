@@ -38,6 +38,15 @@ test("a recognised game shows its official title and region, disc and serial", (
   );
 });
 
+test("a file named like the catalogues shows its title, not its tags", () => {
+  assert.deepEqual(displayName({ name: "Golden Sun (Spain) (Rev 1).gba" }), {
+    title: "Golden Sun",
+    detail: "Spain · Rev 1",
+  });
+  for (const name of ["mario.nes", "(Spain).gba", "Juego (v1.2) final.sfc"])
+    assert.deepEqual(displayName({ name }), { title: name, detail: "" });
+});
+
 test("each missing image says why, in the player's words", () => {
   const info = (art: object, status = "recognized") =>
     ({ status, name: "X (World)", fileName: "x", index: "i", art }) as never;

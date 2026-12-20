@@ -11,13 +11,22 @@ export function validateGbaRom(rom: Uint8Array): { battery: boolean } {
     );
   if (rom.length > MAX_GBA_ROM_BYTES)
     throw Error("El cartucho supera los 32 MB admitidos.");
-  if (rom[0xb2] !== 0x96 || gbaHeaderChecksum(rom) !== rom[0xbd])
+  if (!isGbaHeader(rom))
     throw Error(
       "La cabecera del cartucho está dañada o no es un juego de Game Boy Advance.",
     );
   // Any GBA cartridge may carry a save chip; its type is only known later.
   return { battery: true };
 }
+
+/**
+ * A GBA cartridge: the fixed byte with its checksum or, for translations and
+ * hacks that did not update it, with the ARM branch every cartridge starts by.
+ */
+export const isGbaHeader = (rom: Uint8Array) =>
+  rom.length >= 0xc0 &&
+  rom[0xb2] === 0x96 &&
+  (gbaHeaderChecksum(rom) === rom[0xbd] || rom[3] === 0xea);
 
 /** Complement check over $A0–$BC, as the BIOS verifies it. */
 export function gbaHeaderChecksum(rom: Uint8Array): number {

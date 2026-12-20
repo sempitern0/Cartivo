@@ -582,3 +582,13 @@
 
 - Nueva consola, experimental: cartuchos `.gg` de hasta 4 MB con el núcleo de Master System y Mega Drive, sin BIOS. Imagen a 4:3 como su pantalla, batería, Partidas, reconocimiento No-Intro y su logo (ADR-014).
 - También se abren los cartuchos de Game Gear que llevan dentro un juego de Master System.
+
+### Más juegos que se abren y menos interrupciones
+
+- Se abren juegos dentro de un `.zip`, y varios a la vez (o una carpeta arrastrada): Cartivo pregunta cuál jugar. Los `.7z` y `.rar` se rechazan explicando qué hacer.
+- La consola se reconoce por el contenido si la extensión está equivocada. Un disco de Sega Saturn, Mega-CD o Dreamcast se dice, en vez de preguntar entre PlayStation y PS2.
+- NES: unos 40 mappers con TetaNES en lugar de cinco, PAL (a velocidad NTSC) y cabeceras sucias. Game Boy: MMM01, HuC1, HuC3 y Game Boy Camera. Mega Drive: `.smd` y cartuchos sin el texto «SEGA». PlayStation: `.img` con sus `.sbi`/`.sub`/`.ccd` y varios discos sin `.m3u`.
+- Un equipo que no llega a la velocidad ya no pausa la partida: un aviso, una vez, y el juego sigue más lento (ADR-026).
+- Los errores y preguntas al abrir un juego se ven en cualquier página (antes, solo en Inicio), y hay un aviso mientras se abre.
+- Los archivos con nombre de catálogo se muestran sin etiquetas ni extensión («Golden Sun», no «Golden Sun (Spain).gba»).
+- De `App.svelte` salen `game-opener.svelte.ts` y `Notices.svelte`.

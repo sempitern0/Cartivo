@@ -18,7 +18,7 @@ import {
 } from "../../media/src/display-scaler.ts";
 
 /** No CD image is larger (a 99-minute disc holds about 870 MiB). */
-const MAX_CD_BYTES = 900 * 1024 * 1024;
+export const MAX_CD_BYTES = 900 * 1024 * 1024;
 
 export type CoreInfo = {
   /** Must match a module id in packages/adapters/src/registry.ts. */
@@ -167,7 +167,8 @@ export const systems: readonly SystemInfo[] = [
     defaultCore: "tetanes",
     coreAdvice:
       "Deja TetaNES salvo que un juego no arranque, se vea mal o vaya a tirones en tu equipo; entonces prueba JSNES. El guardado del cartucho (batería) sirve para los dos; las Partidas de las ranuras son de cada núcleo y no se cargan con el otro.",
-    formatNote: "cartuchos iNES NTSC (mappers 0–4)",
+    formatNote:
+      "cartuchos .nes de casi todos los chips (40 mappers), a velocidad NTSC",
     demo: true,
     available: true,
   },
@@ -259,7 +260,7 @@ export const systems: readonly SystemInfo[] = [
     id: "snes",
     name: "SNES",
     longName: "Super Nintendo Entertainment System",
-    extensions: [".sfc", ".smc"],
+    extensions: [".sfc", ".smc", ".swc", ".fig"],
     video: SNES_VIDEO,
     // NTSC: 21 477 272 Hz master clock, 357 366 cycles per frame ≈ 60.10 fps.
     frameRate: 21477272 / 357366,
@@ -310,13 +311,13 @@ export const systems: readonly SystemInfo[] = [
     id: "md",
     name: "Mega Drive",
     longName: "Sega Mega Drive / Genesis",
-    extensions: [".md", ".gen", ".bin"],
+    extensions: [".md", ".gen", ".smd", ".bin"],
     video: MD_VIDEO,
     // Six-button pad by position: A/B/C on Y/B/A, X/Y/Z on L/X/R.
     buttons: ["y", "b", "a", "l", "x", "r", "start", "select"],
     labels: { y: "A", b: "B", a: "C", l: "X", x: "Y", r: "Z", select: "Mode" },
     formatNote:
-      "cartuchos NTSC o multirregión, con mando de 3 o 6 botones y SVP (Virtua Racing)",
+      "cartuchos NTSC o multirregión, también en .smd, con mando de 3 o 6 botones y SVP (Virtua Racing)",
   }),
   {
     id: "ps1",
@@ -324,7 +325,7 @@ export const systems: readonly SystemInfo[] = [
     longName: "Sony PlayStation",
     // An .m3u (several discs) boots before its .cue files, a .cue before
     // its tracks.
-    extensions: [".m3u", ".cue", ".chd", ".iso", ".exe", ".bin"],
+    extensions: [".m3u", ".cue", ".chd", ".iso", ".img", ".exe", ".bin"],
     disc: true,
     maxDiscBytes: MAX_CD_BYTES,
     video: PS1_VIDEO,
@@ -356,7 +357,7 @@ export const systems: readonly SystemInfo[] = [
     ],
     defaultCore: "pcsx-rearmed",
     formatNote:
-      "discos .cue con sus pistas .bin, .chd, imágenes .iso o .bin de una pista, juegos de varios discos con su .m3u y ejecutables .exe, con la BIOS HLE del núcleo",
+      "discos .cue con sus pistas .bin, .chd, imágenes .iso, .img o .bin de una pista, juegos de varios discos y ejecutables .exe, con la BIOS HLE del núcleo",
     demo: true,
     available: true,
   },
@@ -516,7 +517,8 @@ function gameBoy(
       },
     ],
     defaultCore: "sameboy",
-    formatNote: "cartuchos sin mapper, MBC1, MBC2, MBC3 (con reloj) y MBC5",
+    formatNote:
+      "cartuchos de casi todos los chips: MBC1, MBC2, MBC3 (con reloj), MBC5, MMM01, HuC1, HuC3 y Game Boy Camera",
     demo: true,
     available: true,
   };
@@ -632,9 +634,10 @@ function matches<F extends { name: string; size: number }>(
   return found;
 }
 
-/** `accept` attribute for a file picker covering the given systems. */
+/** `accept` attribute for a file picker covering the given systems; any of
+ * their games may come in a .zip. */
 export function acceptFor(list: readonly SystemInfo[]): string {
-  return [...new Set(list.flatMap((s) => s.extensions))].join(",");
+  return [...new Set(list.flatMap((s) => s.extensions)), ".zip"].join(",");
 }
 
 export function coreLabel(systemId: string, coreId: string): string {

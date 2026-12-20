@@ -118,7 +118,7 @@ test("a disc's .cue is booted with its tracks, whatever the order", () => {
 test("pickers accept every available format and cores have short names", () => {
   assert.equal(
     acceptFor(availableSystems()),
-    ".nes,.gb,.gbc,.gba,.nds,.sfc,.smc,.sms,.gg,.md,.gen,.bin,.m3u,.cue,.chd,.iso,.exe,.z64,.n64,.v64,.cso,.isz,.elf",
+    ".nes,.gb,.gbc,.gba,.nds,.sfc,.smc,.swc,.fig,.sms,.gg,.md,.gen,.smd,.bin,.m3u,.cue,.chd,.iso,.img,.exe,.z64,.n64,.v64,.cso,.isz,.elf,.zip",
   );
   assert.equal(coreLabel("md", "genesis-plus-gx"), "Genesis Plus GX");
   assert.equal(coreLabel("snes", "snes9x"), "Snes9x");
@@ -138,7 +138,7 @@ test("the manifest opens the extensions of available systems", () => {
   // Generic formats (any disc image, any Windows or Linux program, music
   // playlists) are opened from the app, never claimed in the operating
   // system.
-  const generic = [".iso", ".exe", ".elf", ".m3u"];
+  const generic = [".iso", ".img", ".exe", ".elf", ".m3u"];
   const offered = new Set(availableSystems().flatMap((s) => s.extensions));
   assert.deepEqual(
     handled.sort(),

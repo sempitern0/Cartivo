@@ -9,7 +9,7 @@ Estado: **experimental.** GB y GBC funcionan de extremo a extremo con SameBoy v1
 | Núcleo | SameBoy v1.0.4 (`98da08c`), Expat; expediente [SAMEBOY_CORE_GATE](../research/SAMEBOY_CORE_GATE.md) |
 | Build | `core-sameboy.yml` sobre `c6b1750`: emsdk 6.0.12 y rgbds v1.0.4; artefacto del bot `7c8c798`, `dist/sameboy.wasm` SHA-256 `65131c5958e2…` (189 824 bytes) |
 | Firmware | Boot ROMs libres de SameBoy, por hash en `cores/sameboy/manifest.json`; sin BIOS de Nintendo |
-| Cartuchos | Sin mapper, MBC1, MBC2, MBC3 (+reloj) y MBC5, ≤ 8 MB, con checksum de cabecera (`packages/adapters/src/gb-header.ts`) |
+| Cartuchos | Sin mapper, MBC1, MBC2, MBC3 (+reloj), MBC5, MMM01, HuC1, HuC3 y Game Boy Camera (estos cuatro, sin QA con juegos reales), ≤ 8 MB, con checksum de cabecera o logo válido (`packages/adapters/src/gb-header.ts`) |
 | Hardware | DMG-B o CGB-E según `$0143` de la cabecera |
 
 ## Fixture original

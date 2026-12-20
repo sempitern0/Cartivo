@@ -2,7 +2,7 @@
 // ids (packages/runtime/src/systems.ts); this file maps them to code.
 import init from "../../../cores/tetanes/dist/tetanes.js";
 import type { CoreModule } from "./contract.ts";
-import { MAX_ROM_BYTES, validateRom } from "./ines.ts";
+import { MAX_ROM_BYTES, validateJsnesRom, validateRom } from "./ines.ts";
 import { NesAdapter } from "./jsnes.ts";
 import { TetanesAdapter } from "./tetanes.ts";
 import { controlDemo } from "../../fixtures/src/control-demo.ts";
@@ -155,7 +155,7 @@ export const coreModules: readonly CoreModule[] = [
     version: "2.1.0",
     video: nesVideo,
     maxRomBytes: MAX_ROM_BYTES,
-    validate: validateRom,
+    validate: validateJsnesRom,
     demo: controlDemo,
     prepare: () => Promise.resolve(),
     create: (rom, save) => new NesAdapter(rom, save),

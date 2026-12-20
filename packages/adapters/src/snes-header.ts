@@ -34,6 +34,13 @@ function score(rom: Uint8Array, at: number, modes: readonly number[]) {
   return points;
 }
 
+/** A header beyond doubt in the start of a dump of `size` bytes: checksum,
+ * map mode and a readable title or a reset vector. */
+export function isSnesHeader(head: Uint8Array, size: number): boolean {
+  const rom = head.subarray(size % 1024 === 512 ? 512 : 0);
+  return layouts.some((l) => score(rom, l.at, l.modes) >= 7);
+}
+
 /** Throws a user-readable error for files this build cannot run. */
 export function validateSnesRom(file: Uint8Array): SnesCartridge {
   const copierHeader = file.length % 1024 === 512 ? 512 : 0;

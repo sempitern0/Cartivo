@@ -56,3 +56,7 @@ Decisión del titular. El mismo WASM sirve un tercer `CoreModule`, `gg` (`.gg`):
 - **Botones:** 1/2 sobre B/A y Start, que en esta consola no es una interrupción sino un bit del puerto `$00`.
 - **Validación:** tamaño y cartuchos de Mega Drive. Una región de Master System en la cabecera no se rechaza, por los cartuchos anteriores. Un cartucho de Game Gear con extensión `.sms` indica que se cambie a `.gg`.
 - **Límites:** audio en mono, como el resto del puente (la consola tenía estéreo por los auriculares), y sin cable para dos jugadores.
+
+## Revisión 2026-12-20: más volcados de Mega Drive
+
+Se admiten los volcados `.smd` (el núcleo los desentrelaza; Cartivo lo hace en memoria para validar y reconocer) y los cartuchos sin el texto «SEGA» en `$100` cuyos vectores de arranque del 68000 son válidos.

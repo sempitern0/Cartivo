@@ -204,3 +204,20 @@ test("×2 internal resolution doubles the picture from the next frame, and back"
   assert.deepEqual(core.video, { width: 320, height: 240 });
   core.dispose();
 });
+
+test("an .img boots like a .bin", async () => {
+  await preparePcsx();
+  const { bin } = ps1DiscDemo();
+  const { disc } = await prepareDisc(
+    { prepare: preparePcsx },
+    new File([bin as BlobPart], "Juego.img"),
+    [],
+    (_, start, end) => bin.slice(start, end),
+  );
+  const core = new PcsxRearmedAdapter(disc);
+  core.input({ ...neutral(), b: true });
+  let frame = core.advance(3);
+  for (let i = 0; i < 39; i++) frame = core.advance(3);
+  assert.equal(pixel(frame.pixels, 160, 120), 0xff0000);
+  core.dispose();
+});

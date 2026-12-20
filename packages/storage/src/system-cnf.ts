@@ -86,6 +86,17 @@ export async function discSerial(
 }
 
 /**
+ * The console, by name, of a disc Cartivo has no core for: Sega's say it in
+ * their first sector. Undefined for any other disc.
+ */
+export async function foreignDisc(read: ReadAt): Promise<string | undefined> {
+  const text = String.fromCharCode(...(await read(0, 48)));
+  if (text.includes("SEGA SEGASATURN")) return "Sega Saturn";
+  if (text.includes("SEGA SEGAKATANA")) return "Dreamcast";
+  return text.includes("SEGADISCSYSTEM") ? "Mega-CD" : undefined;
+}
+
+/**
  * The console a disc boots in: PlayStation 2 with a BOOT2 line, PlayStation
  * with BOOT or, without SYSTEM.CNF, PSX.EXE. Undefined for anything else (a
  * compressed or foreign image). Never throws for a malformed image.

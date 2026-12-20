@@ -8,6 +8,18 @@ import type {
 } from "../../../packages/storage/src/game-info.ts";
 
 /**
+ * A file named like the catalogues do, «Juego (Spain) (Rev 1).gba», as its
+ * title and tags; any other name, as it is.
+ */
+function fileTitle(name: string) {
+  const base = /^(.+\))\.[^.]+$/.exec(name)?.[1];
+  const { title, detail } = officialTitle(base ?? "");
+  return base && title !== base
+    ? { title, detail: detail.join(" · ") }
+    : { title: name, detail: "" };
+}
+
+/**
  * How a game is named everywhere (ADR-025): a recognised game by its
  * official title, with its region, disc and serial; any other by its file.
  */
@@ -16,8 +28,7 @@ export function displayName(entry: Pick<LibraryEntry, "name" | "info">): {
   detail: string;
 } {
   const info = entry.info;
-  if (info?.status !== "recognized" || !info.name)
-    return { title: entry.name, detail: "" };
+  if (info?.status !== "recognized" || !info.name) return fileTitle(entry.name);
   const { title, detail } = officialTitle(info.name);
   const serial = info.facts?.serial;
   return {

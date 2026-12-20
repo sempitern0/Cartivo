@@ -19,7 +19,7 @@ Tamaño del núcleo: `tetanes_bg.wasm` 942.831 bytes (sin comprimir), precachead
 
 ## Límites
 
-- Mismos cartuchos que H1-B-NES: iNES NTSC, mappers 0–4 y límites de `packages/adapters/src/ines.ts`. TetaNES implementa más mappers, pero no se habilitan sin pruebas y expediente.
+- Cartuchos: los mappers que implementa TetaNES (unos 40), iNES y NES 2.0; PAL a velocidad NTSC (ADR-007, revisión 2026-12-20). Comprobado con fixtures; falta QA con juegos reales de los mappers nuevos.
 - Diferencia con JSNES: en UxROM (mapper 2) y CNROM (mapper 3) TetaNES no expone RAM en `$6000–$7FFF`, igual que esas placas originales; JSNES sí la mapea. Las partidas SRAM aplican a NROM con batería, MMC1 y MMC3.
 - Vídeo `Pixellate` (aspecto original); el filtro NTSC compuesto de TetaNES no se expone.
 - La preferencia de núcleo se aplica al siguiente arranque; si el WASM no carga, se informa y se puede elegir JSNES.

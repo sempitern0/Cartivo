@@ -12,9 +12,9 @@ Estado: **experimental.** NES funciona de extremo a extremo (archivo local o dem
 | Dependencias y parches | Ninguna dependencia runtime; sin parches; ESM `src/index.js` con tree shaking. No se usa el frontend ni ROMs de upstream |
 | Avisos | `LICENSES.md` y `apps/web/public/licenses/` |
 
-## Cartuchos admitidos (todos los núcleos)
+## Cartuchos admitidos
 
-`packages/adapters/src/ines.ts`: iNES NTSC sin trainer, VS ni extensiones; SRAM ≤ 8 KB; mappers 0 (NROM), 1 (MMC1), 2 (UxROM), 3 (CNROM) y 4 (MMC3) con topes PRG/CHR por placa. NES 2.0, PAL, FDS y archivos truncados se rechazan con un mensaje que indica el mapper o el tamaño. Que un `.nes` cargue no implica soporte general.
+Desde 2026-12-20, TetaNES admite todos sus mappers (ADR-007); lo que sigue vale para JSNES. `packages/adapters/src/ines.ts`: mappers 0 (NROM), 1 (MMC1), 2 (UxROM), 3 (CNROM) y 4 (MMC3) con topes PRG/CHR por placa. FDS y archivos truncados se rechazan con un mensaje que indica el mapper o el tamaño. Que un `.nes` cargue no implica soporte general.
 
 ## Fixture original
 
