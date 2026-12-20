@@ -113,7 +113,7 @@ test("standard pad, disconnect and reused slot require reactivation", async ({
   });
   await expect(page.locator("[data-action=b]")).toHaveText("BPulsado");
 });
-test("manual profile persists and requires explicit restore", async ({
+test("a manual assignment is applied by itself the next time", async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -136,22 +136,15 @@ test("manual profile persists and requires explicit restore", async ({
     }, index);
   }
   await expect(
-    page.getByRole("button", { name: "Aplicar asignación guardada" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Asignar botón A", exact: true }),
+  ).toContainText("Botón 5");
   await page.reload();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await page.evaluate(() => {
     (window as any).testPad.mapping = "";
   });
   await page.getByLabel("Mando", { exact: true }).selectOption("0");
-  await expect(
-    page.getByText(
-      "Este mando necesita asignación manual. El teclado sigue disponible.",
-    ),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Aplicar asignación guardada" })
-    .click();
+  await expect(page.getByTestId("pad-support")).toHaveText("Compatible");
   await page.getByRole("button", { name: "Activar prueba" }).click();
   await expect(page.getByTestId("input-status")).toContainText(
     "Prueba activa. Usa",
@@ -282,4 +275,25 @@ test("WASD movements appear alongside arrow defaults", async ({ page }) => {
       "Libre",
     );
   }
+});
+
+test("one button of the pad is changed by pressing the new one; they swap", async ({
+  page,
+}) => {
+  const a = page.getByRole("button", { name: "Asignar botón A", exact: true });
+  const b = page.getByRole("button", { name: "Asignar botón B", exact: true });
+  await expect(a).toContainText("B"); // the right face button, as Xbox names it
+  await a.click();
+  await expect(page.locator(".capture")).not.toContainText("Suelta");
+  await page.evaluate(() => {
+    (window as any).testPad.buttons[0].pressed = true;
+  });
+  await expect(page.locator(".capture")).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as any).testPad.buttons[0].pressed = false;
+  });
+  await expect(a.locator(".pad-button")).toHaveText("A");
+  await expect(b.locator(".pad-button")).toHaveText("B");
+  await page.getByRole("button", { name: "Restablecer mando" }).click();
+  await expect(a.locator(".pad-button")).toHaveText("B");
 });

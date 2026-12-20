@@ -5,9 +5,11 @@
   // load, connect, play.
   import { icons } from "./icons.ts";
   import { pads } from "./pads.svelte.ts";
+  import { padName } from "../../../packages/input/src/pad-name.ts";
 
   let { padMode = false, onadd }: { padMode?: boolean; onadd: () => void } =
     $props();
+  const pad = $derived(pads.list[0]);
 </script>
 
 <section class="zone" aria-label="Cargar un juego">
@@ -27,9 +29,15 @@
       </span>
     </button>
   {/if}
-  <p class="pad" class:ready={pads.name} role="status">
-    {@html icons.gamepad}{pads.name
-      ? `Mando conectado: ${pads.name}. Listo para jugar.`
+  <p class="pad" class:ready={pad && pads.support(pad) === "ready"} role="status">
+    {@html icons.gamepad}{pad
+      ? `Mando conectado: ${padName(pad.id)}. ${
+          {
+            ready: "Listo para jugar.",
+            assign: "Asigna sus botones en Ajustes, Controles.",
+            unsupported: "No es compatible: usa otro o el teclado.",
+          }[pads.support(pad)]
+        }`
       : "Pulsa un botón del mando para usarlo, o juega con el teclado."}
   </p>
 </section>

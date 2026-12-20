@@ -209,13 +209,15 @@ test("profiles saved before L/R existed keep every binding", () => {
   assert.deepEqual(profile.a, { kind: "button", index: 4 });
   assert.deepEqual(profile.l, { kind: "button", index: 0 });
   assert.deepEqual(profile.r, { kind: "button", index: 1 });
-  // A pad without free buttons cannot get L/R: the profile is refused.
+  // A pad without free buttons keeps the rest, and has no L/R.
   const tiny = { ...pad(), buttons: p.buttons.slice(0, 16) };
   tiny.buttons = tiny.buttons.slice(0, 8);
   const eight = Object.fromEntries(
     Object.keys(manual).map((k, i) => [k, { kind: "button", index: i }]),
   );
-  assert.equal(parseProfile(eight, tiny), undefined);
+  const small = parseProfile(eight, tiny);
+  assert.deepEqual(small?.start, { kind: "button", index: 7 });
+  assert.equal(small?.l, null);
 });
 
 test("the standard pad goes by position: the bottom face button is the console's bottom one", () => {

@@ -1,18 +1,28 @@
 <script lang="ts">
   // Modo consola: what the pad's buttons do on this screen, always at the
-  // bottom. Hidden while a game runs (the picture is the game's).
+  // bottom, with the names that pad prints. Hidden while a game runs (the
+  // picture is the game's).
+  import PadButton from "./PadButton.svelte";
+  import { pads } from "./pads.svelte.ts";
+  import { padFamily } from "../../../packages/input/src/pad-labels.ts";
   let { home = false }: { home?: boolean } = $props();
+  const family = $derived(padFamily(pads.list[0]?.id ?? ""));
 </script>
+
+{#snippet button(index: number)}<PadButton
+    binding={{ kind: "button", index }}
+    {family}
+  />{/snippet}
 
 <p class="pad-hints" aria-hidden="true">
   {#if home}
-    <span><b class="button a">A</b> Jugar</span>
-    <span><b class="button">Y</b> Información</span>
-    <span><b class="button b">B</b> Perfiles</span>
+    <span>{@render button(0)} Jugar</span>
+    <span>{@render button(3)} Información</span>
+    <span>{@render button(1)} Perfiles</span>
   {:else}
-    <span><b class="button a">A</b> Aceptar</span>
-    <span><b class="button b">B</b> Volver</span>
-    <span><b class="button">Select + Start</b> Pausa</span>
+    <span>{@render button(0)} Aceptar</span>
+    <span>{@render button(1)} Volver</span>
+    <span>{@render button(8)} + {@render button(9)} Pausa</span>
   {/if}
 </p>
 
@@ -38,25 +48,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-  .button {
-    display: inline-grid;
-    place-items: center;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 8px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-size: 13px;
-  }
-  .a {
-    border-color: var(--teal);
-    color: var(--teal);
-  }
-  .b {
-    border-color: var(--coral);
-    color: var(--coral);
   }
   :global(:root:has(.player.playing)) .pad-hints {
     display: none;

@@ -25,12 +25,12 @@ export const areas = [
     title: "Controles, teclado, mando, foco y modo consola",
     start: [
       "packages/input/src/",
-      "apps/web/src/{ControlsPanel,GamePause,PadHints,InterfacePreference}.svelte",
-      "apps/web/src/{game-capture,pad-navigation.svelte,input-mode.svelte}.ts",
+      "apps/web/src/{ControlsPanel,PadCard,PadNotice,GamePause,PadHints,InterfacePreference}.svelte",
+      "apps/web/src/{pads.svelte,game-capture,pad-navigation.svelte,input-mode.svelte}.ts",
     ],
     context: [
-      "tests/{input,capture,ui-navigation}.test.ts",
-      "tests/e2e/{input,controls-page,pad-navigation}.spec.ts",
+      "tests/{input,pads,capture,ui-navigation}.test.ts",
+      "tests/e2e/{input,controls-page,pad-connection,pad-navigation}.spec.ts",
       "docs/adr/006-*.md",
     ],
   },

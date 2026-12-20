@@ -1,4 +1,12 @@
 <script lang="ts">
+  import PadCard from "./PadCard.svelte";
+  import { pads as known } from "./pads.svelte.ts";
+  import { choosePad } from "../../../packages/input/src/pad-choice.ts";
+  import {
+    PadMapper,
+    reassign,
+    type MappingStep,
+  } from "../../../packages/input/src/pad-mapping.ts";
   import ButtonGuide from "./ButtonGuide.svelte";
   import { onMount } from "svelte";
   import {
@@ -20,9 +28,7 @@
     keyboardAction,
     standard,
     pressedBindings,
-    sameBinding,
     sameDevice,
-    parseProfile,
   } from "../../../packages/input/src/nes-input.ts";
   import type {
     KeyboardProfile,
@@ -48,19 +54,23 @@
   let profile = $state.raw<Profile>();
   let deadzone = $state(0.25);
   let target: HTMLButtonElement;
-  let capture = $state<Action>();
-  let waitingRelease = $state(false);
+  /** Assigning the pad: one action, or all of them in turn. */
+  let asking = $state.raw<{
+    mapper: PadMapper;
+    action: Action;
+    step: MappingStep;
+  }>();
+  /** The selected pad in this frame, for its drawing. */
+  let now = $state.raw<Pad>();
   // The test and the assignment read the pad: no menu moves, no UI switch.
-  claimPadWhile("controls", () => active || !!capture || !!keyCapture, {
+  claimPadWhile("controls", () => active || !!asking || !!keyCapture, {
     switchesInterface: false,
   });
-  let draft: Partial<Profile> = {};
   let held = new Set<string>();
   let last = $state.raw<Pad>();
   let armed = false;
   let frame = 0;
   let gamepadBlocked = false;
-  let savedAvailable = $state(false);
   let raw = $state("");
   let autoSelect = true;
   let keyboard = $state<KeyboardProfile>({ ...defaultKeyboard });
@@ -81,7 +91,6 @@
     "l2",
     "r2",
   ]);
-  const padConnected = $derived(selected !== -1 && !!last);
   function saveKeyboard() {
     try {
       localStorage.setItem(
@@ -116,31 +125,21 @@
   }
   function pause(reason: string) {
     active = false;
-    capture = undefined;
+    asking = undefined;
     keyCapture = undefined;
     held.clear();
     inputState = neutral();
     armed = false;
     message = reason;
   }
-  function savedKey(p: Pad) {
-    return profiles.key(
-      `cartivo:input:v1:${p.id}:${p.buttons.length}:${p.axes.length}`,
-    );
-  }
-  function refreshSaved(p: Pad | undefined) {
-    try {
-      savedAvailable = !!p && !!localStorage.getItem(savedKey(p));
-    } catch {
-      savedAvailable = false;
-    }
-  }
+  /** The player's own assignment, else the layout the browser knows. */
+  const layoutOf = (p: Pad | undefined) =>
+    p && (known.saved(p) ?? (p.mapping === "standard" ? standard : undefined));
   function choose(manual = true) {
     if (manual) autoSelect = selected !== -1;
     pause("Mando seleccionado. Activa la prueba cuando estés listo.");
     last = snapshot(pads.find((p) => p.index === selected));
-    profile = last?.mapping === "standard" ? standard : undefined;
-    refreshSaved(last);
+    profile = layoutOf(last);
     selectPad(last, profile, deadzone);
   }
   function activate() {
@@ -176,7 +175,7 @@
       saveKeyboard();
       return;
     }
-    if (!active || capture || !keyboardAction(event.code, keyboard)) return;
+    if (!active || asking || !keyboardAction(event.code, keyboard)) return;
     event.preventDefault();
     if (!event.repeat) held.add(event.code);
   }
@@ -184,44 +183,47 @@
     held.delete(event.code);
     if (active && keyboardAction(event.code, keyboard)) event.preventDefault();
   }
-  function beginMapping() {
-    if (!last) return;
+  function assign(action?: Action) {
+    const pad = pads.find((p) => p.index === selected);
+    if (!last || !pad) return;
     pause(
-      `Asigna los ${actions.length} controles (L, R, X e Y al final). Escape cancela.`,
+      action
+        ? `Pulsa en el mando el botón para ${labels[action]}. Escape cancela.`
+        : `Asigna los ${actions.length} controles. Escape cancela.`,
     );
-    draft = {};
-    capture = actions[0];
-    waitingRelease = true;
+    const mapper = new PadMapper(action ? [action] : actions, snapshot(pad)!);
+    ask(mapper, "release");
     target.focus({ preventScroll: true });
   }
-  function restore() {
-    if (!last) return;
-    try {
-      const value = JSON.parse(localStorage.getItem(savedKey(last)) ?? "null");
-      const parsed = parseProfile(value, last);
-      if (!parsed) throw Error();
-      profile = parsed;
-      selectPad(last, profile, deadzone);
-      pause(
-        "Asignación guardada aplicada. Comprueba los controles antes de jugar.",
-      );
-    } catch {
-      pause(
-        "La asignación guardada no es válida para este mando. Asigna los controles de nuevo.",
-      );
+  /** Shows what is asked now, or keeps the assignment when it is complete. */
+  function ask(mapper: PadMapper, step: MappingStep) {
+    const action = mapper.current;
+    if (action) {
+      if (asking?.action !== action || asking.step !== step)
+        asking = { mapper, action, step };
+      return;
     }
+    asking = undefined;
+    if (!last) return;
+    const [only] = mapper.order;
+    const binding = mapper.draft[only];
+    profile =
+      mapper.order.length === 1 && profile && binding
+        ? reassign(profile, only, binding)
+        : (mapper.draft as Profile);
+    const kept = known.save(last, profile);
+    selectPad(last, profile, deadzone);
+    message =
+      "Asignación lista. Activa la prueba para comprobarla." +
+      (kept
+        ? ""
+        : " No se pudo guardar la asignación; se conserva solo en esta pestaña.");
   }
   function reset() {
     if (!last) return;
-    let removed = true;
-    try {
-      localStorage.removeItem(savedKey(last));
-    } catch {
-      removed = false;
-    }
-    profile = last.mapping === "standard" ? standard : undefined;
+    const removed = known.save(last, undefined);
+    profile = layoutOf(last);
     selectPad(last, profile, deadzone);
-    refreshSaved(last);
     pause(
       removed
         ? "Asignación restablecida."
@@ -284,7 +286,9 @@
           : typeof navigator.getGamepads !== "function"
             ? "Este navegador no ofrece Gamepad API."
             : pads.length
-              ? `${pads.length} mando(s) detectado(s).`
+              ? pads.length === 1
+                ? "1 mando detectado."
+                : `${pads.length} mandos detectados.`
               : "Ningún mando visible para el navegador. Conecta por USB y pulsa un botón del mando con esta pestaña activa.";
       if (!pads.length) selected = -1;
       if (
@@ -292,7 +296,9 @@
         pads.length &&
         !pads.some((p) => p.index === selected)
       ) {
-        selected = pads[0].index;
+        selected = (
+          choosePad(pads, getPadPreference(), known.saved) ?? pads[0]
+        ).index;
         choose(false);
         message = "Mando detectado y seleccionado. Activa la prueba.";
       }
@@ -311,18 +317,16 @@
           sessionPreference.mode === "pad" &&
           sessionPreference.id === pad.id
             ? sessionPreference.profile
-            : pad.mapping === "standard"
-              ? standard
-              : undefined;
+            : layoutOf(pad);
         if (
           firstScan &&
           sessionPreference.mode === "pad" &&
           sessionPreference.id === pad.id
         )
           deadzone = sessionPreference.deadzone;
-        refreshSaved(pad);
       }
       firstScan = false;
+      now = snapshot(pad);
       if (pad) {
         const pressed = pressedBindings(pad);
         raw =
@@ -333,43 +337,13 @@
                 : `Eje ${b.index} ${b.direction > 0 ? "+" : "−"}`,
             )
             .join(", ") || "Ningún control pulsado";
-        if (capture) {
-          if (waitingRelease) {
-            if (pressed.length === 0) waitingRelease = false;
-          } else if (pressed.length === 1) {
-            const binding = pressed[0];
-            if (Object.values(draft).some((b) => sameBinding(b, binding))) {
-              message = "Ese control ya está asignado. Prueba otro.";
-              waitingRelease = true;
-            } else {
-              draft[capture] = binding;
-              const next = actions[actions.indexOf(capture) + 1];
-              if (next) {
-                capture = next;
-                waitingRelease = true;
-              } else {
-                profile = parseProfile(draft, pad);
-                selectPad(pad, profile, deadzone);
-                capture = undefined;
-                message =
-                  "Asignación lista. Activa la prueba para comprobarla.";
-                try {
-                  localStorage.setItem(savedKey(pad), JSON.stringify(profile));
-                  refreshSaved(pad);
-                } catch {
-                  message +=
-                    " No se pudo guardar la asignación; se conserva solo en esta pestaña.";
-                }
-              }
-            }
-          }
-        }
+        if (asking) ask(asking.mapper, asking.mapper.read(pad));
       } else raw = "";
       if (active) {
         if (!armed) {
           if (
             held.size === 0 &&
-            (!pad || pressedBindings(pad, deadzone).length === 0)
+            !Object.values(sample(pad, profile, held, deadzone)).some(Boolean)
           ) {
             armed = true;
             message =
@@ -409,10 +383,10 @@
       <button
         class="primary"
         onclick={activate}
-        disabled={!!capture || !!keyCapture}>Activar prueba</button
+        disabled={!!asking || !!keyCapture}>Activar prueba</button
       ><button
         onclick={() => pause("Prueba detenida.")}
-        disabled={!active && !capture && !keyCapture}>Detener prueba</button
+        disabled={!active && !asking && !keyCapture}>Detener prueba</button
       >
     </div>
     <!-- A focused region separates emulator input from UI navigation. Tab always remains available. -->
@@ -421,14 +395,16 @@
       class="pad"
       class:armed={active}
       onclick={() => {
-        if (!active && !capture && !keyCapture) activate();
+        if (!active && !asking && !keyCapture) activate();
       }}
       aria-label="Zona de prueba de controles"
       tabindex="0"
       bind:this={target}
       onkeydown={keydown}
-      onblur={() => {
-        if (active || capture || keyCapture)
+      onblur={(e) => {
+        const to = e.relatedTarget;
+        if (to instanceof Element && to.closest(".capture")) return;
+        if (active || asking || keyCapture)
           pause("Prueba pausada. Actívala para continuar.");
       }}
     >
@@ -480,88 +456,32 @@
       </div>
       <p class="hint">También funcionan las flechas para moverte.</p>
     </article>
-    <article class="device card" aria-labelledby="pad-title">
-      <header>
-        <span class="device-icon">{@html icons.gamepad}</span>
-        <h3 id="pad-title">
-          {padConnected ? "Gamepad conectado" : "Sin mando"}
-        </h3>
-        {#if padConnected}<span class="ok" aria-hidden="true"
-            >{@html icons.check}</span
-          >{/if}
-      </header>
-      <svg
-        class="pad-art"
-        class:idle={!padConnected}
-        viewBox="0 0 320 150"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path
-          class="shell"
-          d="M70 22h180c34 0 58 26 58 60v6c0 30-22 50-48 50-18 0-28-10-38-24l-8-10H106l-8 10c-10 14-20 24-38 24-26 0-48-20-48-50v-6c0-34 24-60 58-60z"
-        />
-        <g class="dpad">
-          <rect class:lit={inputState.up} x="64" y="44" width="22" height="24" rx="4" />
-          <rect class:lit={inputState.down} x="64" y="88" width="22" height="24" rx="4" />
-          <rect class:lit={inputState.left} x="40" y="68" width="24" height="22" rx="4" />
-          <rect class:lit={inputState.right} x="86" y="68" width="24" height="22" rx="4" />
-          <rect x="64" y="68" width="22" height="22" />
-        </g>
-        <rect class="shoulder" class:lit={inputState.l} x="62" y="10" width="56" height="12" rx="6" />
-        <rect class="shoulder" class:lit={inputState.r} x="202" y="10" width="56" height="12" rx="6" />
-        <rect class="mini" class:lit={inputState.select} x="130" y="74" width="26" height="10" rx="5" />
-        <rect class="mini" class:lit={inputState.start} x="164" y="74" width="26" height="10" rx="5" />
-        <!-- Face buttons in a diamond, by position: X north, Y west, B south, A east. -->
-        <circle class="face" class:lit={inputState.x} cx="249" cy="49" r="13" />
-        <circle class="face" class:lit={inputState.y} cx="225" cy="72" r="13" />
-        <circle class="face" class:lit={inputState.b} cx="249" cy="95" r="13" />
-        <circle class="face" class:lit={inputState.a} cx="273" cy="72" r="13" />
-        <text x="249" y="54" text-anchor="middle">X</text>
-        <text x="225" y="77" text-anchor="middle">Y</text>
-        <text x="249" y="100" text-anchor="middle">B</text>
-        <text x="273" y="77" text-anchor="middle">A</text>
-      </svg>
-      <label for="input-pad" class="pad-label">Mando</label><select
-        id="input-pad"
-        bind:value={selected}
-        onchange={() => choose()}
-        ><option value={-1}>Solo teclado</option>{#each pads as pad}<option
-            value={pad.index}
-            >{pad.id} ({pad.mapping === "standard"
-              ? "estándar"
-              : "requiere asignación"})</option
-          >{/each}</select
-      >
-      <p class="hint" data-testid="connection-status" aria-live="polite">
-        {connection}
-      </p>
-      {#if selected !== -1 && last}
-        <p class="raw">{raw}</p>
-        {#if !profile}<p class="hint">
-            Este mando necesita asignación manual. El teclado sigue disponible.
-          </p>{/if}
-        <div class="buttons">
-          <button onclick={beginMapping}>Asignar controles</button
-          >{#if savedAvailable}<button onclick={restore}
-              >Aplicar asignación guardada</button
-            >{/if}<button onclick={reset}>Restablecer mando</button>
-        </div>
-        <label class="deadzone"
-          >Zona muerta: {Math.round(deadzone * 100)} %
-          <input
-            aria-label="Zona muerta"
-            type="range"
-            min="0.15"
-            max="0.6"
-            step="0.05"
-            bind:value={deadzone}
-            oninput={(e) =>
-              selectPad(last, profile, Number(e.currentTarget.value))}
-          /></label
-        >
-      {/if}
-    </article>
+    <PadCard
+      {pads}
+      bind:selected
+      pad={last && now}
+      {profile}
+      {connection}
+      {raw}
+      bind:deadzone
+      buttons={buttonsRow}
+      {asking}
+      onchoose={() => choose()}
+      onassign={assign}
+      onskip={() => {
+        if (!asking) return;
+        asking.mapper.skip();
+        ask(asking.mapper, "release");
+      }}
+      onback={() => {
+        if (!asking) return;
+        asking.mapper.back();
+        ask(asking.mapper, "release");
+      }}
+      oncancel={() => pause("Asignación cancelada. Todo sigue como estaba.")}
+      onreset={reset}
+      ondeadzone={(value) => selectPad(last, profile, value)}
+    />
   </div>
 
   <div class="chips" role="group" aria-label="Asignaciones de teclado">
@@ -595,11 +515,6 @@
       Pulsa la nueva tecla para <strong>{labels[keyCapture]}</strong>. Escape
       cancela.
     </p>{/if}
-  {#if capture}<p class="capture">
-      {waitingRelease ? "Suelta todos los controles. " : ""}Pulsa el control
-      para: <strong>{labels[capture]}</strong>
-    </p>{/if}
-
   <details class="advanced" id="advanced-controls" bind:open={advancedOpen}>
     <summary>Avanzado</summary>
     <fieldset>
@@ -615,7 +530,7 @@
     <p class="note">
       Algunos navegadores no detectan el mando hasta pulsar un botón. Las
       asignaciones son de cada perfil, permanecen en este dispositivo y se
-      aplican tras confirmarlas.
+      aplican solas al volver a conectar el mando.
     </p>
   </details>
 </section>
@@ -638,6 +553,7 @@
   }
   .devices {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
     gap: 24px;
   }
@@ -744,52 +660,6 @@
     font-size: 13px;
     margin: 10px 0 0;
   }
-  .pad-art {
-    display: block;
-    width: min(100%, 340px);
-    margin: 18px auto 10px;
-  }
-  .pad-art .shell {
-    fill: #20232f;
-    stroke: #40c2ae88;
-    stroke-width: 2;
-  }
-  .pad-art.idle .shell {
-    stroke: var(--border);
-  }
-  .pad-art .dpad rect {
-    fill: #11131b;
-  }
-  .pad-art .mini,
-  .pad-art .shoulder {
-    fill: #11131b;
-  }
-  .pad-art .face {
-    fill: #11131b;
-    stroke: #3a3f52;
-    stroke-width: 2;
-  }
-  .pad-art text {
-    fill: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .pad-art .lit {
-    fill: var(--teal);
-  }
-  .pad-label {
-    display: block;
-    font-size: 13px;
-    color: var(--muted);
-    margin-top: 8px;
-  }
-  select {
-    display: block;
-    width: 100%;
-    margin: 6px 0 4px;
-  }
-  select:focus-visible,
-  input:focus-visible,
   .pad:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 4px;
@@ -931,24 +801,12 @@
     border-color: var(--blue);
     color: var(--text);
   }
-  .raw,
   .note {
     font-size: 12px;
     overflow-wrap: anywhere;
   }
   .capture {
     color: var(--gold);
-  }
-  .deadzone {
-    display: block;
-    margin-top: 14px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  .deadzone input {
-    display: block;
-    width: min(100%, 320px);
-    margin-top: 8px;
   }
   .advanced {
     margin-top: 24px;

@@ -71,7 +71,9 @@ test("a ROM dragged over Juegos lights the screen up and plays when dropped", as
 
 test("the load zone says whether a pad is ready", async ({ page }) => {
   await page.goto("/");
-  const status = page.getByRole("status").filter({ hasText: /mando/i });
+  const status = page
+    .getByRole("region", { name: "Cargar un juego" })
+    .getByRole("status");
   await expect(status).toContainText("Pulsa un botón del mando");
   await page.evaluate(() => {
     const pad = {

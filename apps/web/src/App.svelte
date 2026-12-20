@@ -27,6 +27,7 @@
   import { playUiCue, startUiSound } from "./ui-sound.ts";
   import { ui } from "./input-mode.svelte.ts";
   import { motion } from "./motion.svelte.ts";
+  import PadNotice from "./PadNotice.svelte";
   import PadHints from "./PadHints.svelte";
   import {
     type GameFiles,
@@ -385,6 +386,7 @@
     </nav>
   </header>
   <Notices visible={!!profiles.active && !game} opening={opener.working} />
+  {#if !game || page === "ajustes"}<PadNotice />{/if}
   <GameInfo
     game={infoGame}
     onplay={(entry, system) => {

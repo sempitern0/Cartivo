@@ -10,6 +10,7 @@
   import { DualScreen } from "./dual-screen.svelte.ts";
   import GamePause from "./GamePause.svelte";
   import { slowNotice } from "../../../packages/runtime/src/slowness.ts";
+  import { pads } from "./pads.svelte.ts";
   import PauseControls from "./PauseControls.svelte";
   import PauseOptions from "./PauseOptions.svelte";
   import { accentOf } from "./accent.ts";
@@ -307,6 +308,7 @@
     () => navigator.getGamepads?.() ?? [],
     getPadPreference,
     ownStick,
+    pads.saved,
   );
   function fail(e: unknown) {
     phase = "error";
@@ -470,6 +472,7 @@
     if (phase !== "running" || !visible || !active) return;
     const reading = controls.read();
     if (reading.lost) {
+      pads.scan(); // the pause says which pad went
       await pause();
       return;
     }

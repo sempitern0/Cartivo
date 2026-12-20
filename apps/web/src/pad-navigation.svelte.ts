@@ -4,6 +4,11 @@
 // screen's `[data-pad-back]` control. Whoever reads the pad for something
 // else (a running game, the controls test) claims it meanwhile.
 import {
+  asStandard,
+  choosePad,
+} from "../../../packages/input/src/pad-choice.ts";
+import { pads } from "./pads.svelte.ts";
+import {
   nearest,
   PadIntents,
   PadActivity,
@@ -44,11 +49,18 @@ export function claimPadWhile(
   });
 }
 
-/** The first connected pad with a known layout (A, B and D-pad positions). */
+/**
+ * The pad that moves the menus, by standard positions: the first one with a
+ * known layout, else one this player assigned.
+ */
 function standardPad(): Pad | undefined {
   try {
-    for (const pad of navigator.getGamepads?.() ?? [])
-      if (pad?.connected && pad.mapping === "standard") return pad;
+    const all = Array.from(navigator.getGamepads?.() ?? []).filter(
+      (p): p is Gamepad => !!p?.connected,
+    );
+    const pad = choosePad(all, { mode: "auto" }, pads.saved);
+    const profile = pad && pads.saved(pad);
+    return pad && profile ? asStandard(pad, profile) : pad;
   } catch {
     // Blocked by a permissions policy: the menus stay keyboard and pointer.
   }

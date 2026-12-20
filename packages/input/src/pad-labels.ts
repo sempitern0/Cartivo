@@ -31,6 +31,15 @@ const names: Record<PadFamily, readonly string[]> = {
   ],
   nintendo: ["B", "A", "Y", "X", "L", "R", "ZL", "ZR", "−", "+"],
 };
+/**
+ * The colour (a theme token) of each face button: south, east, west, north.
+ * Nintendo prints them all alike.
+ */
+export const faceTones: Record<PadFamily, readonly string[]> = {
+  xbox: ["teal", "coral", "blue", "gold"],
+  playstation: ["blue", "coral", "violet", "teal"],
+  nintendo: ["text", "text", "text", "text"],
+};
 const shared: Record<number, string> = {
   10: "Stick izq. (pulsar)",
   11: "Stick der. (pulsar)",
@@ -42,8 +51,24 @@ const shared: Record<number, string> = {
 };
 const arrows = { "0:-1": "←", "0:1": "→", "1:-1": "↑", "1:1": "↓" } as const;
 
-/** A binding as the player finds it on their pad: «✕», «LT», «Stick izq. ←». */
-export function padButtonLabel(binding: Binding, family: PadFamily): string {
+const hats = { 0: "↑", 2: "→", 4: "↓", 6: "←" } as const;
+
+/**
+ * A binding as the player finds it on their pad: «✕», «LT», «Stick izq. ←».
+ * `known`: the pad has the standard layout; another one only numbers its
+ * buttons, from 1 as they are printed on generic pads.
+ */
+export function padButtonLabel(
+  binding: Binding | null,
+  family: PadFamily,
+  known = true,
+): string {
+  if (!binding) return "—";
+  if (binding.kind === "hat") return `Cruceta ${hats[binding.slot]}`;
+  if (!known)
+    return binding.kind === "button"
+      ? `Botón ${binding.index + 1}`
+      : `Eje ${binding.index + 1} ${binding.direction < 0 ? "−" : "+"}`;
   if (binding.kind === "axis") {
     const stick = binding.index < 2 ? "Stick izq." : "Stick der.";
     const key =

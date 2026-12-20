@@ -592,3 +592,12 @@
 - Los errores y preguntas al abrir un juego se ven en cualquier página (antes, solo en Inicio), y hay un aviso mientras se abre.
 - Los archivos con nombre de catálogo se muestran sin etiquetas ni extensión («Golden Sun», no «Golden Sun (Spain).gba»).
 - De `App.svelte` salen `game-opener.svelte.ts` y `Notices.svelte`.
+
+### Mandos
+
+- Un aviso al conectar o desconectar un mando, con su nombre y si es compatible, le falta asignar sus botones o no sirve. También durante la partida y a pantalla completa.
+- Un mando conectado a mitad de partida se puede usar al momento. Si se desconecta, la pausa dice por qué, y al volver sigue funcionando aunque cambie de puerto.
+- Controles: el dibujo lleva los nombres del mando (✕, ○, LB…) y se ilumina al pulsar, sin activar la prueba. Se puede cambiar un solo botón.
+- Las asignaciones guardadas se aplican solas. Un mando asignado también mueve los menús.
+- Se pueden asignar mandos genéricos con la cruceta en un solo eje, gatillos que descansan en un extremo o menos botones.
+- La leyenda, la pausa y el aviso de inicio usan los nombres y colores de los botones de cada mando.

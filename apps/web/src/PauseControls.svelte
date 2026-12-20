@@ -4,7 +4,8 @@
   // away (Ajustes › Controles). B or Escape go back to the menu.
   import { onMount } from "svelte";
   import { icons } from "./icons.ts";
-  import { padInUse } from "./pads.svelte.ts";
+  import PadButton from "./PadButton.svelte";
+  import { pads } from "./pads.svelte.ts";
   import { padName } from "../../../packages/input/src/pad-name.ts";
   import { profiles } from "./profile.svelte.ts";
   import {
@@ -15,13 +16,10 @@
   import {
     actionLabels,
     keyLabel,
-    standard,
+    stickIsDpad,
     type Action,
   } from "../../../packages/input/src/nes-input.ts";
-  import {
-    padButtonLabel,
-    padFamily,
-  } from "../../../packages/input/src/pad-labels.ts";
+  import { padFamily } from "../../../packages/input/src/pad-labels.ts";
   import type { SystemInfo } from "../../../packages/runtime/src/systems.ts";
 
   let { system, onclose }: { system: SystemInfo; onclose: () => void } =
@@ -31,12 +29,11 @@
   const preference = getPadPreference();
   /** The pad plays unless Controles set the keyboard alone. */
   const padOn = preference.mode !== "keyboard";
-  const profile =
-    preference.mode === "pad" ? (preference.profile ?? standard) : standard;
   /** The pad the game reads, not just the first one connected. */
-  const using = $derived(padInUse(preference));
-  const family = $derived(padFamily(using?.id ?? ""));
-  const pad = (action: Action) => padButtonLabel(profile[action], family);
+  const using = $derived(pads.inUse(preference));
+  const family = $derived(padFamily(using?.pad.id ?? ""));
+  const known = $derived(using?.pad.mapping === "standard");
+  const stickToo = $derived(!!using && stickIsDpad(using.pad, using.profile));
   const dpad: Action[] = ["up", "left", "down", "right"];
   /** N64's stick is its own; elsewhere the left stick doubles as D-pad. */
   const ownStick = $derived(!!system.analogStick);
@@ -48,6 +45,12 @@
     panel?.scrollIntoView?.({ block: "nearest" });
   });
 </script>
+
+{#snippet pad(action: Action)}{#if using}<PadButton
+      binding={using.profile[action]}
+      {family}
+      {known}
+    />{/if}{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
@@ -74,7 +77,7 @@
 
   <p class="device" class:ready={!!using}>
     {@html icons.gamepad}{#if !padOn}Mando desactivado: juegas con el teclado.
-    {:else if using}{padName(using.id)}
+    {:else if using}{padName(using.pad.id)}
     {:else}Pulsa un botón del mando para ver dónde está cada botón en él.{/if}
   </p>
 
@@ -110,20 +113,18 @@
               >{/each}{/if}</td
         >
         {#if using}<td
-            ><kbd
-              >{profile !== standard
-                ? dpad.map(pad).join(" ")
-                : ownStick
-                  ? "Cruceta"
-                  : "Cruceta o stick izq."}</kbd
-            ></td
+            >{#if stickToo && using.profile.up?.kind === "button" && using.profile.up.index === 12}<kbd
+                >{ownStick ? "Cruceta" : "Cruceta o stick izq."}</kbd
+              >{:else}{#each dpad as action (action)}{@render pad(
+                  action,
+                )}{/each}{/if}</td
           >{/if}
       </tr>
       {#each system.buttons as action (action)}
         <tr>
           <th scope="row">{system.labels?.[action] ?? actionLabels[action]}</th>
           <td><kbd>{keyLabel(keyboard[action])}</kbd></td>
-          {#if using}<td><kbd>{pad(action)}</kbd></td>{/if}
+          {#if using}<td>{@render pad(action)}</td>{/if}
         </tr>
       {/each}
     </tbody>

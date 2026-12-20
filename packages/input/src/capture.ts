@@ -7,12 +7,12 @@ import {
   neutral,
   sameDevice,
   sample,
-  standard,
   type Action,
   type InputState,
   type KeyboardProfile,
   type Pad,
 } from "./nes-input.ts";
+import { choosePad, padProfile, type SavedProfile } from "./pad-choice.ts";
 import type { PadPreference } from "./preferences.ts";
 import { analogOf, centered, digitalStick, type Analog } from "./analog.ts";
 
@@ -43,6 +43,10 @@ export class InputCapture {
   #chosen: number | undefined;
   #selected = false;
   #analogStick: boolean;
+  #saved: SavedProfile;
+  /** A pad that showed up in mid-game: the press that revealed it is not
+   * for the game. */
+  #arriving = false;
 
   /**
    * `analogStick`: the system's main control is its own stick (systems.ts),
@@ -54,11 +58,13 @@ export class InputCapture {
     pads: () => Iterable<Pad | null>,
     preference: () => PadPreference,
     analogStick = false,
+    saved: SavedProfile = () => undefined,
   ) {
     this.#keyboard = keyboard;
     this.#pads = pads;
     this.#preference = preference;
     this.#analogStick = analogStick;
+    this.#saved = saved;
   }
 
   /** New play session: fresh profile, pad chosen again, release required. */
@@ -105,19 +111,12 @@ export class InputCapture {
     } catch {
       this.status = "Mando bloqueado por el navegador; teclado disponible.";
     }
-    const auto = () => pads.find((p) => p.mapping === "standard")?.index;
-    if (!this.#selected) {
-      this.#chosen =
-        pref.mode === "pad"
-          ? pref.index
-          : pref.mode === "auto"
-            ? auto()
-            : undefined;
+    // Hot-plug without switching away from an already chosen controller.
+    if (this.#chosen === undefined) {
+      this.#chosen = choosePad(pads, pref, this.#saved)?.index;
+      this.#arriving = this.#selected && this.#chosen !== undefined;
       this.#selected = true;
     }
-    // Hot-plug without switching away from an already chosen controller.
-    if (this.#chosen === undefined && pref.mode === "auto")
-      this.#chosen = auto();
     const pad = pads.find((p) => p.index === this.#chosen);
     if (this.#lastPad && !sameDevice(this.#lastPad, pad)) {
       this.status =
@@ -125,10 +124,6 @@ export class InputCapture {
       return this.#lost();
     }
     if (pad) {
-      if (pref.mode === "pad" && pad.id !== pref.id) {
-        this.status = "El mando ha cambiado. Selecciónalo en Controles.";
-        return this.#lost();
-      }
       this.#lastPad = {
         index: pad.index,
         id: pad.id,
@@ -140,18 +135,18 @@ export class InputCapture {
       this.status = "Mando conectado";
     }
     if (!pad && this.status === "Mando conectado") this.status = "Sin mando";
-    const profile =
-      pref.mode === "pad"
-        ? pref.profile
-        : pad?.mapping === "standard"
-          ? standard
-          : undefined;
+    const profile = pad && padProfile(pad, pref, this.#saved);
     if (pad && !profile)
       this.status = "Configura este mando en Controles; teclado disponible.";
     const deadzone = pref.mode === "pad" ? pref.deadzone : 0.25;
+    if (this.#arriving) {
+      const own = sample(pad, profile, new Set(), deadzone, this.#keyboard);
+      this.#arriving = Object.values(own).some(Boolean);
+    }
+    const playing = this.#arriving ? undefined : pad;
     const keys = this.#analogStick ? this.#keyStick() : undefined;
     const input = sample(
-      pad,
+      playing,
       profile,
       keys ? keys.others : this.#held,
       deadzone,
@@ -164,7 +159,7 @@ export class InputCapture {
       this.#ready = true;
       return this.#reading(input, false, !!pad);
     }
-    const sticks = this.#ready ? analogOf(pad) : centered();
+    const sticks = this.#ready ? analogOf(playing) : centered();
     if (this.#ready && keys && tilted) sticks.left = keys.stick;
     return this.#reading(input, this.#ready, !!pad, false, sticks);
   }

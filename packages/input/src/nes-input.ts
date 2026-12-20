@@ -42,8 +42,20 @@ const later: readonly Action[] = ["l", "r", "x", "y", "l2", "r2"];
 export type InputState = Record<Action, boolean>;
 export type Binding =
   | { kind: "button"; index: number }
-  | { kind: "axis"; index: number; direction: -1 | 1 };
-export type Profile = Record<Action, Binding>;
+  | { kind: "axis"; index: number; direction: -1 | 1 }
+  /** A D-pad on a single axis: eight directions clockwise from up (0). */
+  | { kind: "hat"; index: number; slot: 0 | 2 | 4 | 6 };
+/** `null`: the pad has no button for that action, and the player skipped it. */
+export type Profile = Record<Action, Binding | null>;
+/** Without these no console can be played; the rest can be skipped. */
+export const essential: readonly Action[] = [
+  "up",
+  "down",
+  "left",
+  "right",
+  "a",
+  "b",
+];
 export interface Pad {
   index: number;
   id: string;
@@ -70,7 +82,7 @@ export const keys: Record<string, Action> = {
   KeyY: "l2",
   KeyP: "r2",
 };
-export const standard: Profile = {
+export const standard: Record<Action, Binding & { kind: "button" }> = {
   up: { kind: "button", index: 12 },
   down: { kind: "button", index: 13 },
   left: { kind: "button", index: 14 },
@@ -93,16 +105,29 @@ export const standard: Profile = {
 };
 export function bindingPressed(
   pad: Pad,
-  binding: Binding,
+  binding: Binding | null,
   deadzone: number,
 ): boolean {
+  if (!binding) return false;
   if (binding.kind === "button")
     return (
       !!pad.buttons[binding.index]?.pressed ||
       (pad.buttons[binding.index]?.value ?? 0) > 0.5
     );
   const value = pad.axes[binding.index];
+  if (binding.kind === "hat") {
+    if (!Number.isFinite(value) || Math.abs(value) > 1.1) return false;
+    const apart = Math.abs(Math.round(((value + 1) * 7) / 2) - binding.slot);
+    return Math.min(apart, 8 - apart) <= 1; // a diagonal presses both
+  }
   return Number.isFinite(value) && value * binding.direction > deadzone;
+}
+/** The left stick also works the D-pad, unless the player assigned it. */
+export function stickIsDpad(pad: Pick<Pad, "mapping">, profile: Profile) {
+  return (
+    pad.mapping === "standard" &&
+    !Object.values(profile).some((b) => b?.kind === "axis" && b.index < 2)
+  );
 }
 export function sample(
   pad: Pad | undefined,
@@ -122,7 +147,7 @@ export function sample(
   if (pad?.connected && profile) {
     for (const action of actions)
       state[action] ||= bindingPressed(pad, profile[action], deadzone);
-    if (stickAsDpad && pad.mapping === "standard" && profile === standard) {
+    if (stickAsDpad && stickIsDpad(pad, profile)) {
       state.left ||= (pad.axes[0] ?? 0) < -deadzone;
       state.right ||= (pad.axes[0] ?? 0) > deadzone;
       state.up ||= (pad.axes[1] ?? 0) < -deadzone;
@@ -134,10 +159,11 @@ export function sample(
   if (state.left && state.right) state.left = state.right = false;
   return state;
 }
-export function pressedBindings(pad: Pad, deadzone = 0.55): Binding[] {
-  const out: Binding[] = [];
+type PressedBinding = Exclude<Binding, { kind: "hat" }>;
+export function pressedBindings(pad: Pad, deadzone = 0.55): PressedBinding[] {
+  const out: PressedBinding[] = [];
   pad.buttons.forEach((_, index) => {
-    const b: Binding = { kind: "button", index };
+    const b: PressedBinding = { kind: "button", index };
     if (bindingPressed(pad, b, deadzone)) out.push(b);
   });
   pad.axes.forEach((value, index) => {
@@ -150,7 +176,9 @@ export function sameBinding(a: Binding, b: Binding): boolean {
   return (
     a.kind === b.kind &&
     a.index === b.index &&
-    (a.kind === "button" || (b.kind === "axis" && a.direction === b.direction))
+    (a.kind === "button" ||
+      (a.kind === "axis" && b.kind === "axis" && a.direction === b.direction) ||
+      (a.kind === "hat" && b.kind === "hat" && a.slot === b.slot))
   );
 }
 export function parseProfile(value: unknown, pad: Pad): Profile | undefined {
@@ -159,6 +187,10 @@ export function parseProfile(value: unknown, pad: Pad): Profile | undefined {
   const result = {} as Profile;
   for (const action of actions) {
     const raw = source[action];
+    if (raw === null && !essential.includes(action)) {
+      result[action] = null;
+      continue;
+    }
     if (!raw && later.includes(action)) continue; // filled in below
     if (!raw || typeof raw !== "object") return;
     const b = raw as Record<string, unknown>;
@@ -175,24 +207,30 @@ export function parseProfile(value: unknown, pad: Pad): Profile | undefined {
         index: b.index as number,
         direction: b.direction,
       };
+    else if (
+      b.kind === "hat" &&
+      (b.index as number) < pad.axes.length &&
+      (b.slot === 0 || b.slot === 2 || b.slot === 4 || b.slot === 6)
+    )
+      result[action] = { kind: "hat", index: b.index as number, slot: b.slot };
     else return;
   }
   // Older profiles: give new buttons their standard index, or the first free one.
   for (const action of later) {
-    if (result[action]) continue;
+    if (result[action] !== undefined) continue;
     const used = Object.values(result);
     const free = [standard[action].index, ...pad.buttons.keys()].find(
       (index) =>
         index < pad.buttons.length &&
-        !used.some((b) => sameBinding(b, { kind: "button", index })),
+        !used.some((b) => !!b && sameBinding(b, { kind: "button", index })),
     );
-    if (free === undefined) return;
-    result[action] = { kind: "button", index: free };
+    result[action] =
+      free === undefined ? null : { kind: "button", index: free };
   }
-  for (let i = 0; i < actions.length; i++)
-    for (let j = i + 1; j < actions.length; j++)
-      if (sameBinding(result[actions[i]], result[actions[j]])) return;
-  return result;
+  const bound = Object.values(result).filter((b) => b !== null);
+  return bound.some((b, i) => bound.slice(i + 1).some((c) => sameBinding(b, c)))
+    ? undefined
+    : result;
 }
 /** An index is a slot, never identity. Any observed replacement requires explicit reactivation. */
 export function sameDevice(a: Pad | undefined, b: Pad | undefined): boolean {

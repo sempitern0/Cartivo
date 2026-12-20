@@ -70,3 +70,12 @@ La observación de actividad (`PadActivity`) sigue funcionando aunque el juego r
 - **Decisión (titular):** `standard` pasa a sur = B y este = A; oeste = Y y norte = X no cambian. La interfaz sigue confirmando con el botón inferior (`ui-navigation.ts` lee índices propios). Los perfiles personalizados guardados no cambian. El teclado tampoco (L = A, K = B).
 - **Consecuencia:** en NES, Game Boy y GBA, A queda en el botón derecho y B en el inferior, como en el mando original y en RetroArch. Pruebas: `tests/input.test.ts` («the standard pad goes by position»), `tests/capture.test.ts` y las E2E de `pause-controls.spec.ts` y `input.spec.ts`.
 
+## Revisión: conexión, compatibilidad y asignación (2026-12-20)
+
+- **Compatibilidad:** `padSupport` (`packages/input/src/pad-choice.ts`) da tres estados: listo (distribución estándar o asignada), falta asignar, y no compatible (menos controles que los seis imprescindibles: cruceta, A y B). `choosePad` es la única regla de qué mando juega, para la partida, los menús y Controles.
+- **Avisos:** `pads.svelte.ts` compara la lista al conectar y desconectar; `PadNotice.svelte` lo cuenta en la página, sobre el juego (también a pantalla completa) o en la pausa.
+- **En plena partida:** un mando nuevo entra sin parar el juego; la pulsación que lo revela no llega al juego. Si el que juega se va, la partida se pausa y dice por qué. Al volver se le reconoce por su identificador aunque cambie de posición; si no vuelve, Reanudar usa otro mando o el teclado.
+- **Se sustituye la aplicación explícita:** una asignación guardada se aplica sola al mando con el mismo identificador y número de botones y ejes. Pedirla en cada visita hacía parecer roto un mando ya configurado.
+- **Mandos genéricos:** la asignación compara con el mando en reposo (gatillos que descansan en un extremo) y admite la cruceta en un solo eje (`kind: "hat"`). Los botones que el mando no tiene se saltan (`null`), salvo los seis imprescindibles. Límite: una cruceta de un eje que marque 0 hasta que se toca no se reconoce como tal hasta moverla y empezar de nuevo.
+- **Cambiar un solo botón** intercambia los dos si estaba ocupado. El stick izquierdo sigue haciendo de cruceta salvo que se asigne a otra cosa.
+- **Límites:** los sticks analógicos solo se leen en mandos estándar. QA con mandos físicos pendiente: las pruebas usan mandos sintéticos.

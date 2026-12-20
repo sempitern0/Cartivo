@@ -3,6 +3,9 @@
   // the mouse moves, the hint of the first seconds and the short notices.
   // The pause menu is GamePause; nothing here is needed to play.
   import { icons } from "./icons.ts";
+  import PadNotice from "./PadNotice.svelte";
+  import { pads } from "./pads.svelte.ts";
+  import { padButtonLabel, padFamily } from "../../../packages/input/src/pad-labels.ts";
   import type { GameNotices } from "./game-notices.svelte.ts";
   import { ui } from "./input-mode.svelte.ts";
   let {
@@ -34,11 +37,18 @@
     ontap: (action: "start" | "select") => void;
     onsound: () => void;
   } = $props();
+  /** «Create + Options», as the pad prints them. */
+  const pauseButtons = $derived.by(() => {
+    const family = padFamily(pads.list[0]?.id ?? "");
+    const name = (index: number) =>
+      padButtonLabel({ kind: "button", index }, family);
+    return `${name(8)} + ${name(9)}`;
+  });
 </script>
 
 {#if running}
   {#if notices.hint}<p class="game-hint" role="status">
-      {ui.current === "pad" ? "Select + Start" : "Esc"} para pausar
+      {ui.current === "pad" ? pauseButtons : "Esc"} para pausar
     </p>{/if}
   {#if speed !== undefined}<p
       class="corner speed"
@@ -78,6 +88,8 @@
 {#if notices.toast && !paused}<p class="toast corner" role="status" data-testid="toast">
     {notices.toast}
   </p>{/if}
+
+{#if !paused}<PadNotice place="game" />{/if}
 
 <style>
   .game-hint {

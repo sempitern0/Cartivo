@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
+  import PadNotice from "./PadNotice.svelte";
   import { icons } from "./icons.ts";
   import { playUiCue } from "./ui-sound.ts";
   // The one pause (ADR-024), the same with mouse, keyboard or pad: a menu at
@@ -181,6 +182,7 @@
   {#if toast}<p class="toast" role="status" data-testid="toast">
       {toast}
     </p>{/if}
+  <PadNotice place="pause" />
 </dialog>
 
 <style>
